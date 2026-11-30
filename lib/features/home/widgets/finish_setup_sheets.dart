@@ -14,7 +14,8 @@ import 'package:seizure_app/features/contacts/widgets/test_alert.dart';
 import 'package:seizure_app/features/home/models/setup_item.dart';
 import 'package:seizure_app/features/home/view_models/finish_setup_view_model.dart';
 import 'package:seizure_app/features/profile/view_models/profile_view_model.dart';
-import 'package:seizure_app/features/profile/views/widgets/edit_profile_bottom_sheet.dart';
+import 'package:seizure_app/features/medical_card/medical_card_sheet.dart';
+import 'package:seizure_app/features/circle/circle_view.dart';
 import 'package:seizure_app/features/root/root_view.dart';
 import 'package:seizure_app/features/safety_readiness/widgets/pairing_code_sheet.dart';
 
@@ -30,7 +31,7 @@ Future<void> openSetupItem(
     case SetupItemId.account:
       return;
     case SetupItemId.connected:
-      await Get.toNamed<void>(AppRoutes.circleInvite);
+      await enterInviteCode(context);
       return;
     case SetupItemId.circle:
       await _openCircle(context);
@@ -43,13 +44,10 @@ Future<void> openSetupItem(
       );
       return;
     case SetupItemId.watch:
-      await AppBottomSheet.show<void>(
-        context: context,
-        builder: (_) => _WatchSheet(vm: vm),
-      );
+      await showWatchSheet(context, vm);
       return;
     case SetupItemId.card:
-      await _openMedicalCard();
+      await openMedicalCard(context);
       return;
   }
 }
@@ -75,7 +73,9 @@ Future<void> _openCircle(BuildContext context) async {
   );
 }
 
-Future<void> _openMedicalCard() async {
+/// The Medical card sheet (fields, live preview and Share), from Home's
+/// Finish setup or Profile.
+Future<void> openMedicalCard(BuildContext context) async {
   if (!Get.isRegistered<ProfileViewModel>()) return;
   final ProfileViewModel profile = Get.find<ProfileViewModel>();
   if (profile.user.value == null) await profile.fetchProfile();
@@ -86,11 +86,20 @@ Future<void> _openMedicalCard() async {
     );
     return;
   }
-  await EditProfileBottomSheet.show(
-    user: profile.user.value,
-    onSave: profile.updateProfile,
+  if (!context.mounted) return;
+  await MedicalCardSheet.show(
+    context,
+    user: profile.user.value!,
+    onSave: profile.updateMedicalCard,
   );
 }
+
+/// Pairing a Garmin watch, from Home's Finish setup or Profile › Watch.
+Future<void> showWatchSheet(BuildContext context, FinishSetupViewModel vm) =>
+    AppBottomSheet.show<void>(
+      context: context,
+      builder: (_) => WatchPairingSheet(vm: vm),
+    );
 
 class _SheetTitle extends StatelessWidget {
   const _SheetTitle(this.text);
@@ -178,10 +187,10 @@ class _CircleSheet extends StatelessWidget {
               onPressed: () {
                 Get.back<void>();
                 if (Get.isRegistered<RootViewModel>()) {
-                  Get.find<RootViewModel>().changePage(3);
+                  Get.find<RootViewModel>().changePage(AppTab.circle);
                 }
               },
-              child: const Text('Open My circle'),
+              child: const Text('Open Circle'),
             ),
           ],
         );
@@ -301,16 +310,16 @@ class _PermissionSheet extends StatelessWidget {
 
 // ------------------------------------------------------------------ Watch
 
-class _WatchSheet extends StatefulWidget {
-  const _WatchSheet({required this.vm});
+class WatchPairingSheet extends StatefulWidget {
+  const WatchPairingSheet({super.key, required this.vm});
 
   final FinishSetupViewModel vm;
 
   @override
-  State<_WatchSheet> createState() => _WatchSheetState();
+  State<WatchPairingSheet> createState() => _WatchPairingSheetState();
 }
 
-class _WatchSheetState extends State<_WatchSheet> {
+class _WatchPairingSheetState extends State<WatchPairingSheet> {
   bool _creating = false;
 
   Future<void> _getCode() async {
@@ -349,8 +358,8 @@ class _WatchSheetState extends State<_WatchSheet> {
               paired
                   ? 'Your watch is paired. It can send an SOS and show your '
                         'current safety state.'
-                  : 'A paired Garmin watch can send an SOS and show your '
-                        'current safety state. Open Seizure Alert on the '
+                  : 'Optional. A paired Garmin watch can send an SOS and show '
+                        'your current safety state. Open Seizure Alert on the '
                         'watch; you will get a six-digit code to enter on it.',
               style: text.bodyLarge?.copyWith(height: 1.45),
             ),
@@ -362,7 +371,7 @@ class _WatchSheetState extends State<_WatchSheet> {
                   Get.back<void>();
                   Get.toNamed<void>(AppRoutes.safetyReadiness);
                 },
-                child: const Text('Manage in Safety readiness'),
+                child: const Text('Manage in Safety setup'),
               )
             else ...<Widget>[
               ElevatedButton(

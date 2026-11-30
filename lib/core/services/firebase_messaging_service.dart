@@ -282,7 +282,6 @@ class FirebaseMessagingService extends GetxService with WidgetsBindingObserver {
     final String? route = data['route'] as String?;
     const Set<String> navigableRoutes = <String>{
       AppRoutes.alertHistory,
-      AppRoutes.mode,
       AppRoutes.root,
       AppRoutes.safetyPlan,
     };

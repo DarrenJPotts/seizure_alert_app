@@ -36,8 +36,11 @@ class FinishSetupCard extends StatelessWidget {
 
     return Obx(() {
       final List<SetupItem> items = vm.items;
-      final int done = items.where((SetupItem i) => i.done).length;
-      final bool allDone = done == items.length;
+      final List<SetupItem> counted = items
+          .where((SetupItem i) => i.counted)
+          .toList();
+      final int done = counted.where((SetupItem i) => i.done).length;
+      final bool allDone = setupComplete(items);
       if (allDone && (mode?.hideCompletedSetup.value ?? false)) {
         return const SizedBox.shrink();
       }
@@ -60,8 +63,8 @@ class FinishSetupCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
-                _Header(done: done, total: items.length),
-                _Pips(items: items),
+                _Header(done: done, total: counted.length),
+                _Pips(items: counted),
                 if (allDone)
                   Padding(
                     padding: const EdgeInsets.fromLTRB(
@@ -237,6 +240,7 @@ class _ItemRow extends StatelessWidget {
       label: [
         item.title,
         if (item.done) 'done',
+        if (item.optional && !item.done) 'optional',
         if (flagged) 'most important',
         item.detail,
       ].join(', '),
@@ -305,6 +309,7 @@ class _ItemRow extends StatelessWidget {
                             ),
                           ),
                           if (flagged) const _MostImportantBadge(),
+                          if (item.optional && !item.done) const _OptionalTag(),
                         ],
                       ),
                       const SizedBox(height: Dimensions.two),
@@ -357,4 +362,28 @@ class _MostImportantBadge extends StatelessWidget {
       ),
     );
   }
+}
+
+/// "OPTIONAL" next to an item that does not hold up "You're all set".
+class _OptionalTag extends StatelessWidget {
+  const _OptionalTag();
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(
+      horizontal: Dimensions.eight,
+      vertical: Dimensions.two,
+    ),
+    decoration: BoxDecoration(
+      border: Border.all(color: context.secondaryInk),
+      borderRadius: BorderRadius.circular(Dimensions.circular),
+    ),
+    child: Text(
+      'OPTIONAL',
+      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+        color: context.secondaryInk,
+        fontWeight: FontWeight.w700,
+      ),
+    ),
+  );
 }

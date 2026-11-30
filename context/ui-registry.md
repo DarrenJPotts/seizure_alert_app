@@ -17,6 +17,29 @@ After building any widget — update this file with the widget name, file path, 
 
 ## Widgets
 
+### One tab shell, Circle and Profile — 2026-11-30
+
+Files: `lib/features/root/root_view.dart` (`AppTab`), `lib/features/root/widgets/floating_bottom_nav_widget.dart`, `lib/features/circle/` (`circle_view.dart`, `models/circle_status.dart`, `widgets/circle_rows.dart`, `circle_person_sheet.dart`, `watched_person_sheet.dart`, `watched_person_card.dart`, `sos_question_sheet.dart`, `circle_sheet_parts.dart`), `lib/features/home/widgets/look_out_home.dart`, `lib/features/profile/views/profile_view.dart` and `views/widgets/` (`email_sheet.dart`, `medications_sheet.dart`, `sign_out.dart`), `lib/features/medical_card/medical_card_sheet.dart`, `lib/core/widgets/appearance_settings.dart`, `lib/features/safety_readiness/models/safety_summary.dart`
+
+| Property | Value |
+|---|---|
+| Shell | One `RootView` for everyone, no app bar. Fixed tab indexes `AppTab.home/dailyLog/sos/circle/profile` (0-4). With SOS off the Daily log slot is empty and hidden; `changePage(dailyLog)` lands on Home |
+| Navigation | SOS on: Home, Daily log, raised SOS button, Circle, Profile. SOS off: Home, SOS (ordinary tab), Circle, Profile. Items share the bar's width (`Expanded`), 48 dp minimum, selected item filled with ink (`AnimatedContainer` 150 ms, none under reduced motion) |
+| Headers | Screen title only (`SettingsScreenHeader`). Sign out is in Profile › Account; alert history is on the SOS tab (and on the SOS-off state) |
+| Circle | Title, one-line subtitle, "YOUR ALERTS GO TO" with a two-digit Doto count, contact rows in a `SettingsGroup` (40 dp initials, name, how alerts reach them, "✓ Ready" / "… Invited" / "! Alerts off"), one "+ Add someone" (filled when the list is empty), "Send a test alert" when someone is connected. "YOU LOOK OUT FOR" with watched rows ("Their alerts come to you", "✓ Ready"; an SOS shows a red "SOS" pill) and one "Enter an invite code" |
+| Person sheet | Name, relation and phone, status pill, one plain sentence, invite action when not joined (re-opens `InvitePickerSheet`), "App alerts" switch (`notifyViaPush`, the only channel), "Edit name or number" (existing add-contact sheet), "Remove from Circle" with a confirmation dialog ("Remove") |
+| Watched sheet | Name, live status, what reaches this phone, Heads Up note, last alert, last seizure logged, "Open alert" during an SOS, "Call …", Done, and how to stop (ask them to remove you; there is no leave call yet) |
+| SOS question | After an invite code is accepted with SOS on, once per sign-in (`AppModeService.askedSosAfterInvite`, also set by the onboarding invite path): "Do you need SOS yourself?", "Yes, keep SOS" (filled, autofocus, also the result when dismissed) and "No, hide SOS on this phone" (calls `changeSosOnThisPhone(confirm: false)`) |
+| Home, SOS off | Greeting, caregiver Finish setup, "YOU LOOK OUT FOR" with `WatchedPersonCard`s (tap opens Circle; an SOS card is inverted with a 52 dp "Open alert"), then the alert readiness card |
+| Profile | Identity card (56 dp initials, name, phone, "Edit" → name and phone only). Emergency info: Medical card, Medications, Seizure plan. Safety: SOS on this phone, Safety setup ("All ready" / "n of m"), Watch. App: inline Appearance (System / Light / Dark) and Style (Nothing / Soft) `ChoiceSegments`, Home screen widget, Cycle tracking switch (existing consent) and "Cycle entries" when on. Account: Email (verify and change in one sheet), Password, Privacy (agreed date), Help & diagnostics, Sign out. A quiet "Delete account" text button, then the version footer |
+| SOS off in Profile | Emergency info, Watch and Cycle tracking are hidden; nothing is deleted. Safety setup counts notifications and someone to look out for |
+| Medical card sheet | Live `MedicalCardPreview`, Seizure type, Blood type (expanded dropdown, "Not set"), Emergency note, "Save card"; "Include when sharing" checkboxes; "Share a copy" with the existing confirmation dialog and allowlist |
+| Medications sheet | The medical-card list (`users.medications`, editable, removing asks first) and the medication reminders (read-only summary) with "Manage reminders". The two lists are not merged |
+| Safety setup | Title "Safety setup". Notifications and location rows open the permission prompt when not ready (the only place they are set). SOS off: connection, notifications and "Alerts you get" only |
+| Finish setup | "Pair your watch" is optional (OPTIONAL tag): not counted until paired, and "You're all set" does not wait for it |
+
+**Pattern notes:** Receiving alerts never depends on the tabs: notifications open `/incoming-alert` (route), and Home's "Open alert" and alert history push the same route. Alert history lists sent and received alerts together, newest first, each marked SENT or RECEIVED; a received one opens the incoming alert screen. The Mode screen, the caregiver shell (Watch list and Alerts tabs), `ContactsView`/`ContactCard`, `MedicalCardView` and the Appearance sheet were removed.
+
 ### Daily log — Week / Month, day section, check-in — 2026-11-30
 
 Files: `lib/features/daily_log/daily_log_view.dart`, `widgets/daily_week_selector.dart`, `widgets/daily_month_calendar.dart`, `widgets/day_markers.dart`, `widgets/daily_check_in_card.dart`, `lib/features/seizure_log/widgets/seizure_log_row.dart`, `add_seizure_log_bottom_sheet.dart`, `clinical_report_action.dart`, `lib/core/widgets/choice_segments.dart`, `lib/features/analytics/models/month_summary.dart`
@@ -43,6 +66,8 @@ with theme-resolved ink rather than the raster-backed SVG's white background.
 See `docs/design/dark-mode-audit.md` for scope and verification limits.
 
 ### Mode screen background — 2026-10-21
+
+**Removed 2026-11-30:** the Mode screen is gone; SOS on this phone is a switch in Profile › Safety.
 
 ModeView inherits `ThemeData.scaffoldBackgroundColor` instead of overriding it
 with a fixed light grey. Its page surface now matches the active design and
@@ -83,6 +108,8 @@ Regression: `test/heads_up_improvements_test.dart` covers pull, tap, repeat
 opening, reduced motion, and bottom action clearance above a 48px Android bar.
 
 ### Contact card surface — 2026-10-20
+
+**Removed 2026-11-30:** `ContactCard` was replaced by Circle's rows (see One tab shell, Circle and Profile).
 
 ContactCard explicitly fills its surface with `context.cardSurface`, matching
 the other cards: white on the pale grey Soft editorial page, charcoal in dark
@@ -425,6 +452,8 @@ header and the "You" responder row do not each need the profile view model.
 
 ### Caregiver Watch-List Card
 
+**Removed 2026-11-30:** moved to `lib/features/circle/widgets/watched_person_card.dart` (`WatchedPersonCard`), shown on Home with SOS off. "Seizure-free" became "Since last seizure".
+
 File: `lib/features/caregiver/caregiver_view.dart` (`_PersonCard`)
 
 | State | Treatment |
@@ -542,6 +571,8 @@ live-state headers from `LiveStatusLabel` rather than hand-rolling a dot and a `
 
 File: `lib/features/root/widgets/floating_bottom_nav_widget.dart`
 
+**Updated 2026-11-30:** one shell; the variant follows SOS on this phone (see One tab shell, Circle and Profile). The notes below describe the earlier two-shell bar.
+
 Two variants, selected by the `caregiver` flag, matching the two shells `RootView` builds.
 
 | Property | Value |
@@ -610,7 +641,7 @@ Last updated: 2026-10-09
 | Status badge | `Colors.black.withValues(alpha: 0.06)` bg, `BorderRadius.circular(20)`, `textTheme.labelSmall` `Colors.black54` — "Active" / "Resolved" / "Cancelled" |
 | Chevron | `Icons.chevron_right`, `Colors.black26` |
 
-**Pattern notes:** Patient history shows alerts sent by the signed-in patient. Caregiver history uses the same card but includes the watched person's name and loads through the bounded `getCaregiverAlertHistory` callable. Caregiver records open the status-aware incoming alert view; terminal records expose call and back actions without creating a new response.
+**Pattern notes:** (2026-11-30) One list for everyone: alerts this user sent and alerts received from people they look out for, newest first, each card topped with SENT or RECEIVED (`labelSmall` w700, secondary ink); received cards add the watched person's name. Received alerts load through the bounded `getCaregiverAlertHistory` callable. Received records open the status-aware incoming alert view; terminal records expose call and back actions without creating a new response. Caregiver records open the status-aware incoming alert view; terminal records expose call and back actions without creating a new response.
 
 ---
 
@@ -681,6 +712,8 @@ File: `lib/features/sos/widgets/contact_status_row.dart`
 
 ### Caregiver Page Header
 
+**Removed 2026-11-30:** the caregiver shell and its Watching header are gone.
+
 File: `lib/features/caregiver/caregiver_view.dart` (`CaregiverView`)
 
 In-body header above the list (AppBar itself carries no title, just the back arrow) — same two-line caption/headline pattern as `GreetingWidget` on Home.
@@ -697,6 +730,8 @@ In-body header above the list (AppBar itself carries no title, just the back arr
 ---
 
 ### Caregiver "People I Watch" Row
+
+**Removed 2026-11-30:** replaced by Circle's "You look out for" rows.
 
 File: `lib/features/caregiver/caregiver_view.dart` (`_PersonRow`, `_Avatar`)
 
@@ -829,7 +864,7 @@ File: `lib/features/circle_invite/circle_invite_view.dart`
 | Primary action | Full-width black `ElevatedButton`; Continue before preview, Accept after preview |
 | Secondary action | Full-width `OutlinedButton` to decline after preview |
 
-**Pattern notes:** Invites are code-based, not routed from FCM or matched to profile phone numbers. The sender shares the code through SMS or WhatsApp; the signed-in recipient opens this screen from My Circle or Mode settings. Codes expire after 24 hours.
+**Pattern notes:** Invites are code-based, not routed from FCM or matched to profile phone numbers. The sender shares the code through SMS or WhatsApp; the signed-in recipient opens this screen from Circle's "Enter an invite code" (the only entry point besides onboarding and Finish setup), which returns the sender's name so Circle can ask "Do you need SOS yourself?" once. Codes expire after 24 hours.
 
 ### Contact Invite Actions
 
@@ -878,7 +913,7 @@ Last updated: 2026-11-30
 | Flag | `MOST IMPORTANT` badge on the SOS-critical item until done (accent red in the Nothing style) |
 | Done | `You're all set` with what is now true; swipe to hide (`CompletedSetupDismissible`); returns if an item becomes undone |
 
-**Pattern notes:** SOS on: Account created, Add someone to your Circle (done once a contact is connected), location, notifications, Pair your watch, medical card. SOS off (on the caregiver Watching tab): Account created, Connected to … (or Join someone's Circle), notifications. Each item reuses the existing flow: add-contact sheet, OS permission prompts after a short explanation sheet, Garmin pairing code, profile editor. The Circle sheet holds the caregiver test alert that used to sit on the Setup check card.
+**Pattern notes:** SOS on: Account created, Add someone to your Circle (done once a contact is connected), location, notifications, Pair your watch, medical card. SOS off (on Home): Account created, Connected to … (or Join someone's Circle), notifications. Each item reuses the existing flow: add-contact sheet, OS permission prompts after a short explanation sheet, Garmin pairing code (optional: not counted until paired, never holds up "You're all set"), the Medical card sheet. The Circle sheet holds the caregiver test alert that used to sit on the Setup check card.
 
 ### Caregiver Alert Drill Confirmation
 
@@ -966,6 +1001,8 @@ File: `lib/features/profile/views/widgets/change_password_sheet.dart`
 
 ### Permission Status Card (Profile)
 
+**Removed 2026-11-30:** notifications and location are set from Safety setup only.
+
 Used in Profile view to show notification and location permission state.
 
 | Property | Value |
@@ -1016,14 +1053,14 @@ File: `lib/features/profile/views/profile_view.dart`
 Files: `lib/features/sos/widgets/sos_on_phone_setting.dart`, `lib/features/sos/widgets/sos_off_state.dart`
 Last updated: 2026-11-30
 
-Replaces the Patient/Caregiver mode badge (removed from the AppBar and the watch-list header). The stored flag is still `AppModeService.caregiverMode`; SOS off = caregiver shell.
+Replaces the Patient/Caregiver mode badge (removed from the AppBar and the watch-list header). The stored flag is still `AppModeService.caregiverMode`; SOS off = the same shell without Daily log, and Profile hides the own-health rows.
 
 | Property | Value |
 |---|---|
-| Setting | `SettingsSwitchRow` "SOS on this phone" in Profile › Safety & reminders |
+| Setting | `SettingsSwitchRow` "SOS on this phone" in Profile › Safety |
 | Turning off | Confirmation dialog ("Keep SOS on" / "Turn off"); blocked while an SOS is active |
 | Turning on | One tap, selection haptic, `showAppSnackbar` "SOS is on" |
-| SOS tab when off | Unlit 32-dot ring, dashed circle with Doto "OFF", "SOS is off on this phone", primary "Turn on SOS" (56 dp, stadium) |
+| SOS tab when off | Unlit 32-dot ring, dashed circle with Doto "OFF", "SOS is off on this phone", primary "Turn on SOS" (56 dp, stadium), "Alert history" text button |
 | Server | Writes `sosEnabled` on the user document; `wearableStatus` returns it so the watch shows SOS OFF (missing = on) |
 
 ---
@@ -1074,6 +1111,8 @@ Last updated: 2026-10-10
 ---
 
 ### Safety Readiness Screen
+
+**Updated 2026-11-30:** titled "Safety setup"; permission rows are tappable; SOS off shows only what receiving alerts needs.
 
 File: `lib/features/safety_readiness/safety_readiness_view.dart`
 Last updated: 2026-10-11

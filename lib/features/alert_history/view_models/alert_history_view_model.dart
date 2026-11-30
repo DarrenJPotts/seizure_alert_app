@@ -8,78 +8,148 @@ import 'package:seizure_app/core/services/app_mode_service.dart';
 import 'package:seizure_app/core/services/caregiver_service.dart';
 import 'package:seizure_app/core/services/firebase_collections_service.dart';
 
+/// One row of the alert history: an alert this user sent, or one received
+/// from someone they look out for.
+class AlertHistoryEntry {
+  const AlertHistoryEntry(this.alert, {required this.received});
+
+  final AlertDto alert;
+  final bool received;
+}
+
+/// Sent and received alerts in one list, newest first. Sent alerts stream
+/// from this user's alerts; received ones come from the caregiver history
+/// call. Either source failing leaves the other visible.
 class AlertHistoryViewModel extends GetxController {
-  AlertHistoryViewModel(this._db, this._caregiverService, this._appMode);
+  AlertHistoryViewModel(
+    this._db,
+    this._caregiverService,
+    // Kept for the bindings' signature; the list no longer depends on it.
+    AppModeService? appMode, {
+    String? Function()? currentUid,
+  }) : _currentUid = currentUid;
 
   final FirestoreService _db;
   final CaregiverService _caregiverService;
-  final AppModeService _appMode;
-  final alerts = RxList<AlertDto>();
-  final screenState = GenericScreenStates.initial.obs;
+  final String? Function()? _currentUid;
+
+  final RxList<AlertHistoryEntry> entries = <AlertHistoryEntry>[].obs;
+  final Rx<GenericScreenStates> screenState = GenericScreenStates.initial.obs;
+
+  /// True when one of the two sources could not be loaded, so the list may
+  /// be incomplete.
+  final RxBool partial = false.obs;
+
+  final List<AlertDto> _sent = <AlertDto>[];
+  final List<AlertDto> _received = <AlertDto>[];
+  bool _sentLoaded = false;
+  bool _receivedLoaded = false;
+  bool _sentFailed = false;
+  bool _receivedFailed = false;
 
   StreamSubscription<List<AlertDto>>? _sub;
-  Worker? _modeWorker;
   int _generation = 0;
 
-  bool get caregiverMode => _appMode.caregiverMode.value;
+  String? get _uid => _currentUid != null
+      ? _currentUid()
+      : FirebaseAuth.instance.currentUser?.uid;
 
   @override
   void onInit() {
     super.onInit();
-    _modeWorker = ever<bool>(_appMode.caregiverMode, _startForMode);
-    _startForMode(caregiverMode);
+    _listenToSent();
+    unawaited(_loadReceived());
   }
 
-  void _startForMode(bool caregiver) {
-    ++_generation;
+  void _listenToSent() {
     _sub?.cancel();
-    _sub = null;
-    alerts.clear();
-
-    if (caregiver) {
-      unawaited(_loadCaregiverAlerts());
-    } else {
-      _listenToOwnAlerts();
-    }
-  }
-
-  void _listenToOwnAlerts() {
-    final uid = FirebaseAuth.instance.currentUser?.uid;
-    if (uid == null) return;
-
-    screenState.value = GenericScreenStates.loading;
-    _sub = _db.watchRecentAlerts(uid).listen((list) {
-      alerts.value = list;
-      screenState.value = list.isEmpty
-          ? GenericScreenStates.empty
-          : GenericScreenStates.loaded;
-    }, onError: (_) => screenState.value = GenericScreenStates.error);
-  }
-
-  Future<void> _loadCaregiverAlerts() async {
-    screenState.value = GenericScreenStates.loading;
-    final request = ++_generation;
-    final result = await _caregiverService.getAlertHistory();
-    if (isClosed || request != _generation || !caregiverMode) return;
-    if (!result.isSuccess || result.data == null) {
-      screenState.value = GenericScreenStates.error;
+    final String? uid = _uid;
+    if (uid == null) {
+      _sentLoaded = true;
+      _publish();
       return;
     }
-
-    alerts.assignAll(result.data!);
-    screenState.value = alerts.isEmpty
-        ? GenericScreenStates.empty
-        : GenericScreenStates.loaded;
+    _sentFailed = false;
+    _sub = _db
+        .watchRecentAlerts(uid)
+        .listen(
+          (List<AlertDto> list) {
+            _sent
+              ..clear()
+              ..addAll(list);
+            _sentLoaded = true;
+            _sentFailed = false;
+            _publish();
+          },
+          onError: (_) {
+            _sentLoaded = true;
+            _sentFailed = true;
+            _publish();
+          },
+        );
   }
 
+  Future<void> _loadReceived() async {
+    final int request = ++_generation;
+    _publish();
+    final result = await _caregiverService.getAlertHistory();
+    if (isClosed || request != _generation) return;
+    _receivedLoaded = true;
+    if (!result.isSuccess || result.data == null) {
+      _receivedFailed = true;
+    } else {
+      _receivedFailed = false;
+      _received
+        ..clear()
+        ..addAll(result.data!);
+    }
+    _publish();
+  }
+
+  void _publish() {
+    if (isClosed) return;
+    final bool loading = !_sentLoaded || !_receivedLoaded;
+    final List<AlertHistoryEntry> merged =
+        <AlertHistoryEntry>[
+          for (final AlertDto a in _sent) AlertHistoryEntry(a, received: false),
+          // A received alert is never this user's own.
+          for (final AlertDto a in _received)
+            if (a.userId != _uid) AlertHistoryEntry(a, received: true),
+        ]..sort(
+          (AlertHistoryEntry a, AlertHistoryEntry b) =>
+              b.alert.createdAt.compareTo(a.alert.createdAt),
+        );
+    entries.assignAll(merged);
+    partial.value = _sentFailed || _receivedFailed;
+
+    if (merged.isNotEmpty) {
+      screenState.value = GenericScreenStates.loaded;
+    } else if (loading) {
+      screenState.value = GenericScreenStates.loading;
+    } else if (_sentFailed && _receivedFailed) {
+      screenState.value = GenericScreenStates.error;
+    } else if (_sentFailed || _receivedFailed) {
+      // Nothing to show and part of it failed: say so rather than "none".
+      screenState.value = GenericScreenStates.error;
+    } else {
+      screenState.value = GenericScreenStates.empty;
+    }
+  }
+
+  /// Pull to refresh and Try again: reloads received alerts and restarts
+  /// the sent-alerts listener if it had failed.
   Future<void> reload() async {
-    if (caregiverMode) await _loadCaregiverAlerts();
+    if (_sentFailed) {
+      _sentLoaded = false;
+      _listenToSent();
+    }
+    _receivedLoaded = false;
+    await _loadReceived();
   }
 
   @override
   void onClose() {
     _sub?.cancel();
-    _modeWorker?.dispose();
     super.onClose();
   }
 }

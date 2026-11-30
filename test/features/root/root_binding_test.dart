@@ -46,14 +46,18 @@ void main() {
     expect(Get.isPrepared<ContactsViewModel>(), isTrue);
   });
 
-  test('registers the caregiver-shell tabs too', () {
-    // Caregiver mode is a per-device switch that can be flipped at any time
-    // from Profile, so these must be available without a rebuild of the shell.
-    RootBinding().dependencies();
+  test(
+    'registers what Circle, Home and alert history use for people you look out for',
+    () {
+      // Everyone can look out for someone (Circle's You look out for) and SOS
+      // on this phone can be flipped at any time from Profile, so these must be
+      // available without a rebuild of the shell.
+      RootBinding().dependencies();
 
-    expect(Get.isPrepared<CaregiverViewModel>(), isTrue);
-    expect(Get.isPrepared<AlertHistoryViewModel>(), isTrue);
-  });
+      expect(Get.isPrepared<CaregiverViewModel>(), isTrue);
+      expect(Get.isPrepared<AlertHistoryViewModel>(), isTrue);
+    },
+  );
 
   group('fenix semantics the shell relies on', () {
     // These pin GetX behaviour rather than app code, deliberately.

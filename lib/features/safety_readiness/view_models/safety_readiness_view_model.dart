@@ -10,6 +10,9 @@ import 'package:seizure_app/core/services/firebase_collections_service.dart';
 import 'package:seizure_app/core/services/firebase_messaging_service.dart';
 import 'package:seizure_app/core/services/network_status_service.dart';
 import 'package:seizure_app/core/services/wearable_service.dart';
+import 'package:seizure_app/core/services/app_mode_service.dart';
+import 'package:seizure_app/features/caregiver/view_models/caregiver_view_model.dart';
+import 'package:seizure_app/features/home/view_models/finish_setup_view_model.dart';
 
 class SafetyReadinessViewModel extends GetxController {
   SafetyReadinessViewModel(
@@ -121,6 +124,37 @@ class SafetyReadinessViewModel extends GetxController {
       _checking = false;
       _updateLoading();
     }
+  }
+
+  /// SOS is off on this phone: the screen shows only what receiving alerts
+  /// needs.
+  bool get sosOff =>
+      Get.isRegistered<AppModeService>() &&
+      Get.find<AppModeService>().caregiverMode.value;
+
+  /// How many people this user looks out for, when known.
+  int get watchedCount => Get.isRegistered<CaregiverViewModel>()
+      ? Get.find<CaregiverViewModel>().people.length
+      : 0;
+
+  /// Phone permissions live here only (Profile's App section no longer has
+  /// them). Each opens the system prompt, or settings once it was answered.
+  Future<void> requestNotifications() async {
+    if (Get.isRegistered<FinishSetupViewModel>()) {
+      await Get.find<FinishSetupViewModel>().requestNotifications();
+    } else {
+      await _messaging?.enableNotifications();
+    }
+    if (!isClosed) await refreshReadiness();
+  }
+
+  Future<void> requestLocation() async {
+    if (Get.isRegistered<FinishSetupViewModel>()) {
+      await Get.find<FinishSetupViewModel>().requestLocation();
+    } else {
+      await Permission.locationWhenInUse.request();
+    }
+    if (!isClosed) await refreshReadiness();
   }
 
   Future<ResultDto<WearablePairingCode>> createPairingCode() async {

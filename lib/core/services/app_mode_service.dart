@@ -13,8 +13,8 @@ class AppModeService extends GetxService {
   final SharedPreferences _prefs;
 
   /// True when SOS is off on this phone ("SOS on this phone" in Profile).
-  /// The stored key keeps its old caregiver-mode name: with SOS off the app
-  /// opens on the watch list of people this user looks out for.
+  /// The stored key keeps its old caregiver-mode name. With SOS off the tabs
+  /// are Home, SOS, Circle and Profile (Daily log is hidden).
   late final RxBool caregiverMode = RxBool(
     _prefs.getBool(SharedPrefKeys.caregiverMode) ?? false,
   );
@@ -33,6 +33,19 @@ class AppModeService extends GetxService {
     _prefs.getBool(SharedPrefKeys.hideCompletedSetup) ?? false,
   );
 
+  /// Whether this person has been asked "Do you need SOS yourself?" after
+  /// joining someone's Circle. Asked once, so a patient who also looks out
+  /// for someone is not asked again on every invite code.
+  late final RxBool askedSosAfterInvite = RxBool(
+    _prefs.getBool(SharedPrefKeys.askedSosAfterInvite) ?? false,
+  );
+
+  Future<void> setAskedSosAfterInvite(bool value) async {
+    if (askedSosAfterInvite.value == value) return;
+    askedSosAfterInvite.value = value;
+    await _write(SharedPrefKeys.askedSosAfterInvite, value);
+  }
+
   Future<void> setHideCompletedSetup(bool value) async {
     hideCompletedSetup.value = value;
     await _write(SharedPrefKeys.hideCompletedSetup, value);
@@ -42,6 +55,7 @@ class AppModeService extends GetxService {
     caregiverMode.value = false;
     onboardingCompleted.value = false;
     hideCompletedSetup.value = false;
+    askedSosAfterInvite.value = false;
   }
 
   Future<AppModeService> init() async => this;

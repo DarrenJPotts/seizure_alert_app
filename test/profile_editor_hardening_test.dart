@@ -18,15 +18,7 @@ void main() {
                 email: 'test@example.com',
                 displayName: 'Test User',
               ),
-              onSave:
-                  ({
-                    required displayName,
-                    phone,
-                    bloodType,
-                    seizureType,
-                    medications,
-                    emergencyNote,
-                  }) => pending.future,
+              onSave: ({required displayName, phone}) => pending.future,
             ),
           ),
         ),
@@ -56,15 +48,8 @@ void main() {
               email: 'test@example.com',
               displayName: 'Test User',
             ),
-            onSave:
-                ({
-                  required displayName,
-                  phone,
-                  bloodType,
-                  seizureType,
-                  medications,
-                  emergencyNote,
-                }) async => throw StateError('offline'),
+            onSave: ({required displayName, phone}) async =>
+                throw StateError('offline'),
           ),
         ),
       ),

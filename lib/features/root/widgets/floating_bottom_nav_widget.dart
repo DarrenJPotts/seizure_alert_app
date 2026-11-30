@@ -5,31 +5,30 @@ import 'package:get/get.dart';
 import 'package:seizure_app/core/constants/dimensions.dart';
 import 'package:seizure_app/features/root/root_view.dart';
 
+/// The one navigation bar. With SOS on: Home, Daily log, the raised SOS
+/// button, Circle and Profile. With SOS off: Home, SOS, Circle and Profile;
+/// Daily log is hidden and SOS is an ordinary tab, because a red button
+/// would promise an SOS this phone will not send.
 class FloatingBottomNavWidget extends StatelessWidget {
-  const FloatingBottomNavWidget({
-    super.key,
-    required this.controller,
-    this.caregiver = false,
-  });
+  const FloatingBottomNavWidget({super.key, required this.controller});
 
   final RootViewModel controller;
-
-  final bool caregiver;
 
   @override
   Widget build(BuildContext context) => SafeArea(
     top: false,
     minimum: const EdgeInsets.only(bottom: Dimensions.twenty),
-    child: caregiver
-        ? _buildCaregiverNav(context)
-        : Padding(
-            padding: const EdgeInsets.only(top: Dimensions.thirtyTwo),
-            child: _buildPatientNav(context),
-          ),
+    child: Obx(
+      () => controller.sosOnThisPhone
+          ? Padding(
+              padding: const EdgeInsets.only(top: Dimensions.thirtyTwo),
+              child: _buildPatientNav(context),
+            )
+          : _buildSosOffNav(context),
+    ),
   );
 
-  Widget _buildCaregiverNav(BuildContext context) => Container(
-    margin: const EdgeInsets.symmetric(horizontal: Dimensions.twentyFour),
+  Widget _bar(BuildContext context, Widget child) => Container(
     height: 70,
     decoration: BoxDecoration(
       color: context.paper,
@@ -43,40 +42,59 @@ class FloatingBottomNavWidget extends StatelessWidget {
         ),
       ],
     ),
-    child: Obx(
-      () => Row(
-        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-        children: [
-          _FloatingNavItem(
-            icon: Icons.visibility_outlined,
-            activeIcon: Icons.visibility,
-            isActive: controller.currentIndex.value == 0,
-            onTap: () => controller.changePage(0),
-            semanticLabel: 'Watch list',
+    child: child,
+  );
+
+  /// Each tab shares the bar's width, so labels ellipsise on narrow phones
+  /// instead of overflowing the bar.
+  Widget _item(int tab, String label, IconData icon, IconData activeIcon) =>
+      Expanded(
+        child: Center(
+          child: _FloatingNavItem(
+            icon: icon,
+            activeIcon: activeIcon,
+            isActive: controller.currentIndex.value == tab,
+            onTap: () => controller.changePage(tab),
+            semanticLabel: label,
           ),
-          _FloatingNavItem(
-            icon: Icons.notifications_outlined,
-            activeIcon: Icons.notifications,
-            isActive: controller.currentIndex.value == 1,
-            onTap: () => controller.changePage(1),
-            semanticLabel: 'Alerts',
+        ),
+      );
+
+  Widget _buildSosOffNav(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) => Container(
+      margin: EdgeInsets.symmetric(
+        horizontal: constraints.maxWidth < 296
+            ? Dimensions.sixteen
+            : Dimensions.twentyFour,
+      ),
+      child: _bar(
+        context,
+        Obx(
+          () => Row(
+            children: [
+              _item(AppTab.home, 'Home', Icons.home_outlined, Icons.home),
+              // SOS is off on this phone; the tab says so and turns it on.
+              _item(
+                AppTab.sos,
+                'SOS',
+                Icons.emergency_outlined,
+                Icons.emergency,
+              ),
+              _item(
+                AppTab.circle,
+                'Circle',
+                Icons.people_outline,
+                Icons.people,
+              ),
+              _item(
+                AppTab.profile,
+                'Profile',
+                Icons.person_outline,
+                Icons.person,
+              ),
+            ],
           ),
-          // SOS is off on this phone; the tab says so and turns it on.
-          _FloatingNavItem(
-            icon: Icons.emergency_outlined,
-            activeIcon: Icons.emergency,
-            isActive: controller.currentIndex.value == 2,
-            onTap: () => controller.changePage(2),
-            semanticLabel: 'SOS',
-          ),
-          _FloatingNavItem(
-            icon: Icons.person_outline,
-            activeIcon: Icons.person,
-            isActive: controller.currentIndex.value == 3,
-            onTap: () => controller.changePage(3),
-            semanticLabel: 'Profile',
-          ),
-        ],
+        ),
       ),
     ),
   );
@@ -96,52 +114,31 @@ class FloatingBottomNavWidget extends StatelessWidget {
           // Flutter only delivers taps inside a widget's bounds, so the top
           // 25 dp of the button, above the bar, used to ignore taps.
           const SizedBox(height: 95, width: double.infinity),
-          Container(
-            height: 70,
-            decoration: BoxDecoration(
-              color: context.paper,
-              borderRadius: BorderRadius.circular(context.design.navRadius),
-              border: context.designBorder,
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.04),
-                  blurRadius: 16,
-                  offset: const Offset(0, 6),
-                ),
-              ],
-            ),
-            child: Obx(
+          _bar(
+            context,
+            Obx(
               () => Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                 children: [
-                  _FloatingNavItem(
-                    icon: Icons.home_outlined,
-                    activeIcon: Icons.home,
-                    isActive: controller.currentIndex.value == 0,
-                    onTap: () => controller.changePage(0),
-                    semanticLabel: 'Home',
+                  _item(AppTab.home, 'Home', Icons.home_outlined, Icons.home),
+                  _item(
+                    AppTab.dailyLog,
+                    'Daily log',
+                    Icons.book_outlined,
+                    Icons.book_rounded,
                   ),
-                  _FloatingNavItem(
-                    icon: Icons.book_outlined,
-                    activeIcon: Icons.book_rounded,
-                    isActive: controller.currentIndex.value == 1,
-                    onTap: () => controller.changePage(1),
-                    semanticLabel: 'Daily log',
-                  ),
+                  // Room for the raised SOS button.
                   const SizedBox(width: Dimensions.fortyEight),
-                  _FloatingNavItem(
-                    icon: Icons.people_outline,
-                    activeIcon: Icons.people,
-                    isActive: controller.currentIndex.value == 3,
-                    onTap: () => controller.changePage(3),
-                    semanticLabel: 'My circle',
+                  _item(
+                    AppTab.circle,
+                    'Circle',
+                    Icons.people_outline,
+                    Icons.people,
                   ),
-                  _FloatingNavItem(
-                    icon: Icons.person_outline,
-                    activeIcon: Icons.person,
-                    isActive: controller.currentIndex.value == 4,
-                    onTap: () => controller.changePage(4),
-                    semanticLabel: 'Profile',
+                  _item(
+                    AppTab.profile,
+                    'Profile',
+                    Icons.person_outline,
+                    Icons.person,
                   ),
                 ],
               ),
@@ -156,7 +153,7 @@ class FloatingBottomNavWidget extends StatelessWidget {
               child: GestureDetector(
                 onTap: () {
                   HapticFeedback.selectionClick();
-                  controller.changePage(2);
+                  controller.changePage(AppTab.sos);
                 },
                 child: Container(
                   width: 65,
@@ -183,12 +180,7 @@ class FloatingBottomNavWidget extends StatelessWidget {
           ),
 
           Obx(() {
-            double? dotPosition;
-            if (controller.currentIndex.value == 2) {
-              dotPosition = null;
-            }
-
-            if (dotPosition == null && controller.currentIndex.value == 2) {
+            if (controller.currentIndex.value == AppTab.sos) {
               return Positioned(
                 bottom: 8,
                 child: Container(
@@ -236,7 +228,11 @@ class _FloatingNavItem extends StatelessWidget {
           onTap();
         },
         behavior: HitTestBehavior.opaque,
-        child: Container(
+        child: AnimatedContainer(
+          duration: MediaQuery.disableAnimationsOf(context)
+              ? Duration.zero
+              : const Duration(milliseconds: 150),
+          curve: Curves.easeInOut,
           constraints: const BoxConstraints(
             minWidth: Dimensions.fortyEight,
             minHeight: Dimensions.fortyEight,

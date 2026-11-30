@@ -43,7 +43,8 @@ class CircleInviteViewModel extends GetxController {
   }
 
   Future<void> respond(bool accept) async {
-    if (isResponding.value || preview.value == null) return;
+    final CircleInvitePreview? invite = preview.value;
+    if (isResponding.value || invite == null) return;
     isResponding.value = true;
     final result = await _circleInviteService.respondToCircleInvite(
       code: codeController.text.trim(),
@@ -51,7 +52,9 @@ class CircleInviteViewModel extends GetxController {
     );
     isResponding.value = false;
     if (result.isSuccess) {
-      Get.back();
+      // Whoever opened this screen learns whose Circle was joined, so Circle
+      // can ask "Do you need SOS yourself?" once.
+      Get.back<String>(result: accept ? invite.senderName : null);
       showAppSnackbar(
         accept ? 'Invite accepted' : 'Invite declined',
         accept

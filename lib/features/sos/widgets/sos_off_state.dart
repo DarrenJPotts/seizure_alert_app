@@ -8,10 +8,19 @@ import 'package:seizure_app/features/sos/widgets/dot_ring.dart';
 /// The SOS tab when SOS is off on this phone: an unlit ring with "OFF", why
 /// nothing is lost, and one tap to turn SOS back on.
 class SosOffState extends StatelessWidget {
-  const SosOffState({super.key, required this.onTurnOn, this.busy = false});
+  const SosOffState({
+    super.key,
+    required this.onTurnOn,
+    this.busy = false,
+    this.onOpenHistory,
+  });
 
   final VoidCallback onTurnOn;
   final bool busy;
+
+  /// Opens alert history, where alerts received from people this user looks
+  /// out for are listed.
+  final VoidCallback? onOpenHistory;
 
   static const double _ring = 220;
 
@@ -52,9 +61,7 @@ class SosOffState extends StatelessWidget {
                           ),
                           child: Center(
                             child: Padding(
-                              padding: const EdgeInsets.all(
-                                Dimensions.sixteen,
-                              ),
+                              padding: const EdgeInsets.all(Dimensions.sixteen),
                               child: FittedBox(
                                 fit: BoxFit.scaleDown,
                                 child: Text(
@@ -128,6 +135,17 @@ class SosOffState extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: text.bodySmall?.copyWith(color: context.secondaryInk),
               ),
+              if (onOpenHistory != null) ...[
+                const SizedBox(height: Dimensions.twelve),
+                TextButton.icon(
+                  style: TextButton.styleFrom(
+                    minimumSize: const Size(0, Dimensions.fortyEight),
+                  ),
+                  onPressed: onOpenHistory,
+                  icon: const Icon(Icons.history),
+                  label: const Text('Alert history'),
+                ),
+              ],
             ],
           ),
         ),

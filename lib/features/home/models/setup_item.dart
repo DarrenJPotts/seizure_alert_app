@@ -19,6 +19,7 @@ class SetupItem {
     required this.done,
     this.mostImportant = false,
     this.locked = false,
+    this.optional = false,
   });
 
   final SetupItemId id;
@@ -33,7 +34,20 @@ class SetupItem {
 
   /// Not tappable (a fact, such as "Account created").
   final bool locked;
+
+  /// Can be left undone: "You're all set" does not wait for it. Pairing a
+  /// watch is optional, since not everyone has a Garmin.
+  final bool optional;
+
+  /// Counted in the "done of total" figure: everything except an optional
+  /// item nobody has done.
+  bool get counted => !optional || done;
 }
+
+/// True when every required item is done. An untouched optional item (the
+/// watch) does not hold up "You're all set"; it can still be done later.
+bool setupComplete(List<SetupItem> items) =>
+    items.every((SetupItem item) => item.done || item.optional);
 
 /// What the checklist is built from. Plain values, so it can be tested
 /// without services.
@@ -155,6 +169,7 @@ List<SetupItem> buildSetupItems(SetupInputs inputs) {
       title: 'Pair your watch',
       detail: inputs.watchPaired ? 'Paired' : 'Send SOS from a Garmin watch.',
       done: inputs.watchPaired,
+      optional: true,
     ),
     SetupItem(
       id: SetupItemId.card,

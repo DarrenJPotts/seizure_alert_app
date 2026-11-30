@@ -11,7 +11,7 @@ import 'package:seizure_app/core/constants/shared_pref_keys.dart';
 import 'package:seizure_app/core/controllers/theme_controller/theme_controller.dart';
 import 'package:seizure_app/core/services/app_mode_service.dart';
 import 'package:seizure_app/core/themes/app_theme.dart';
-import 'package:seizure_app/core/widgets/appearance_sheet.dart';
+import 'package:seizure_app/core/widgets/appearance_settings.dart';
 import 'package:seizure_app/core/widgets/settings/settings_group.dart';
 import 'package:seizure_app/features/home/widgets/days_free_card.dart';
 import 'package:seizure_app/features/home/widgets/stat_chip.dart';
@@ -43,7 +43,7 @@ void main() {
     expect(ThemeController(prefs).resolvedMode, ThemeMode.system);
   });
 
-  testWidgets('appearance changes theme without losing navigation or sheet', (
+  testWidgets('inline appearance changes theme without losing its place', (
     tester,
   ) async {
     final prefs = await SharedPreferences.getInstance();
@@ -54,23 +54,20 @@ void main() {
           theme: AppTheme.lightTheme,
           darkTheme: AppTheme.darkTheme,
           themeMode: controller.resolvedMode,
-          home: const Scaffold(body: AppearanceSettingsRow()),
+          home: const Scaffold(body: AppearanceSettings()),
         ),
       ),
     );
-    await tester.tap(find.text('Appearance'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Dark').last);
+    expect(find.text('System'), findsOneWidget);
+    expect(find.text('Light'), findsOneWidget);
+    await tester.tap(find.text('Dark'));
     await tester.pumpAndSettle();
     expect(
-      Theme.of(tester.element(find.byType(AppearanceSheet))).brightness,
+      Theme.of(tester.element(find.byType(AppearanceSettings))).brightness,
       Brightness.dark,
     );
-    expect(find.byType(AppearanceSheet), findsOneWidget);
-    await tester.tap(find.text('Done'));
-    await tester.pumpAndSettle();
-    expect(find.byType(AppearanceSettingsRow), findsOneWidget);
-    expect(find.text('Dark'), findsOneWidget);
+    expect(controller.themeMode.value, ThemeMode.dark);
+    expect(find.byType(AppearanceSettings), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -96,7 +93,7 @@ void main() {
     }
   });
 
-  testWidgets('appearance sheet scrolls on short devices with large text', (
+  testWidgets('inline appearance fits short devices with large text', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(320, 480);
@@ -110,38 +107,38 @@ void main() {
         home: const Scaffold(
           body: MediaQuery(
             data: MediaQueryData(textScaler: TextScaler.linear(3)),
-            child: AppearanceSheet(),
+            child: SingleChildScrollView(child: AppearanceSettings()),
           ),
         ),
       ),
     );
     await tester.pump();
     expect(tester.takeException(), isNull);
-    await tester.ensureVisible(find.text('Done'));
+    await tester.ensureVisible(find.text('Soft'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
 
   for (final width in [280.0, 390.0]) {
-    for (final caregiver in [false, true]) {
-      testWidgets('dark navigation fits $width width caregiver=$caregiver', (
+    for (final sosOff in [false, true]) {
+      testWidgets('dark navigation fits $width width sosOff=$sosOff', (
         tester,
       ) async {
         tester.view.physicalSize = Size(width, 844);
         tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.resetPhysicalSize);
         addTearDown(tester.view.resetDevicePixelRatio);
+        SharedPreferences.setMockInitialValues({
+          SharedPrefKeys.caregiverMode: sosOff,
+        });
         final prefs = await SharedPreferences.getInstance();
         Get.put(AppModeService(prefs));
-        final root = _RootFixture()..currentIndex.value = 0;
+        final root = _RootFixture()..currentIndex.value = AppTab.home;
         await tester.pumpWidget(
           MaterialApp(
             theme: AppTheme.darkTheme,
             home: Scaffold(
-              bottomNavigationBar: FloatingBottomNavWidget(
-                controller: root,
-                caregiver: caregiver,
-              ),
+              bottomNavigationBar: FloatingBottomNavWidget(controller: root),
             ),
           ),
         );
@@ -153,16 +150,22 @@ void main() {
             .first;
         expect(tester.getSize(target).width, greaterThanOrEqualTo(48));
         expect(tester.getSize(target).height, greaterThanOrEqualTo(48));
-        final selectedDot = tester.widget<AnimatedContainer>(
-          find.byType(AnimatedContainer).first,
+        // The selected tab (Home) is filled with ink.
+        final selected = tester.widget<AnimatedContainer>(
+          find
+              .ancestor(
+                of: find.byIcon(Icons.home),
+                matching: find.byType(AnimatedContainer),
+              )
+              .first,
         );
         expect(
-          (selectedDot.decoration! as BoxDecoration).color,
-          Theme.of(tester.element(profileIcon)).colorScheme.onPrimary,
+          (selected.decoration! as BoxDecoration).color,
+          Theme.of(tester.element(profileIcon)).colorScheme.onSurface,
         );
         await tester.tap(find.byIcon(Icons.person_outline));
         await tester.pump();
-        expect(root.currentIndex.value, caregiver ? 3 : 4);
+        expect(root.currentIndex.value, AppTab.profile);
         root.onClose();
       });
     }

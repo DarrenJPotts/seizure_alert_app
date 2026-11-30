@@ -130,11 +130,13 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.scrollUntilVisible(find.text('SAFETY & REMINDERS'), 200);
-      expect(find.text('Reminders'), findsOneWidget);
+      // Reminders open from Medications, in Emergency info.
+      await tester.scrollUntilVisible(find.text('Medications'), 200);
+      await tester.scrollUntilVisible(find.text('SAFETY'), 200);
+      expect(find.text('Safety setup'), findsOneWidget);
       expect(find.text('Mode'), findsNothing);
       await tester.scrollUntilVisible(find.text('Version 1.0 (1)'), 200);
-      expect(find.text('ACCOUNT & SUPPORT'), findsOneWidget);
+      expect(find.text('ACCOUNT'), findsOneWidget);
       expect(find.text('Hold to change design style'), findsNothing);
       expect(tester.takeException(), isNull);
     },

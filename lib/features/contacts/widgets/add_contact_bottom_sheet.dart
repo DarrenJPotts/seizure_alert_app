@@ -168,14 +168,14 @@ class _AddContactBottomSheetState extends State<AddContactBottomSheet> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              _isEditing ? 'Edit Contact' : 'Add contact',
+              _isEditing ? 'Edit contact' : 'Add to your Circle',
               style: context.theme.textTheme.titleMedium,
             ),
             const SizedBox(height: Dimensions.twentyFour),
 
             _OutlinedFormField(
               controller: _nameController,
-              label: 'Full Name',
+              label: 'Name',
               hintText: 'e.g. Sarah Johnson',
               textCapitalization: TextCapitalization.words,
               textInputAction: TextInputAction.next,
@@ -186,7 +186,7 @@ class _AddContactBottomSheetState extends State<AddContactBottomSheet> {
 
             _OutlinedFormField(
               controller: _phoneController,
-              label: 'Phone Number',
+              label: 'Mobile number',
               hintText: 'e.g. +27 82 123 4567',
               keyboardType: TextInputType.phone,
               inputFormatters: const <TextInputFormatter>[
@@ -208,7 +208,7 @@ class _AddContactBottomSheetState extends State<AddContactBottomSheet> {
             const SizedBox(height: Dimensions.twentyFour),
 
             Text(
-              'Emergency Alerts',
+              'Emergency alerts',
               style: context.theme.textTheme.bodySmall?.copyWith(
                 fontWeight: FontWeight.w600,
                 color: context.secondaryInk,
@@ -216,7 +216,7 @@ class _AddContactBottomSheetState extends State<AddContactBottomSheet> {
             ),
             const SizedBox(height: Dimensions.twelve),
             _ToggleRow(
-              label: 'Notify via push notifications',
+              label: 'Alert them in the app',
               value: _notifyViaPush,
               onChanged: (v) => setState(() => _notifyViaPush = v),
             ),
@@ -224,7 +224,7 @@ class _AddContactBottomSheetState extends State<AddContactBottomSheet> {
 
             if (!_isEditing) ...[
               Text(
-                'App Invite',
+                'App invite',
                 style: context.theme.textTheme.bodySmall?.copyWith(
                   fontWeight: FontWeight.w600,
                   color: context.secondaryInk,

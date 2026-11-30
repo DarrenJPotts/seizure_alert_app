@@ -76,6 +76,7 @@ class SosView extends StatelessWidget {
         return SosOffState(
           busy: viewModel.switchingMode.value,
           onTurnOn: () => changeSosOnThisPhone(context, viewModel, true),
+          onOpenHistory: () => Get.toNamed<void>(AppRoutes.alertHistory),
         );
       }
       if (widgetRequested) {
@@ -381,7 +382,7 @@ class SosView extends StatelessWidget {
           Obx(
             () => SosContactsSummary(
               contacts: contactsVm.contacts.toList(),
-              onAddContact: () => viewModel.changePage(3),
+              onAddContact: () => viewModel.changePage(AppTab.circle),
               onOpenSetup: () => Get.toNamed(AppRoutes.safetyReadiness),
             ),
           ),
@@ -406,7 +407,7 @@ class SosView extends StatelessWidget {
             );
           }),
           const SizedBox(height: Dimensions.eight),
-          // Was an icon in every header; now with the alerts it lists.
+          // Sent and received alerts, each marked.
           TextButton.icon(
             onPressed: () => Get.toNamed(AppRoutes.alertHistory),
             icon: const Icon(Icons.history),
@@ -480,7 +481,7 @@ class SosView extends StatelessWidget {
           Align(
             alignment: Alignment.centerRight,
             child: TextButton(
-              onPressed: () => viewModel.changePage(3),
+              onPressed: () => viewModel.changePage(AppTab.circle),
               child: const Text('Add a contact'),
             ),
           ),

@@ -313,6 +313,8 @@ class OnboardingViewModel extends GetxController {
     final bool? sos = invited.value ? needsSos.value : null;
     if (sos != null) {
       await AppModeService.instance().setCaregiverMode(!sos);
+      // Already answered here, so Circle does not ask again after the code.
+      await AppModeService.instance().setAskedSosAfterInvite(true);
     }
     final String code = invited.value ? inviteCodeController.text.trim() : '';
 

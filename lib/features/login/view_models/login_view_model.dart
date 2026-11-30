@@ -85,7 +85,6 @@ class LoginViewModel extends GetxController {
     if (route == null) return null;
 
     if (route == AppRoutes.alertHistory ||
-        route == AppRoutes.mode ||
         route.startsWith('${AppRoutes.incomingAlert}?alertId=') ||
         route.startsWith('${AppRoutes.responding}?alertId=')) {
       return route;

@@ -17,8 +17,6 @@ import 'package:seizure_app/features/login/views/login_view.dart';
 import 'package:seizure_app/features/onboarding/onboarding_view.dart';
 import 'package:seizure_app/features/onboarding/view_models/onboarding_view_model.dart';
 import 'package:seizure_app/features/root/root_view.dart';
-import 'package:seizure_app/features/mode/mode_view.dart';
-import 'package:seizure_app/features/mode/view_models/mode_view_model.dart';
 import 'package:seizure_app/features/splash/splash_view.dart';
 import 'package:seizure_app/features/support/support_view.dart';
 import 'package:seizure_app/features/safety_plan/safety_plan_view.dart';
@@ -33,11 +31,9 @@ abstract class AppRoutes {
   static const String root = '/';
   static const String login = '/login';
   static const String onboarding = '/onboarding';
-  static const String profile = '/profile';
   static const String alertHistory = '/alert-history';
   static const String incomingAlert = '/incoming-alert';
   static const String circleInvite = '/circle-invite';
-  static const String mode = '/mode';
   static const String responding = '/responding';
   static const String support = '/support';
   static const String safetyPlan = '/safety-plan';
@@ -93,12 +89,6 @@ final List<GetPage> routes = [
     name: AppRoutes.circleInvite,
     page: () => const CircleInviteView(),
     binding: CircleInviteBinding(),
-    middlewares: [AuthMiddleware()],
-  ),
-  GetPage(
-    name: AppRoutes.mode,
-    page: () => const ModeView(),
-    binding: ModeBinding(),
     middlewares: [AuthMiddleware()],
   ),
   GetPage(

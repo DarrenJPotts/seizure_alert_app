@@ -5,10 +5,10 @@ import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:seizure_app/core/constants/dimensions.dart';
 import 'package:seizure_app/core/enums/generic_screen_states.dart';
-import 'package:seizure_app/core/routes/app_routes.dart';
 import 'package:seizure_app/core/services/firebase_messaging_service.dart';
 import 'package:seizure_app/core/services/local_notifications_service.dart';
 import 'package:seizure_app/features/caregiver/view_models/caregiver_view_model.dart';
+import 'package:seizure_app/features/root/root_view.dart';
 
 class CaregiverReadinessCard extends StatefulWidget {
   const CaregiverReadinessCard({super.key});
@@ -241,10 +241,16 @@ class _CaregiverReadinessCardState extends State<CaregiverReadinessCard> {
     if (controller.people.isEmpty) {
       return _ReadinessContent(
         title: 'No one is connected yet',
-        detail: 'Enter an invite code to start receiving their alerts.',
+        detail:
+            'Enter an invite code in Circle to start receiving their alerts.',
         icon: Icons.person_add_alt_outlined,
-        actionLabel: 'Enter code',
-        action: () => Get.toNamed(AppRoutes.circleInvite),
+        actionLabel: 'Open Circle',
+        // Circle holds the one "Enter an invite code".
+        action: () {
+          if (Get.isRegistered<RootViewModel>()) {
+            Get.find<RootViewModel>().changePage(AppTab.circle);
+          }
+        },
       );
     }
 

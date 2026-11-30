@@ -5,12 +5,17 @@ import 'package:get/get.dart';
 import 'package:seizure_app/core/constants/dimensions.dart';
 import 'package:seizure_app/core/dtos/wearable_device_dto.dart';
 import 'package:seizure_app/core/routes/app_routes.dart';
+import 'package:seizure_app/core/services/app_mode_service.dart';
+import 'package:seizure_app/features/caregiver/view_models/caregiver_view_model.dart';
 import 'package:seizure_app/core/widgets/settings/settings_group.dart';
 import 'package:seizure_app/core/widgets/settings/settings_screen_header.dart';
 import 'package:seizure_app/features/safety_readiness/view_models/safety_readiness_view_model.dart';
 import 'package:seizure_app/features/safety_readiness/widgets/pairing_code_sheet.dart';
 import 'package:seizure_app/features/root/root_view.dart';
 
+/// Safety setup: everything alerts depend on, in one place. Phone
+/// permissions (notifications, location) are set from here only. With SOS
+/// off it shows just what receiving alerts needs.
 class SafetyReadinessView extends GetView<SafetyReadinessViewModel> {
   const SafetyReadinessView({super.key});
 
@@ -22,7 +27,7 @@ class SafetyReadinessView extends GetView<SafetyReadinessViewModel> {
       child: ListView(
         children: <Widget>[
           SettingsScreenHeader(
-            title: 'Safety readiness',
+            title: 'Safety setup',
             backLabel: 'Profile',
             onBack: Get.back,
             trailing: Obx(
@@ -70,9 +75,18 @@ class SafetyReadinessView extends GetView<SafetyReadinessViewModel> {
                 const SizedBox(height: Dimensions.twentyFour),
                 _PhoneSection(controller: controller),
                 const SizedBox(height: Dimensions.twentyFour),
-                _CaregiverSection(controller: controller),
-                const SizedBox(height: Dimensions.twentyFour),
-                _WearableSection(controller: controller),
+                _bySos(
+                  (bool sosOff) => sosOff
+                      ? _LookOutSection(controller: controller)
+                      : Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: <Widget>[
+                            _CaregiverSection(controller: controller),
+                            const SizedBox(height: Dimensions.twentyFour),
+                            _WearableSection(controller: controller),
+                          ],
+                        ),
+                ),
               ],
             ),
           ),
@@ -81,6 +95,13 @@ class SafetyReadinessView extends GetView<SafetyReadinessViewModel> {
     ),
   );
 }
+
+/// Rebuilds when SOS on this phone changes; SOS counts as on when the
+/// setting is not available (screens built on their own in tests).
+Widget _bySos(Widget Function(bool sosOff) build) =>
+    Get.isRegistered<AppModeService>()
+    ? Obx(() => build(Get.find<AppModeService>().caregiverMode.value))
+    : build(false);
 
 class _OverallStatus extends StatelessWidget {
   const _OverallStatus({required this.controller});
@@ -92,12 +113,15 @@ class _OverallStatus extends StatelessWidget {
 
   Widget _content(BuildContext context) {
     final bool loading = controller.loading.value;
+    final bool sosOff = controller.sosOff;
     final bool ready =
         !loading &&
         controller.networkAvailable.value &&
         controller.notificationsReady &&
-        controller.locationReady.value &&
-        controller.readyCaregiverCount > 0;
+        (sosOff
+            ? controller.watchedCount > 0
+            : controller.locationReady.value &&
+                  controller.readyCaregiverCount > 0);
     return Container(
       padding: const EdgeInsets.all(Dimensions.twenty),
       decoration: BoxDecoration(
@@ -120,7 +144,9 @@ class _OverallStatus extends StatelessWidget {
                   loading
                       ? 'Checking readiness'
                       : ready
-                      ? 'Core alerts are ready'
+                      ? (sosOff
+                            ? 'Ready to receive alerts'
+                            : 'Core alerts are ready')
                       : 'Setup needs attention',
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
                     color: ready ? context.paper : context.ink,
@@ -132,7 +158,9 @@ class _OverallStatus extends StatelessWidget {
                   loading
                       ? 'Checking this phone and your connected caregivers.'
                       : ready
-                      ? 'This phone can send an alert to at least one connected caregiver.'
+                      ? (sosOff
+                            ? 'Alerts from people you look out for can reach this phone.'
+                            : 'This phone can send an alert to at least one connected caregiver.')
                       : 'Review the checks below before relying on alerts.',
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
                     color: ready
@@ -170,14 +198,21 @@ class _PhoneSection extends StatelessWidget {
         icon: Icons.notifications_outlined,
         title: 'Push notifications',
         ready: controller.notificationsReady,
-        value: controller.notificationsReady ? 'Ready' : 'Needs attention',
+        value: controller.notificationsReady ? 'Ready' : 'Turn on',
+        onTap: controller.notificationsReady
+            ? null
+            : controller.requestNotifications,
       ),
-      _ReadinessRow(
-        icon: Icons.location_on_outlined,
-        title: 'Alert location',
-        ready: controller.locationReady.value,
-        value: controller.locationReady.value ? 'Available' : 'Not available',
-      ),
+      if (!controller.sosOff)
+        _ReadinessRow(
+          icon: Icons.location_on_outlined,
+          title: 'Alert location',
+          ready: controller.locationReady.value,
+          value: controller.locationReady.value ? 'Available' : 'Allow',
+          onTap: controller.locationReady.value
+              ? null
+              : controller.requestLocation,
+        ),
     ],
   );
 }
@@ -213,7 +248,7 @@ class _CaregiverSection extends StatelessWidget {
         onTap: () {
           Get.back<void>();
           if (Get.isRegistered<RootViewModel>()) {
-            Get.find<RootViewModel>().changePage(3);
+            Get.find<RootViewModel>().changePage(AppTab.circle);
           } else {
             Get.offAllNamed(AppRoutes.root);
           }
@@ -229,6 +264,40 @@ class _CaregiverSection extends StatelessWidget {
     final String when = days == 0 ? 'Today' : '$days days ago';
     return '${controller.testedCaregiverCount}/${controller.readyCaregiverCount} reached · $when';
   }
+}
+
+/// With SOS off: who this phone gets alerts from.
+class _LookOutSection extends StatelessWidget {
+  const _LookOutSection({required this.controller});
+
+  final SafetyReadinessViewModel controller;
+
+  @override
+  Widget build(BuildContext context) => Get.isRegistered<CaregiverViewModel>()
+      ? Obx(() => _content())
+      : _content();
+
+  Widget _content() => SettingsSection(
+    label: 'Alerts you get',
+    children: <Widget>[
+      _ReadinessRow(
+        icon: Icons.people_outline,
+        title: 'People you look out for',
+        ready: controller.watchedCount > 0,
+        value: '${controller.watchedCount}',
+      ),
+      SettingsNavRow(
+        icon: Icons.contacts_outlined,
+        title: 'Open Circle',
+        onTap: () {
+          Get.back<void>();
+          if (Get.isRegistered<RootViewModel>()) {
+            Get.find<RootViewModel>().changePage(AppTab.circle);
+          }
+        },
+      ),
+    ],
+  );
 }
 
 class _WearableSection extends StatelessWidget {
@@ -337,6 +406,7 @@ class _ReadinessRow extends StatelessWidget {
     required this.title,
     required this.value,
     required this.ready,
+    this.onTap,
   });
 
   final IconData icon;
@@ -344,11 +414,16 @@ class _ReadinessRow extends StatelessWidget {
   final String value;
   final bool ready;
 
+  /// Fixes the check (opens the permission prompt), when it can be fixed
+  /// from here.
+  final VoidCallback? onTap;
+
   @override
   Widget build(BuildContext context) => SettingsValueRow(
     icon: icon,
     label: title,
-    value: value,
+    value: ready ? '✓ $value' : '! $value',
     valueColor: ready ? context.secondaryInk : context.ink,
+    onTap: onTap,
   );
 }

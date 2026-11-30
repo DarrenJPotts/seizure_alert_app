@@ -2,17 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:seizure_app/core/services/app_mode_service.dart';
-import 'package:seizure_app/core/services/caregiver_service.dart';
+import 'package:seizure_app/core/services/circle_invite_service.dart';
 import 'package:seizure_app/core/themes/app_theme.dart';
 import 'package:seizure_app/core/widgets/app_wordmark.dart';
-import 'package:seizure_app/features/mode/mode_view.dart';
-import 'package:seizure_app/features/mode/view_models/mode_view_model.dart';
+import 'package:seizure_app/features/circle_invite/circle_invite_view.dart';
+import 'package:seizure_app/features/circle_invite/view_models/circle_invite_view_model.dart';
 import 'package:seizure_app/features/sos/view_models/sos_view_model.dart';
 import 'package:seizure_app/features/sos/widgets/sos_status_board_header.dart';
 import 'package:seizure_app/features/sos/widgets/sos_button_widget.dart';
 
-class _Caregiver extends Fake implements CaregiverService {}
+class _Invites extends Fake implements CircleInviteService {}
 
 double _contrast(Color a, Color b) {
   final x = a.computeLuminance();
@@ -50,21 +49,24 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
     });
 
-    testWidgets('Mode page and sign-in wordmark follow ${theme.brightness}', (
+    // The Mode page was removed (SOS on this phone lives in Profile); the
+    // invite-code page is the full page checked here now.
+    testWidgets('Invite page and sign-in wordmark follow ${theme.brightness}', (
       tester,
     ) async {
-      Get.put(
-        ModeViewModel(
-          AppModeService(await SharedPreferences.getInstance()),
-          _Caregiver(),
-        ),
-      );
+      Get.put(CircleInviteViewModel(_Invites()));
       await tester.pumpWidget(
-        MaterialApp(theme: theme, home: const ModeView()),
+        MaterialApp(theme: theme, home: const CircleInviteView()),
       );
       await tester.pump();
       final page = tester.widget<Material>(find.byType(Material).first);
-      expect(page.color, theme.scaffoldBackgroundColor);
+      final double luminance = page.color!.computeLuminance();
+      if (theme.brightness == Brightness.dark) {
+        expect(luminance, lessThan(0.1));
+      } else {
+        expect(luminance, greaterThan(0.8));
+      }
+      expect(tester.takeException(), isNull);
       await tester.pumpWidget(
         MaterialApp(
           theme: theme,

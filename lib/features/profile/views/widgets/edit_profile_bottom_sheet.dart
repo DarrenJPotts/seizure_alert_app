@@ -9,15 +9,10 @@ import 'package:seizure_app/core/dtos/user_dto.dart';
 import 'package:seizure_app/core/widgets/bottom_sheet/app_bottom_sheet.dart';
 
 typedef UpdateProfileCallback =
-    Future<bool> Function({
-      required String displayName,
-      String? phone,
-      String? bloodType,
-      String? seizureType,
-      List<String>? medications,
-      String? emergencyNote,
-    });
+    Future<bool> Function({required String displayName, String? phone});
 
+/// Name and phone only. Medical details live in Profile's Medical card and
+/// Medications sheets.
 class EditProfileBottomSheet extends StatefulWidget {
   const EditProfileBottomSheet({
     super.key,
@@ -45,14 +40,8 @@ class _EditProfileBottomSheetState extends State<EditProfileBottomSheet> {
 
   late final TextEditingController _nameController;
   late final TextEditingController _phoneController;
-  late final TextEditingController _seizureTypeController;
-  late final TextEditingController _medicationsController;
-  late final TextEditingController _emergencyNoteController;
 
-  String? _selectedBloodType;
   bool _isSaving = false;
-
-  static const _bloodTypes = ['A+', 'A-', 'B+', 'B-', 'O+', 'O-', 'AB+', 'AB-'];
 
   @override
   void initState() {
@@ -60,25 +49,12 @@ class _EditProfileBottomSheetState extends State<EditProfileBottomSheet> {
     final user = widget.user;
     _nameController = TextEditingController(text: user?.displayName ?? '');
     _phoneController = TextEditingController(text: user?.phone ?? '');
-    _seizureTypeController = TextEditingController(
-      text: user?.seizureType ?? '',
-    );
-    _medicationsController = TextEditingController(
-      text: user?.medications?.join(', ') ?? '',
-    );
-    _emergencyNoteController = TextEditingController(
-      text: user?.emergencyNote ?? '',
-    );
-    _selectedBloodType = user?.bloodType;
   }
 
   @override
   void dispose() {
     _nameController.dispose();
     _phoneController.dispose();
-    _seizureTypeController.dispose();
-    _medicationsController.dispose();
-    _emergencyNoteController.dispose();
     super.dispose();
   }
 
@@ -86,21 +62,11 @@ class _EditProfileBottomSheetState extends State<EditProfileBottomSheet> {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     setState(() => _isSaving = true);
 
-    final meds = _medicationsController.text
-        .split(',')
-        .map((e) => e.trim())
-        .where((e) => e.isNotEmpty)
-        .toList();
-
     bool success;
     try {
       success = await widget.onSave(
         displayName: _nameController.text.trim(),
         phone: _phoneController.text.trim(),
-        bloodType: _selectedBloodType,
-        seizureType: _seizureTypeController.text.trim(),
-        medications: meds.isEmpty ? null : meds,
-        emergencyNote: _emergencyNoteController.text.trim(),
       );
     } catch (_) {
       success = false;
@@ -137,13 +103,18 @@ class _EditProfileBottomSheetState extends State<EditProfileBottomSheet> {
               label: 'Name',
               child: TextFormField(
                 controller: _nameController,
+                textCapitalization: TextCapitalization.words,
                 style: Theme.of(context).textTheme.bodyMedium,
+                validator: (String? value) =>
+                    (value == null || value.trim().isEmpty)
+                    ? 'Enter your name'
+                    : null,
                 decoration: _inputDeco(hint: 'Your full name'),
               ),
             ),
 
             _LabeledField(
-              label: 'Phone Number',
+              label: 'Mobile number',
               child: TextFormField(
                 controller: _phoneController,
                 keyboardType: TextInputType.phone,
@@ -161,68 +132,11 @@ class _EditProfileBottomSheetState extends State<EditProfileBottomSheet> {
               ),
             ),
 
-            _LabeledField(
-              label: 'Blood type',
-              child: DropdownButtonFormField<String>(
-                initialValue: _selectedBloodType,
-                hint: Text(
-                  'Select',
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodyMedium?.copyWith(color: context.secondaryInk),
-                ),
-                decoration: _inputDeco(),
-                items: _bloodTypes
-                    .map(
-                      (t) => DropdownMenuItem(
-                        value: t,
-                        child: Text(
-                          t,
-                          style: Theme.of(context).textTheme.bodyMedium,
-                        ),
-                      ),
-                    )
-                    .toList(),
-                onChanged: (v) => setState(() => _selectedBloodType = v),
-                dropdownColor: context.paper,
-                iconEnabledColor: context.secondaryInk,
-                borderRadius: BorderRadius.circular(context.design.cardRadius),
-              ),
-            ),
-
-            _LabeledField(
-              label: 'Seizure type',
-              child: TextFormField(
-                controller: _seizureTypeController,
-                style: Theme.of(context).textTheme.bodyMedium,
-                decoration: _inputDeco(hint: 'e.g. Focal, Tonic-clonic'),
-              ),
-            ),
-
-            _LabeledField(
-              label: 'Medications',
-              child: TextFormField(
-                controller: _medicationsController,
-                style: Theme.of(context).textTheme.bodyMedium,
-                decoration: _inputDeco(
-                  hint: 'e.g. Lamotrigine, Valproate',
-                  helper:
-                      'Medication list for your medical ID. Schedules are managed in Reminders.',
-                ),
-              ),
-            ),
-
-            _LabeledField(
-              label: 'Emergency Note',
-              child: TextFormField(
-                controller: _emergencyNoteController,
-                maxLines: 4,
-                maxLength: 240,
-                style: Theme.of(context).textTheme.bodyMedium,
-                decoration: _inputDeco(
-                  hint: 'Information for first responders...',
-                ),
-              ),
+            Text(
+              'Your Circle sees this name on alerts.',
+              style: Theme.of(
+                context,
+              ).textTheme.bodySmall?.copyWith(color: context.secondaryInk),
             ),
 
             SizedBox(
@@ -275,15 +189,8 @@ class _EditProfileBottomSheetState extends State<EditProfileBottomSheet> {
     );
   }
 
-  InputDecoration _inputDeco({
-    String? hint,
-    String? helper,
-    String? counterText,
-  }) => InputDecoration(
-    hintText: hint,
-    helperText: helper,
-    counterText: counterText,
-  );
+  InputDecoration _inputDeco({String? hint, String? counterText}) =>
+      InputDecoration(hintText: hint, counterText: counterText);
 }
 
 class _LabeledField extends StatelessWidget {

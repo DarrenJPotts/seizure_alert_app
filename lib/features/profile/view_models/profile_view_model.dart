@@ -1,17 +1,13 @@
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart'
     show TargetPlatform, defaultTargetPlatform, kIsWeb;
-import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:permission_handler/permission_handler.dart';
-import 'package:app_settings/app_settings.dart';
 import 'package:seizure_app/core/controllers/firebase_auth_controller/firebase_auth_controller.dart';
 import 'package:seizure_app/core/dtos/result_dto.dart';
+import 'package:seizure_app/core/helpers/app_snackbar.dart';
 import 'package:seizure_app/core/dtos/user_dto.dart';
 import 'package:seizure_app/core/enums/generic_screen_states.dart';
 import 'package:seizure_app/core/services/firebase_collections_service.dart';
-import 'package:seizure_app/core/services/firebase_messaging_service.dart';
 import 'package:seizure_app/core/services/home_widget_service.dart';
 import 'package:seizure_app/features/home/view_models/home_view_model.dart';
 
@@ -35,8 +31,6 @@ class ProfileViewModel extends GetxController {
   final Rxn<String> errorMessage = Rxn<String>();
   final RxBool isDeleting = false.obs;
   final RxBool isAddingHomeWidget = false.obs;
-  final RxBool isRequestingNotifications = false.obs;
-  final RxBool isRequestingLocation = false.obs;
   final RxBool isSendingEmailVerification = false.obs;
 
   bool get emailVerified =>
@@ -49,16 +43,10 @@ class ProfileViewModel extends GetxController {
     return isAddingHomeWidget.value ? 'Adding…' : 'Add';
   }
 
-  final RxBool notificationsEnabled = false.obs;
-  final RxBool locationEnabled = false.obs;
-
   @override
   void onInit() {
     super.onInit();
     fetchProfile();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!isClosed) checkPermissions();
-    });
   }
 
   String get _uid => FirebaseAuth.instance.currentUser?.uid ?? '';
@@ -101,31 +89,51 @@ class ProfileViewModel extends GetxController {
     }
   }
 
+  /// Name and phone, from Profile's Edit sheet. Medical details are saved
+  /// from the Medical card and Medications sheets instead.
   Future<bool> updateProfile({
     required String displayName,
     String? phone,
+  }) async {
+    if (displayName.trim().isEmpty) return false;
+    return _updateFields(<String, dynamic>{
+      'displayName': displayName.trim(),
+      'phone': _clean(phone),
+    });
+  }
+
+  /// The fields edited in the Medical card sheet. Medications have their own
+  /// sheet.
+  Future<bool> updateMedicalCard({
     String? bloodType,
     String? seizureType,
-    List<String>? medications,
     String? emergencyNote,
-  }) async {
+  }) => _updateFields(<String, dynamic>{
+    'bloodType': _clean(bloodType),
+    'seizureType': _clean(seizureType),
+    'emergencyNote': _clean(emergencyNote),
+  });
+
+  /// The medication list shown on the medical card. Reminders keep their own
+  /// list; see the Medications sheet.
+  Future<bool> updateMedications(List<String> medications) {
+    final List<String> clean = medications
+        .map((String m) => m.trim())
+        .where((String m) => m.isNotEmpty)
+        .toList();
+    return _updateFields(<String, dynamic>{
+      'medications': clean.isEmpty ? null : clean,
+    });
+  }
+
+  static String? _clean(String? value) {
+    final String? t = value?.trim();
+    return (t == null || t.isEmpty) ? null : t;
+  }
+
+  Future<bool> _updateFields(Map<String, dynamic> fields) async {
     final current = user.value;
     if (current == null) return false;
-
-    String? clean(String? v) {
-      final t = v?.trim();
-      return (t == null || t.isEmpty) ? null : t;
-    }
-
-    if (displayName.trim().isEmpty) return false;
-    final fields = <String, dynamic>{
-      'displayName': displayName.trim(),
-      'phone': clean(phone),
-      'bloodType': bloodType,
-      'seizureType': clean(seizureType),
-      'medications': medications,
-      'emergencyNote': clean(emergencyNote),
-    };
     final result = await _firestoreService.updateProfileFields(
       current.uid,
       fields,
@@ -143,84 +151,15 @@ class ProfileViewModel extends GetxController {
     return result.isSuccess;
   }
 
-  // permission_handler doesn't implement the OS-level location/notification
-  // permission APIs on web (throws UnimplementedError) — the browser handles
-  // those prompts itself via the underlying JS APIs instead, so there's
-  // nothing meaningful for this native-style permissions card to check there.
-  Future<void> checkPermissions() async {
-    if (isClosed || kIsWeb) return;
-
-    if (Get.isRegistered<FirebaseMessagingService>()) {
-      final messaging = Get.find<FirebaseMessagingService>();
-      await messaging.refreshReadiness();
-      if (isClosed) return;
-      notificationsEnabled.value = messaging.notificationsAuthorized;
-    } else {
-      notificationsEnabled.value =
-          (await Permission.notification.status).isGranted;
-    }
-
-    final locationGranted = await Permission.locationWhenInUse.isGranted;
-    if (!isClosed) locationEnabled.value = locationGranted;
-  }
-
-  Future<void> requestNotifications() async {
-    if (kIsWeb || isRequestingNotifications.value) return;
-
-    isRequestingNotifications.value = true;
-    try {
-      if (Get.isRegistered<FirebaseMessagingService>()) {
-        final messaging = Get.find<FirebaseMessagingService>();
-        await messaging.refreshReadiness();
-        if (messaging.notificationAuthorization.value ==
-            AuthorizationStatus.notDetermined) {
-          await messaging.enableNotifications();
-        } else if (!messaging.notificationsAuthorized) {
-          await messaging.openNotificationSettings();
-        }
-        await checkPermissions();
-        return;
-      }
-
-      final status = await Permission.notification.request();
-      notificationsEnabled.value = status.isGranted;
-      if (status.isPermanentlyDenied) {
-        await AppSettings.openAppSettings(type: AppSettingsType.notification);
-        await checkPermissions();
-      }
-    } finally {
-      isRequestingNotifications.value = false;
-    }
-  }
-
-  Future<void> requestLocation() async {
-    if (kIsWeb || isRequestingLocation.value) return;
-
-    isRequestingLocation.value = true;
-    try {
-      final whenInUse = await Permission.locationWhenInUse.request();
-      locationEnabled.value = whenInUse.isGranted;
-      if (!whenInUse.isGranted) {
-        await AppSettings.openAppSettings(type: AppSettingsType.location);
-        await checkPermissions();
-      }
-    } finally {
-      isRequestingLocation.value = false;
-    }
-  }
-
   Future<void> addHomeWidget() async {
     if (kIsWeb || !Get.isRegistered<HomeWidgetService>()) {
       return;
     }
 
     if (defaultTargetPlatform == TargetPlatform.iOS) {
-      Get.snackbar(
+      showAppSnackbar(
         'Add the widget',
         'Touch and hold the Home Screen, tap +, then choose Seizure Alert.',
-        snackPosition: SnackPosition.BOTTOM,
-        backgroundColor: Colors.black,
-        colorText: Colors.white,
       );
       return;
     }
@@ -234,21 +173,15 @@ class ProfileViewModel extends GetxController {
     try {
       final supported = await Get.find<HomeWidgetService>().requestPin();
       if (!supported) {
-        Get.snackbar(
+        showAppSnackbar(
           'Widget unavailable',
           'Add the widget from your launcher widget menu.',
-          snackPosition: SnackPosition.BOTTOM,
-          backgroundColor: Colors.black,
-          colorText: Colors.white,
         );
       }
     } catch (error) {
-      Get.snackbar(
+      showAppSnackbar(
         'Widget not added',
         'Open your launcher widget menu and try again.',
-        snackPosition: SnackPosition.BOTTOM,
-        backgroundColor: Colors.black,
-        colorText: Colors.white,
       );
     } finally {
       isAddingHomeWidget.value = false;
@@ -264,22 +197,16 @@ class ProfileViewModel extends GetxController {
           .sendEmailVerification();
       if (result.isSuccess) {
         await FirebaseAuth.instance.currentUser?.reload();
-        Get.snackbar(
+        showAppSnackbar(
           emailVerified ? 'Email verified' : 'Verification sent',
           emailVerified
               ? 'Your email address is verified.'
               : 'Open the link in your email, then return to Profile.',
-          snackPosition: SnackPosition.BOTTOM,
-          backgroundColor: Colors.black,
-          colorText: Colors.white,
         );
       } else {
-        Get.snackbar(
+        showAppSnackbar(
           'Verification unavailable',
           result.error ?? 'Try again later.',
-          snackPosition: SnackPosition.BOTTOM,
-          backgroundColor: Colors.black,
-          colorText: Colors.white,
         );
       }
     } finally {
@@ -314,13 +241,5 @@ class ProfileViewModel extends GetxController {
     );
     isDeleting.value = false;
     return result;
-  }
-
-  String get notificationsLabel {
-    return notificationsEnabled.value ? 'Enabled' : 'Disabled';
-  }
-
-  String get locationLabel {
-    return locationEnabled.value ? 'Enabled' : 'Disabled';
   }
 }

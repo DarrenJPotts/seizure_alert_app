@@ -43,6 +43,9 @@ class _Caregiver extends CaregiverViewModel {
 }
 
 class _FinishSetup extends FinishSetupViewModel {
+  bool cardFilled = false;
+  @override
+  bool get medicalCardFilled => cardFilled;
   @override
   void onInit() {}
   @override
@@ -110,6 +113,32 @@ void main() {
       expect(items[1].done, isTrue);
       expect(items[2].mostImportant, isTrue);
       expect(items[2].detail, "Without this, Thandi's alerts can't reach you.");
+    });
+
+    test("the watch is optional for You're all set", () {
+      final List<SetupItem> items = buildSetupItems(
+        SetupInputs(
+          sosOff: false,
+          contacts: <ContactDto>[_contact(linkedUid: 'n')],
+          locationOn: true,
+          notificationsOn: true,
+          medicalCardFilled: true,
+        ),
+      );
+      final SetupItem watch = items.singleWhere(
+        (SetupItem i) => i.id == SetupItemId.watch,
+      );
+      expect(watch.optional, isTrue);
+      expect(watch.done, isFalse);
+      expect(watch.counted, isFalse);
+      expect(setupComplete(items), isTrue);
+      expect(
+        setupComplete(
+          buildSetupItems(const SetupInputs(sosOff: false, watchPaired: true)),
+        ),
+        isFalse,
+        reason: 'a paired watch does not replace the required items',
+      );
     });
 
     test('with SOS off and nobody yet: asks for an invite code', () {
@@ -201,7 +230,9 @@ void main() {
       await setUpServices(sosOff: false);
       await pumpCard(tester);
 
-      expect(find.text('1/6'), findsOneWidget);
+      // The watch is optional: not counted until it is paired.
+      expect(find.text('1/5'), findsOneWidget);
+      expect(find.text('OPTIONAL'), findsOneWidget);
       expect(find.text('Add someone to your Circle'), findsOneWidget);
       expect(find.text('Allow location for alerts'), findsOneWidget);
       expect(find.text('Pair your watch'), findsOneWidget);
@@ -217,7 +248,7 @@ void main() {
       final SemanticsHandle handle = tester.ensureSemantics();
       await pumpCard(tester);
 
-      expect(find.text('2/6'), findsOneWidget);
+      expect(find.text('2/5'), findsOneWidget);
       expect(find.text('On · only when alerting'), findsOneWidget);
       expect(
         tester.getSemantics(
@@ -230,6 +261,33 @@ void main() {
         ),
       );
       handle.dispose();
+    });
+
+    testWidgets("You're all set without pairing a watch", (
+      WidgetTester tester,
+    ) async {
+      await setUpServices(sosOff: false);
+      final FinishSetupViewModel vm = Get.find<FinishSetupViewModel>();
+      (Get.find<ContactsViewModel>()).contacts.assignAll(<ContactDto>[
+        _contact(linkedUid: 'naledi-uid'),
+      ]);
+      vm.locationGranted.value = true;
+      messaging.notificationAuthorization.value =
+          AuthorizationStatus.authorized;
+      await pumpCard(tester);
+      expect(find.text('Fill in your medical card'), findsOneWidget);
+      expect(find.text("You're all set"), findsNothing);
+
+      (vm as _FinishSetup).cardFilled = true;
+      vm.locationGranted.refresh();
+      await tester.pump();
+      expect(find.text("You're all set"), findsOneWidget);
+      expect(find.text('5/5'), findsOneWidget);
+
+      // Pairing later still counts.
+      vm.watchPaired.value = true;
+      await tester.pump();
+      expect(find.text('6/6'), findsOneWidget);
     });
 
     testWidgets('fits at 200% text', (WidgetTester tester) async {

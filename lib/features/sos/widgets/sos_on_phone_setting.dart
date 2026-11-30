@@ -11,12 +11,15 @@ import 'package:seizure_app/features/sos/view_models/sos_view_model.dart';
 /// Turns SOS on or off on this phone, with feedback.
 ///
 /// Turning it on is one tap. Turning it off hides the SOS button, so it asks
-/// first, and never while an SOS is active.
+/// first, and never while an SOS is active. [confirm] is false only when the
+/// person has just answered that exact question (Circle's "Do you need SOS
+/// yourself?").
 Future<void> changeSosOnThisPhone(
   BuildContext context,
   RootViewModel root,
-  bool on,
-) async {
+  bool on, {
+  bool confirm = true,
+}) async {
   if (root.sosOnThisPhone == on) return;
 
   if (on) {
@@ -46,31 +49,37 @@ Future<void> changeSosOnThisPhone(
     return;
   }
 
-  final bool? confirmed = await showDialog<bool>(
-    context: context,
-    builder: (BuildContext ctx) => AlertDialog(
-      title: const Text('Turn off SOS on this phone?'),
-      content: const Text(
-        'The SOS button will be hidden on this phone. Alerts from people '
-        'you look out for still reach you.',
-      ),
-      actions: <Widget>[
-        TextButton(
-          onPressed: () => Navigator.of(ctx).pop(false),
-          child: const Text('Keep SOS on'),
-        ),
-        TextButton(
-          onPressed: () => Navigator.of(ctx).pop(true),
-          style: TextButton.styleFrom(foregroundColor: context.ink),
-          child: const Text('Turn off'),
-        ),
-      ],
-    ),
-  );
+  final bool? confirmed = !confirm
+      ? true
+      : await showDialog<bool>(
+          context: context,
+          builder: (BuildContext ctx) => AlertDialog(
+            title: const Text('Turn off SOS on this phone?'),
+            content: const Text(
+              'The SOS button will be hidden on this phone, and so are Daily log '
+              'and your medical details in Profile. Nothing is deleted. Alerts '
+              'from people you look out for still reach you.',
+            ),
+            actions: <Widget>[
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(false),
+                child: const Text('Keep SOS on'),
+              ),
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(true),
+                style: TextButton.styleFrom(foregroundColor: context.ink),
+                child: const Text('Turn off'),
+              ),
+            ],
+          ),
+        );
   if (confirmed != true) return;
   HapticFeedback.selectionClick();
   await root.setSosOnThisPhone(false);
-  showAppSnackbar('SOS is off', 'Turn it on again from the SOS tab.');
+  showAppSnackbar(
+    'SOS is off on this phone',
+    'Turn it back on from the SOS tab or Profile.',
+  );
 }
 
 /// "SOS on this phone" for Profile. Hidden when the app shell is not set up
@@ -90,8 +99,8 @@ class SosOnPhoneSettingRow extends StatelessWidget {
         icon: Icons.emergency_outlined,
         title: 'SOS on this phone',
         subtitle: root.sosOnThisPhone
-            ? 'Alert your circle from this phone'
-            : "Off: you look out for others and don't send SOS",
+            ? 'On · tap SOS or let your watch send it'
+            : 'Off · you only get alerts from others',
         value: root.sosOnThisPhone,
         loading: root.switchingMode.value,
         onChanged: (bool on) => changeSosOnThisPhone(context, root, on),
