@@ -10,6 +10,7 @@ import 'package:seizure_app/core/dtos/alert_response_dto.dart';
 import 'package:seizure_app/core/dtos/alert_delivery_dto.dart';
 import 'package:seizure_app/core/dtos/contact_dto.dart';
 import 'package:seizure_app/core/enums/generic_screen_states.dart';
+import 'package:seizure_app/core/routes/app_routes.dart';
 import 'package:seizure_app/core/services/call_service.dart';
 import 'package:seizure_app/core/widgets/alert_map_widget.dart';
 import 'package:seizure_app/core/widgets/bottom_sheet/app_bottom_sheet.dart';
@@ -20,10 +21,11 @@ import 'package:seizure_app/features/root/root_view.dart';
 import 'package:seizure_app/features/sos/view_models/sos_view_model.dart';
 import 'package:seizure_app/features/sos/widgets/active_heads_up_card.dart';
 import 'package:seizure_app/features/sos/widgets/contact_status_row.dart';
+import 'package:seizure_app/features/sos/widgets/sos_bystander_panel.dart';
 import 'package:seizure_app/features/sos/widgets/sos_button_widget.dart';
-import 'package:seizure_app/features/sos/widgets/sos_heads_up_options_card.dart';
-import 'package:seizure_app/features/sos/widgets/sos_idle_sheet.dart';
 import 'package:seizure_app/features/sos/widgets/sos_contacts_summary.dart';
+import 'package:seizure_app/features/sos/widgets/sos_off_state.dart';
+import 'package:seizure_app/features/sos/widgets/sos_on_phone_setting.dart';
 import 'package:seizure_app/features/sos/widgets/sos_status_board_header.dart';
 import 'package:seizure_app/features/sos/widgets/missed_check_in_card.dart';
 
@@ -31,9 +33,6 @@ class SosView extends StatelessWidget {
   const SosView({super.key, required this.viewModel});
 
   final RootViewModel viewModel;
-
-  static const double _sheetMinSize = 0.10;
-  static const double _sheetMaxSize = 0.55;
 
   void _handleSOS(
     BuildContext context,
@@ -69,7 +68,15 @@ class SosView extends StatelessWidget {
             viewModel.discardWidgetSosRequest();
           });
         }
+        // An SOS started elsewhere (the watch) still shows here even with
+        // SOS off on this phone, so it can be followed and ended.
         return _buildActiveState(context, sosVm);
+      }
+      if (!viewModel.sosOnThisPhone) {
+        return SosOffState(
+          busy: viewModel.switchingMode.value,
+          onTurnOn: () => changeSosOnThisPhone(context, viewModel, true),
+        );
       }
       if (widgetRequested) {
         final contactsVm = Get.find<ContactsViewModel>();
@@ -155,12 +162,18 @@ class SosView extends StatelessWidget {
             ),
           )
           .length;
+      final AlertDto? alert = sosVm.activeSos.value;
+      final bool located = alert?.latitude != null && alert?.longitude != null;
+      final bool circleAlerted =
+          sosVm.delivery.value == SosDelivery.delivered &&
+          deliveries.any((AlertDeliveryDto d) => d.status == 'sent');
 
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SosStatusBoardHeader(
-            elapsedLabel: sosVm.formattedElapsed(),
+            elapsedLabel: sosVm.clockElapsed(),
+            elapsedSemanticsLabel: sosVm.spokenElapsed(),
             seenCount: seenCount,
             totalCount: totalCount,
             onCancel: sosVm.cancelSos,
@@ -170,33 +183,32 @@ class SosView extends StatelessWidget {
           ),
           Expanded(
             child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(
+                Dimensions.twentyFour,
+                Dimensions.twentyFour,
+                Dimensions.twentyFour,
+                Dimensions.twentyFour,
+              ),
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      Dimensions.twentyFour,
-                      Dimensions.twentyFour,
-                      Dimensions.twentyFour,
-                      0,
-                    ),
-                    child: Text(
-                      'YOUR CIRCLE',
-                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                        color: context.secondaryInk,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: 2,
-                      ),
+                  SosBystanderPanel(
+                    circleAlerted: circleAlerted,
+                    locationShared: located,
+                    onShowMedicalCard: () => showSosMedicalCard(context),
+                  ),
+                  SizedBox(height: context.design.sectionGap),
+                  Text(
+                    'YOUR CIRCLE',
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      color: context.secondaryInk,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 2,
                     ),
                   ),
                   if (recipients.isEmpty)
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(
-                        Dimensions.twentyFour,
-                        Dimensions.twelve,
-                        Dimensions.twentyFour,
-                        0,
-                      ),
+                      padding: const EdgeInsets.only(top: Dimensions.twelve),
                       child: Text(
                         contacts.isEmpty
                             ? 'No contacts are set up to receive this SOS.'
@@ -207,59 +219,57 @@ class SosView extends StatelessWidget {
                       ),
                     )
                   else
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: Dimensions.twentyFour,
-                      ),
-                      child: Column(
-                        children: recipients.map((ContactDto contact) {
-                          AlertResponseDto? response;
-                          AlertDeliveryDto? delivery;
-                          for (final AlertResponseDto r in responses) {
-                            if (r.contactId == contact.id) {
-                              response = r;
-                              break;
-                            }
+                    Column(
+                      children: recipients.map((ContactDto contact) {
+                        AlertResponseDto? response;
+                        AlertDeliveryDto? delivery;
+                        for (final AlertResponseDto r in responses) {
+                          if (r.contactId == contact.id) {
+                            response = r;
+                            break;
                           }
-                          for (final AlertDeliveryDto value in deliveries) {
-                            if (value.contactId == contact.id) {
-                              delivery = value;
-                              break;
-                            }
+                        }
+                        for (final AlertDeliveryDto value in deliveries) {
+                          if (value.contactId == contact.id) {
+                            delivery = value;
+                            break;
                           }
-                          return ContactStatusRow(
-                            name: contact.name,
-                            phone: contact.phone,
-                            seen: response?.seen ?? false,
-                            responding: response?.responding ?? false,
-                            deliveryStatus: delivery?.status,
-                            escalationStage: delivery?.escalationStage ?? 0,
-                          );
-                        }).toList(),
-                      ),
+                        }
+                        return ContactStatusRow(
+                          name: contact.name,
+                          phone: contact.phone,
+                          seen: response?.seen ?? false,
+                          responding: response?.responding ?? false,
+                          deliveryStatus: delivery?.status,
+                          escalationStage: delivery?.escalationStage ?? 0,
+                        );
+                      }).toList(),
                     ),
                   const SizedBox(height: Dimensions.twentyFour),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: Dimensions.twentyFour,
-                    ),
-                    child: SizedBox(
-                      height: 150,
-                      width: double.infinity,
-                      child: Builder(
-                        builder: (BuildContext _) {
-                          final AlertDto? alert = sosVm.activeSos.value;
-                          final double? lat = alert?.latitude;
-                          final double? lng = alert?.longitude;
-                          if (lat == null || lng == null) {
-                            return const AlertMapPlaceholder();
-                          }
-                          return AlertMapWidget(latitude: lat, longitude: lng);
-                        },
-                      ),
+                  SizedBox(
+                    height: 150,
+                    width: double.infinity,
+                    child: Builder(
+                      builder: (BuildContext _) {
+                        final double? lat = alert?.latitude;
+                        final double? lng = alert?.longitude;
+                        if (lat == null || lng == null) {
+                          return const AlertMapPlaceholder();
+                        }
+                        return AlertMapWidget(latitude: lat, longitude: lng);
+                      },
                     ),
                   ),
                   const SizedBox(height: Dimensions.twentyFour),
+                  OutlinedButton(
+                    onPressed: () => confirmCancelSos(context, sosVm.cancelSos),
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size.fromHeight(52),
+                      shape: const StadiumBorder(),
+                      foregroundColor: context.ink,
+                    ),
+                    child: const Text('I’m OK — end alert'),
+                  ),
                 ],
               ),
             ),
@@ -326,147 +336,163 @@ class SosView extends StatelessWidget {
   Widget _buildIdleState(BuildContext context, SosViewModel sosVm) {
     final ContactsViewModel contactsVm = Get.find<ContactsViewModel>();
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        return _buildCompactIdleState(context, sosVm, contactsVm);
-      },
-    );
-  }
-
-  Widget _buildCompactIdleState(
-    BuildContext context,
-    SosViewModel sosVm,
-    ContactsViewModel contactsVm,
-  ) {
-    return Obx(
-      () => SosIdleSheet(
-        sheetMinSize: _sheetMinSize,
-        sheetMaxSize: _sheetMaxSize,
-        sosHero: _buildSosHero(context, sosVm, contactsVm),
-        content: _buildRosterAndHeadsUp(contactsVm, showDivider: false),
-        onOpenHeadsUp: HeadsUpViewModel.instance().activeHeadsUp.value == null
-            ? () => HeadsUpBottomSheet.show()
-            : null,
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(
+        Dimensions.twentyFour,
+        Dimensions.eight,
+        Dimensions.twentyFour,
+        Dimensions.twentyFour,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Obx(() {
+            final HeadsUpViewModel headsUpVm = HeadsUpViewModel.instance();
+            if (headsUpVm.missedCheckIns.isEmpty) {
+              return const SizedBox.shrink();
+            }
+            return Padding(
+              padding: const EdgeInsets.only(bottom: Dimensions.twentyFour),
+              child: MissedCheckInCard(
+                vm: headsUpVm,
+                alert: headsUpVm.missedCheckIns.first,
+              ),
+            );
+          }),
+          Obx(() {
+            final bool hasRecipients = contactsVm.contacts.any(
+              (c) => c.isPushReady,
+            );
+            return Center(
+              child: SOSButton(
+                hasRecipients: hasRecipients,
+                prompt: hasRecipients
+                    ? 'Tap anywhere to send SOS'
+                    : 'Tap anywhere to record SOS',
+                shimmer: true,
+                onPressed: () =>
+                    _handleSOS(context, sosVm, hasRecipients: hasRecipients),
+              ),
+            );
+          }),
+          const SizedBox(height: Dimensions.sixteen),
+          Obx(() => _whoLine(context, contactsVm)),
+          const SizedBox(height: Dimensions.twelve),
+          Obx(
+            () => SosContactsSummary(
+              contacts: contactsVm.contacts.toList(),
+              onAddContact: () => viewModel.changePage(3),
+              onOpenSetup: () => Get.toNamed(AppRoutes.safetyReadiness),
+            ),
+          ),
+          const SizedBox(height: Dimensions.twelve),
+          Obx(() {
+            final HeadsUpViewModel headsUpVm = HeadsUpViewModel.instance();
+            if (headsUpVm.activeHeadsUp.value != null) {
+              return ActiveHeadsUpCard(vm: headsUpVm);
+            }
+            return OutlinedButton.icon(
+              onPressed: () {
+                HapticFeedback.selectionClick();
+                HeadsUpBottomSheet.show();
+              },
+              icon: const Icon(Icons.timer_outlined),
+              label: const Text('Heads Up — I feel off'),
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size.fromHeight(52),
+                shape: const StadiumBorder(),
+                foregroundColor: context.ink,
+              ),
+            );
+          }),
+        ],
       ),
     );
   }
 
-  Widget _buildSosHero(
-    BuildContext context,
-    SosViewModel sosVm,
-    ContactsViewModel contactsVm,
-  ) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      mainAxisAlignment: MainAxisAlignment.center,
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        Obx(() {
-          final HeadsUpViewModel headsUpVm = HeadsUpViewModel.instance();
-          if (headsUpVm.missedCheckIns.isEmpty) return const SizedBox.shrink();
-          return Padding(
-            padding: const EdgeInsets.only(bottom: Dimensions.twentyFour),
-            child: MissedCheckInCard(
-              vm: headsUpVm,
-              alert: headsUpVm.missedCheckIns.first,
-            ),
-          );
-        }),
-        Text(
-          'Tap to alert your circle',
-          style: Theme.of(context).textTheme.bodyMedium,
-          textAlign: TextAlign.center,
-        ),
-        const SizedBox(height: Dimensions.eight),
-        Obx(() {
-          final bool hasRecipients = contactsVm.contacts.any(
-            (c) => c.isPushReady,
-          );
-          if (hasRecipients) {
-            return Text(
-              '10 seconds to cancel before your circle is notified',
-              style: Theme.of(
-                context,
-              ).textTheme.bodySmall?.copyWith(color: context.secondaryInk),
-              textAlign: TextAlign.center,
-            );
-          }
-          // Nobody would be told. That is a warning, not a hint.
-          return Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(Dimensions.sixteen),
-            decoration: BoxDecoration(
-              border: Border.all(color: context.ink, width: 1.5),
-              borderRadius: BorderRadius.circular(context.design.cardRadius),
-            ),
-            child: Column(
-              children: <Widget>[
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Icon(Icons.warning_amber_rounded, color: context.ink),
-                    const SizedBox(width: Dimensions.twelve),
-                    Expanded(
-                      child: Text(
-                        'Nobody will be notified if you press SOS. Add a '
-                        'contact and turn on their alerts.',
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ],
+  /// One plain line under the target: who will be alerted and how long there
+  /// is to cancel. With nobody to alert, the existing warning instead.
+  Widget _whoLine(BuildContext context, ContactsViewModel contactsVm) {
+    final TextStyle? style = Theme.of(
+      context,
+    ).textTheme.bodyMedium?.copyWith(color: context.secondaryInk, height: 1.45);
+    final GenericScreenStates state = contactsVm.screenState.value;
+    if (state == GenericScreenStates.initial ||
+        state == GenericScreenStates.loading) {
+      return Text(
+        'Checking your circle…',
+        style: style,
+        textAlign: TextAlign.center,
+      );
+    }
+    final List<ContactDto> recipients = contactsVm.contacts
+        .where((ContactDto c) => c.isPushReady)
+        .toList();
+    if (state == GenericScreenStates.error && recipients.isEmpty) {
+      return Text(
+        'Your circle could not be loaded. SOS will still try to alert them. '
+        '10 seconds to cancel.',
+        style: style,
+        textAlign: TextAlign.center,
+      );
+    }
+    if (recipients.isNotEmpty) {
+      return Text(
+        'Alerts ${whoWillBeAlerted(recipients.map((c) => c.name).toList())}. '
+        '10 seconds to cancel.',
+        style: style,
+        textAlign: TextAlign.center,
+      );
+    }
+    // Nobody would be told. That is a warning, not a hint.
+    return Container(
+      padding: const EdgeInsets.all(Dimensions.sixteen),
+      decoration: BoxDecoration(
+        border: Border.all(color: context.ink, width: 1.5),
+        borderRadius: BorderRadius.circular(context.design.cardRadius),
+      ),
+      child: Column(
+        children: <Widget>[
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Icon(Icons.warning_amber_rounded, color: context.ink),
+              const SizedBox(width: Dimensions.twelve),
+              Expanded(
+                child: Text(
+                  'Nobody will be notified if you press SOS. Add a '
+                  'contact and turn on their alerts.',
+                  style: Theme.of(
+                    context,
+                  ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
                 ),
-                const SizedBox(height: Dimensions.eight),
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: TextButton(
-                    onPressed: () => viewModel.changePage(3),
-                    child: const Text('Add a contact'),
-                  ),
-                ),
-              ],
-            ),
-          );
-        }),
-        const SizedBox(height: Dimensions.twentyFour),
-        Obx(() {
-          final bool hasRecipients = contactsVm.contacts.any(
-            (c) => c.isPushReady,
-          );
-          return SOSButton(
-            hasRecipients: hasRecipients,
-            onPressed: () =>
-                _handleSOS(context, sosVm, hasRecipients: hasRecipients),
-          );
-        }),
-        const SizedBox(height: Dimensions.thirtyTwo),
-
-        Obx(
-          () => SosContactsSummary(
-            contacts: contactsVm.contacts.toList(),
-            onAddContact: () => viewModel.changePage(3),
+              ),
+            ],
           ),
-        ),
-      ],
+          const SizedBox(height: Dimensions.eight),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton(
+              onPressed: () => viewModel.changePage(3),
+              child: const Text('Add a contact'),
+            ),
+          ),
+        ],
+      ),
     );
   }
+}
 
-  Widget _buildRosterAndHeadsUp(
-    ContactsViewModel contactsVm, {
-    bool showDivider = true,
-  }) {
-    return Column(
-      children: [
-        Obx(() {
-          final HeadsUpViewModel headsUpVm = HeadsUpViewModel.instance();
-          final bool hasActiveHeadsUp = headsUpVm.activeHeadsUp.value != null;
-
-          return hasActiveHeadsUp
-              ? ActiveHeadsUpCard(vm: headsUpVm)
-              : const SosHeadsUpOptionsCard();
-        }),
-      ],
-    );
-  }
+/// "Mom", "Mom and Jordan", "Mom, Jordan and Sam", "Mom, Jordan and 2 others".
+String whoWillBeAlerted(List<String> names) {
+  final List<String> clean = names
+      .map((String n) => n.trim())
+      .where((String n) => n.isNotEmpty)
+      .toList();
+  if (clean.isEmpty) return 'your circle';
+  if (clean.length == 1) return clean.first;
+  if (clean.length == 2) return '${clean[0]} and ${clean[1]}';
+  if (clean.length == 3) return '${clean[0]}, ${clean[1]} and ${clean[2]}';
+  final int others = clean.length - 2;
+  return '${clean[0]}, ${clean[1]} and $others others';
 }

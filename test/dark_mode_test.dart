@@ -162,7 +162,7 @@ void main() {
         );
         await tester.tap(find.byIcon(Icons.person_outline));
         await tester.pump();
-        expect(root.currentIndex.value, caregiver ? 2 : 4);
+        expect(root.currentIndex.value, caregiver ? 3 : 4);
         root.onClose();
       });
     }

@@ -13,6 +13,7 @@ import 'package:seizure_app/core/widgets/privacy_notice_sheet.dart';
 import 'package:seizure_app/core/widgets/settings/settings_group.dart';
 import 'package:seizure_app/core/widgets/settings/settings_screen_header.dart';
 import 'package:seizure_app/features/profile/view_models/profile_view_model.dart';
+import 'package:seizure_app/features/sos/widgets/sos_on_phone_setting.dart';
 
 import 'widgets/change_email_sheet.dart';
 import 'widgets/change_password_sheet.dart';
@@ -299,6 +300,7 @@ class _SettingsSection extends GetView<ProfileViewModel> {
         SettingsSection(
           label: 'Safety & reminders',
           children: <Widget>[
+            const SosOnPhoneSettingRow(),
             SettingsNavRow(
               title: 'Reminders',
               icon: Icons.notifications_active_outlined,

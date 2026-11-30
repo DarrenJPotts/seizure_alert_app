@@ -24,6 +24,7 @@ const {
   isReusableWatchSos,
   updateNotification,
 } = require("./open-alerts");
+const { wearableStatusBody } = require("./wearable-status");
 
 setGlobalOptions({ maxInstances: 5, minInstances: 0 });
 
@@ -319,7 +320,7 @@ exports.wearableStatus = onRequest(
     if (!credential) return sendJson(response, 401, { error: "unauthorized" });
     await touchWearable(credential, request.body?.batteryPercent);
     const userId = credential.data().userId;
-    const [alerts, headsUp] = await Promise.all([
+    const [alerts, headsUp, user] = await Promise.all([
       db
         .collection("alerts")
         .where("userId", "==", userId)
@@ -333,19 +334,17 @@ exports.wearableStatus = onRequest(
         .where("status", "==", "active")
         .limit(1)
         .get(),
+      // Only for "SOS on this phone"; a failed read must not break status,
+      // and wearableStatusBody treats a missing user as SOS on.
+      db.collection("users").doc(userId).get().catch(() => null),
     ]);
-    const alert = alerts.empty ? null : alerts.docs[0].data();
-    const activeHeadsUp = headsUp.empty ? null : headsUp.docs[0].data();
-    return sendJson(response, 200, {
-      state: alert?.type === "sos"
-        ? "sos"
-        : activeHeadsUp
-          ? "headsUp"
-          : "ready",
-      alertId: alert?.type === "sos" ? alerts.docs[0].id : null,
-      headsUpId: activeHeadsUp ? headsUp.docs[0].id : null,
-      headsUpExpiresAtMs: activeHeadsUp?.expiresAtMs || null,
-    });
+    return sendJson(response, 200, wearableStatusBody({
+      alertId: alerts.empty ? null : alerts.docs[0].id,
+      alert: alerts.empty ? null : alerts.docs[0].data(),
+      headsUpId: headsUp.empty ? null : headsUp.docs[0].id,
+      headsUp: headsUp.empty ? null : headsUp.docs[0].data(),
+      user: user?.exists ? user.data() : null,
+    }));
   }
 );
 

@@ -41,7 +41,10 @@ class SeizureAlertDelegate extends WatchUi.BehaviorDelegate {
         } else if (view.state.equals("headsUp")) {
             menu.addItem(new WatchUi.MenuItem("I'm safe", null, "checkIn", null));
         } else {
-            menu.addItem(new WatchUi.MenuItem("Send SOS", null, "sos", null));
+            // SOS off for this user on the phone: no Send SOS here.
+            if (!view.isSosOff()) {
+                menu.addItem(new WatchUi.MenuItem("Send SOS", null, "sos", null));
+            }
             menu.addItem(new WatchUi.MenuItem("Heads Up 30 min", null, "heads30", null));
             menu.addItem(new WatchUi.MenuItem("Heads Up 60 min", null, "heads60", null));
             menu.addItem(new WatchUi.MenuItem("Heads Up 120 min", null, "heads120", null));

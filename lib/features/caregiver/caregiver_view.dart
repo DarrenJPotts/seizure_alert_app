@@ -11,29 +11,17 @@ import 'package:seizure_app/core/widgets/live_indicator.dart';
 import 'package:seizure_app/features/caregiver/view_models/caregiver_view_model.dart';
 import 'package:seizure_app/features/caregiver/widgets/caregiver_avatar.dart';
 import 'package:seizure_app/features/caregiver/widgets/caregiver_readiness_card.dart';
-import 'package:seizure_app/features/root/widgets/mode_badge.dart';
 
 class CaregiverView extends GetView<CaregiverViewModel> {
-  const CaregiverView({
-    super.key,
-    this.onOpenProfile,
-    required this.onToggleMode,
-    required this.switchingMode,
-  });
+  const CaregiverView({super.key, this.onOpenProfile});
 
   final VoidCallback? onOpenProfile;
-  final VoidCallback onToggleMode;
-  final bool switchingMode;
 
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      _Header(
-        onOpenProfile: onOpenProfile,
-        onToggleMode: onToggleMode,
-        switchingMode: switchingMode,
-      ),
+      _Header(onOpenProfile: onOpenProfile),
       const Padding(
         padding: EdgeInsets.fromLTRB(
           Dimensions.twenty,
@@ -104,15 +92,9 @@ class CaregiverView extends GetView<CaregiverViewModel> {
 }
 
 class _Header extends StatelessWidget {
-  const _Header({
-    this.onOpenProfile,
-    required this.onToggleMode,
-    required this.switchingMode,
-  });
+  const _Header({this.onOpenProfile});
 
   final VoidCallback? onOpenProfile;
-  final VoidCallback onToggleMode;
-  final bool switchingMode;
 
   @override
   Widget build(BuildContext context) {
@@ -132,12 +114,6 @@ class _Header extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                ModeBadge(
-                  caregiver: true,
-                  loading: switchingMode,
-                  onTap: onToggleMode,
-                ),
-                const SizedBox(height: Dimensions.six),
                 Text(
                   'Watching',
                   style: Theme.of(context).textTheme.headlineLarge?.copyWith(

@@ -1023,26 +1023,20 @@ File: `lib/features/profile/views/profile_view.dart`
 
 ---
 
-### Mode Badge
+### SOS on this phone
 
-File: `lib/features/root/widgets/mode_badge.dart`
-Last updated: 2026-10-09
+Files: `lib/features/sos/widgets/sos_on_phone_setting.dart`, `lib/features/sos/widgets/sos_off_state.dart`
+Last updated: 2026-11-30
+
+Replaces the Patient/Caregiver mode badge (removed from the AppBar and the watch-list header). The stored flag is still `AppModeService.caregiverMode`; SOS off = caregiver shell.
 
 | Property | Value |
 |---|---|
-| Background | `colorScheme.surface`; inverted to `inverseSurface` while pressed |
-| Border | `colorScheme.outline`, 1 px |
-| Border radius | `Dimensions.circular` pill |
-| Text | `labelSmall`, semibold, uppercase, 0.6 letter spacing |
-| Icon | `person_outline` for patient; `shield_outlined` for caregiver; `Dimensions.fourteen` |
-| Spacing | `Dimensions.ten` horizontal, `Dimensions.six` vertical, `Dimensions.six` icon gap |
-| Touch target | Minimum 48 logical pixels high |
-| Alignment | Visible pill is shrink-wrapped and anchored to the left edge of its touch target |
-| Interaction | 140 ms pressed inversion, selection haptic on gesture start, tooltip and semantic mode-switch label |
-| Loading | Replaces the icon with a compact monochrome progress indicator and prevents repeat taps |
-| Shadow | none |
-
-**Pattern notes:** The badge always names the active device mode. It appears in the patient AppBar and the caregiver watch-list header, and tapping it switches directly to the other mode. Use this shared component anywhere the active patient/caregiver context needs to be both visible and switchable.
+| Setting | `SettingsSwitchRow` "SOS on this phone" in Profile › Safety & reminders |
+| Turning off | Confirmation dialog ("Keep SOS on" / "Turn off"); blocked while an SOS is active |
+| Turning on | One tap, selection haptic, `showAppSnackbar` "SOS is on" |
+| SOS tab when off | Unlit 32-dot ring, dashed circle with Doto "OFF", "SOS is off on this phone", primary "Turn on SOS" (56 dp, stadium) |
+| Server | Writes `sosEnabled` on the user document; `wearableStatus` returns it so the watch shows SOS OFF (missing = on) |
 
 ---
 

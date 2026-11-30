@@ -15,9 +15,15 @@ class SosStatusBoardHeader extends StatelessWidget {
     required this.delivery,
     required this.onCallForHelp,
     this.onRetry,
+    this.elapsedSemanticsLabel,
   });
 
+  /// The elapsed time as shown, e.g. "01:42".
   final String elapsedLabel;
+
+  /// The elapsed time for screen readers, e.g. "1 minute 42 seconds". Not a
+  /// live region: it changes every second.
+  final String? elapsedSemanticsLabel;
   final int seenCount;
   final int totalCount;
   final VoidCallback onCancel;
@@ -59,15 +65,23 @@ class SosStatusBoardHeader extends StatelessWidget {
             ],
           ),
           const SizedBox(height: Dimensions.sixteen),
-          Text(
-            elapsedLabel,
-            style: context.design.displayFace(
-              TextStyle(
-                fontSize: 40,
-                fontWeight: FontWeight.w700,
-                height: 1,
-                color: context.heroInk,
-                fontFeatures: const [FontFeature.tabularFigures()],
+          Semantics(
+            label: 'Time since SOS: ${elapsedSemanticsLabel ?? elapsedLabel}',
+            excludeSemantics: true,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                elapsedLabel,
+                style: context.design.displayFace(
+                  TextStyle(
+                    fontSize: 56,
+                    fontWeight: FontWeight.w700,
+                    height: 1,
+                    color: context.heroInk,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
               ),
             ),
           ),
@@ -132,9 +146,13 @@ class _StatusLabel extends StatelessWidget {
     return switch (delivery) {
       SosDelivery.delivered => Row(
         children: <Widget>[
-          LiveIndicator(size: 12, color: context.heroInk),
+          // The Nothing style's red LED; the pulse still carries "live".
+          LiveIndicator(
+            size: 12,
+            color: context.design.accent ?? context.heroInk,
+          ),
           const SizedBox(width: Dimensions.eight),
-          Expanded(child: Text('SOS ACTIVE', style: style)),
+          Expanded(child: Text('SOS SENT', style: style)),
         ],
       ),
       SosDelivery.sending => Row(
@@ -207,33 +225,41 @@ class _CancelButton extends StatelessWidget {
     ),
   );
 
-  Future<void> _confirm(BuildContext context) async {
-    HapticFeedback.heavyImpact();
+  Future<void> _confirm(BuildContext context) =>
+      confirmCancelSos(context, onCancel);
+}
 
-    final bool? confirmed = await showDialog<bool>(
-      context: context,
-      builder: (BuildContext ctx) => AlertDialog(
-        title: const Text("Cancel this alert?"),
-        content: const Text(
-          'Your circle will be told you are OK and will stop responding. '
-          'Only do this if you no longer need help.',
-        ),
-        actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Keep alert active'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            style: TextButton.styleFrom(foregroundColor: Colors.red.shade400),
-            child: const Text('Cancel alert'),
-          ),
-        ],
+/// Asks before ending an active SOS, then calls [onCancel]. Used by the
+/// header's Cancel and the "I'm OK — end alert" button.
+Future<void> confirmCancelSos(
+  BuildContext context,
+  VoidCallback onCancel,
+) async {
+  HapticFeedback.heavyImpact();
+
+  final bool? confirmed = await showDialog<bool>(
+    context: context,
+    builder: (BuildContext ctx) => AlertDialog(
+      title: const Text("Cancel this alert?"),
+      content: const Text(
+        'Your circle will be told you are OK and will stop responding. '
+        'Only do this if you no longer need help.',
       ),
-    );
+      actions: <Widget>[
+        TextButton(
+          onPressed: () => Navigator.of(ctx).pop(false),
+          child: const Text('Keep alert active'),
+        ),
+        TextButton(
+          onPressed: () => Navigator.of(ctx).pop(true),
+          style: TextButton.styleFrom(foregroundColor: Colors.red.shade400),
+          child: const Text('Cancel alert'),
+        ),
+      ],
+    ),
+  );
 
-    if (confirmed == true) onCancel();
-  }
+  if (confirmed == true) onCancel();
 }
 
 class _UndeliveredNotice extends StatelessWidget {

@@ -17,7 +17,7 @@ class AppearanceSettingsRow extends StatelessWidget {
   };
 
   static String styleLabel(AppDesignStyle style) => switch (style) {
-    AppDesignStyle.softEditorial => 'Standard',
+    AppDesignStyle.softEditorial => 'Soft',
     AppDesignStyle.nothing => 'Nothing',
   };
 

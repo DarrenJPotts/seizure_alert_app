@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:seizure_app/core/constants/shared_pref_keys.dart';
 import 'package:seizure_app/core/controllers/theme_controller/theme_controller.dart';
 import 'package:seizure_app/core/themes/app_design.dart';
 import 'package:seizure_app/core/themes/app_theme.dart';
@@ -15,20 +16,20 @@ void main() {
   });
   tearDown(Get.reset);
 
-  test(
-    'Soft editorial is the fresh-install and normal-release default',
-    () async {
-      final prefs = await SharedPreferences.getInstance();
-      expect(
-        ThemeController(prefs).resolvedDesign,
-        AppDesignStyle.softEditorial,
-      );
-      expect(
-        ThemeController(prefs).resolvedDesign,
-        AppDesignStyle.softEditorial,
-      );
-    },
-  );
+  test('Nothing is the fresh-install default; Soft editorial is kept', () async {
+    final prefs = await SharedPreferences.getInstance();
+    expect(ThemeController(prefs).resolvedDesign, AppDesignStyle.nothing);
+
+    // Someone who chose Soft editorial keeps it.
+    await prefs.setString(
+      SharedPrefKeys.designStyle,
+      AppDesignStyle.softEditorial.name,
+    );
+    expect(
+      ThemeController(prefs).resolvedDesign,
+      AppDesignStyle.softEditorial,
+    );
+  });
 
   for (final inset in [0.0, 24.0, 48.0]) {
     {

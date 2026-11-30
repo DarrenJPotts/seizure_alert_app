@@ -497,6 +497,24 @@ class SosViewModel extends GetxController {
     return '${m}m ${s}s';
   }
 
+  /// Elapsed time as a clock, "MM:SS" (hours roll into minutes).
+  String clockElapsed() {
+    final Duration d = elapsed.value.isNegative ? Duration.zero : elapsed.value;
+    final String m = d.inMinutes.toString().padLeft(2, '0');
+    final String s = d.inSeconds.remainder(60).toString().padLeft(2, '0');
+    return '$m:$s';
+  }
+
+  /// Elapsed time for screen readers, e.g. "1 minute 5 seconds".
+  String spokenElapsed() {
+    final Duration d = elapsed.value.isNegative ? Duration.zero : elapsed.value;
+    final int m = d.inMinutes;
+    final int s = d.inSeconds.remainder(60);
+    String unit(int n, String word) => '$n $word${n == 1 ? '' : 's'}';
+    if (m == 0) return unit(s, 'second');
+    return '${unit(m, 'minute')} ${unit(s, 'second')}';
+  }
+
   Future<void> _persist(AlertDto alert) async {
     try {
       final SharedPreferences prefs = await SharedPreferences.getInstance();

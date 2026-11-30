@@ -96,6 +96,20 @@ class FirestoreService {
     }
   }
 
+  /// Stores whether SOS is on for this user. Read by `wearableStatus` so a
+  /// paired watch can show SOS as off; a missing field means on.
+  Future<ResultDto<void>> setSosEnabled(String uid, bool enabled) async {
+    try {
+      await _db.collection(FirebaseCollectionKeys.users).doc(uid).set(
+        <String, Object>{'sosEnabled': enabled},
+        SetOptions(merge: true),
+      );
+      return ResultDto.success(null);
+    } catch (e) {
+      return ResultDto.failure(e.toString());
+    }
+  }
+
   Future<ResultDto<void>> updateFcmToken(String uid, String token) async {
     try {
       // fcmTokens holds one entry per signed-in device, so a caregiver with

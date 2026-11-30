@@ -60,7 +60,7 @@ void main() {
   });
   tearDown(Get.reset);
 
-  test('old design preferences cannot override Soft editorial', () async {
+  test('old design preferences fall back to the default style', () async {
     for (final oldStyle in [
       'clinical',
       'bold',
@@ -75,7 +75,7 @@ void main() {
         SharedPrefKeys.themeMode: 'dark',
       });
       final controller = ThemeController(await SharedPreferences.getInstance());
-      expect(controller.resolvedDesign, AppDesignStyle.softEditorial);
+      expect(controller.resolvedDesign, AppDesign.defaultStyle);
       expect(controller.resolvedMode, ThemeMode.dark);
     }
   });

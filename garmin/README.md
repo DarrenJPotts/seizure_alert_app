@@ -4,6 +4,14 @@ This Connect IQ watch app provides manual SOS, SOS cancellation, Heads Up,
 check-in, current safety state, haptics, battery heartbeat, and a ten-second
 false-alarm window. It does not perform automatic seizure detection.
 
+The face follows the app's dot-matrix style: black, a status line at the top,
+a red SOS disc in a ring of dots, countdown digits that fill the ring, and the
+bystander steps once an SOS is sent. If the user has turned "SOS on this
+phone" off in the app, `wearableStatus` returns `sosEnabled: false` and the
+watch shows SOS OFF ("Alerts still come here", "Turn on SOS in the phone app")
+and offers no Send SOS action. An open SOS or Heads Up is still shown so it
+can be ended.
+
 ## Pairing
 
 1. In the Flutter app, open Profile > Safety readiness > Pair a Garmin watch.

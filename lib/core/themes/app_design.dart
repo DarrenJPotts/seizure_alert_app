@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import '../constants/dimensions.dart';
 
-/// The app's visual styles. [softEditorial] is the standard look; [nothing]
-/// follows the Nothing Phone design language: flat black and white,
-/// hairline outlines, a dot-matrix display face and one red accent.
+/// The app's visual styles. [nothing] is the default look and follows the
+/// Nothing Phone design language: flat black and white, hairline outlines, a
+/// dot-matrix display face and one red accent. [softEditorial] (soft cards
+/// and shadows) stays selectable in Appearance.
 enum AppDesignStyle { softEditorial, nothing }
 
 /// Visual choices only. No alert timing, interaction or medical state belongs here.
@@ -11,7 +12,7 @@ enum AppDesignStyle { softEditorial, nothing }
 class AppDesign extends ThemeExtension<AppDesign> {
   const AppDesign(this.style);
 
-  static const defaultStyle = AppDesignStyle.softEditorial;
+  static const defaultStyle = AppDesignStyle.nothing;
   final AppDesignStyle style;
 
   bool get _nothing => style == AppDesignStyle.nothing;

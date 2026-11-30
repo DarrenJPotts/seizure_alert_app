@@ -30,7 +30,6 @@ import 'package:seizure_app/features/onboarding/view_models/onboarding_view_mode
 import 'package:seizure_app/features/profile/view_models/profile_view_model.dart';
 import 'package:seizure_app/features/profile/views/profile_view.dart';
 import 'package:seizure_app/features/root/widgets/floating_bottom_nav_widget.dart';
-import 'package:seizure_app/features/root/widgets/mode_badge.dart';
 import 'package:seizure_app/features/seizure_log/seizure_log_view.dart';
 import 'package:seizure_app/features/seizure_log/view_models/seizure_log_view_model.dart';
 import 'package:seizure_app/features/sos/sos_view.dart';
@@ -181,12 +180,23 @@ class RootViewModel extends GetxController {
     currentIndex.value = index;
   }
 
+  /// "SOS on this phone". Off is the stored caregiver mode: the app opens on
+  /// the watch list and the SOS tab shows SOS as off.
+  bool get sosOnThisPhone => !caregiverMode.value;
+
+  Future<void> setSosOnThisPhone(bool on) async {
+    if (sosOnThisPhone == on) return;
+    await toggleMode();
+  }
+
   Future<void> toggleMode() async {
     if (switchingMode.value) return;
 
     switchingMode.value = true;
     final bool enableCaregiverMode = !caregiverMode.value;
-    CaregiverService.instance().invalidateWatchList();
+    if (Get.isRegistered<CaregiverService>()) {
+      CaregiverService.instance().invalidateWatchList();
+    }
 
     try {
       await _appMode.setCaregiverMode(enableCaregiverMode);
@@ -225,11 +235,9 @@ class RootViewModel extends GetxController {
     if (action == null) return;
 
     if (caregiverMode.value) {
-      if (action != HomeWidgetAction.openApp) {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (!isClosed) Get.toNamed(AppRoutes.mode);
-        });
-      }
+      // SOS is off on this phone: never start one from the widget. Show the
+      // SOS tab, which says so and turns it back on in one tap.
+      if (action != HomeWidgetAction.openApp) currentIndex.value = 2;
       return;
     }
 
@@ -272,6 +280,13 @@ class RootView extends GetView<RootViewModel> {
         : _buildPatientShell(context);
   });
 
+  /// The SOS tab. IndexedStack keeps it built on other tabs; muting its
+  /// tickers stops the dot ring's shimmer from drawing frames off screen.
+  Widget _sosTab() => TickerMode(
+    enabled: controller.currentIndex.value == 2,
+    child: SosView(viewModel: controller),
+  );
+
   Widget _buildCaregiverShell() => Scaffold(
     body: SafeArea(
       bottom: false,
@@ -282,13 +297,11 @@ class RootView extends GetView<RootViewModel> {
             child: Obx(
               () => IndexedStack(
                 index: controller.currentIndex.value,
+                // Index 2 is SOS in both shells; here it shows SOS as off.
                 children: [
-                  CaregiverView(
-                    onOpenProfile: () => controller.changePage(2),
-                    onToggleMode: controller.toggleMode,
-                    switchingMode: controller.switchingMode.value,
-                  ),
+                  CaregiverView(onOpenProfile: () => controller.changePage(3)),
                   const AlertHistoryView(),
+                  _sosTab(),
                   const ProfileView(),
                 ],
               ),
@@ -308,11 +321,6 @@ class RootView extends GetView<RootViewModel> {
       elevation: 0,
       foregroundColor: context.ink,
       centerTitle: false,
-      title: ModeBadge(
-        caregiver: false,
-        loading: controller.switchingMode.value,
-        onTap: () => _confirmCaregiverMode(context),
-      ),
       actionsPadding: const EdgeInsets.only(right: Dimensions.twelve),
       actions: [
         IconButton(
@@ -337,7 +345,7 @@ class RootView extends GetView<RootViewModel> {
               children: [
                 HomeView(onOpenContacts: () => controller.changePage(3)),
                 const SeizureLogView(),
-                SosView(viewModel: controller),
+                _sosTab(),
                 const ContactsView(),
                 const ProfileView(),
               ],
@@ -348,55 +356,6 @@ class RootView extends GetView<RootViewModel> {
     ),
     bottomNavigationBar: FloatingBottomNavWidget(controller: controller),
   );
-
-  /// Caregiver mode hides the SOS button on this phone, so one stray tap on
-  /// the badge must not do it silently, and never during an active SOS.
-  Future<void> _confirmCaregiverMode(BuildContext context) async {
-    final bool sosActive =
-        Get.isRegistered<SosViewModel>() &&
-        Get.find<SosViewModel>().activeSos.value != null;
-    if (sosActive) {
-      await showDialog<void>(
-        context: context,
-        builder: (BuildContext ctx) => AlertDialog(
-          title: const Text('Your SOS is active'),
-          content: const Text(
-            'Cancel your SOS before switching to caregiver mode.',
-          ),
-          actions: <Widget>[
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(),
-              child: const Text('OK'),
-            ),
-          ],
-        ),
-      );
-      return;
-    }
-
-    final bool? confirmed = await showDialog<bool>(
-      context: context,
-      builder: (BuildContext ctx) => AlertDialog(
-        title: const Text('Switch to caregiver mode?'),
-        content: const Text(
-          'The SOS button will be hidden on this phone until you switch '
-          'back. Only switch if you use this phone to look after someone.',
-        ),
-        actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            style: TextButton.styleFrom(foregroundColor: context.ink),
-            child: const Text('Switch'),
-          ),
-        ],
-      ),
-    );
-    if (confirmed == true) await controller.toggleMode();
-  }
 
   Future<void> _confirmSignOut(BuildContext context) async {
     final SosViewModel? sosVm = Get.isRegistered<SosViewModel>()

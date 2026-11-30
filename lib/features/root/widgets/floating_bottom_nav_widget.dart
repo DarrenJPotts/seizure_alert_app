@@ -61,11 +61,19 @@ class FloatingBottomNavWidget extends StatelessWidget {
             onTap: () => controller.changePage(1),
             semanticLabel: 'Alerts',
           ),
+          // SOS is off on this phone; the tab says so and turns it on.
+          _FloatingNavItem(
+            icon: Icons.emergency_outlined,
+            activeIcon: Icons.emergency,
+            isActive: controller.currentIndex.value == 2,
+            onTap: () => controller.changePage(2),
+            semanticLabel: 'SOS',
+          ),
           _FloatingNavItem(
             icon: Icons.person_outline,
             activeIcon: Icons.person,
-            isActive: controller.currentIndex.value == 2,
-            onTap: () => controller.changePage(2),
+            isActive: controller.currentIndex.value == 3,
+            onTap: () => controller.changePage(3),
             semanticLabel: 'Profile',
           ),
         ],
