@@ -136,10 +136,14 @@ void main() {
         'Include cycle data',
       );
       expect(tester.widget<CheckboxListTile>(checkbox).value, isFalse);
+      await tester.ensureVisible(checkbox);
+      await tester.pumpAndSettle();
       await tester.tap(checkbox);
       await tester.pump();
       expect(tester.widget<CheckboxListTile>(checkbox).value, isTrue);
-      await tester.tap(find.text('Cancel'));
+      await tester.ensureVisible(find.text('Close'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Close'));
       await tester.pumpAndSettle();
     }
   });

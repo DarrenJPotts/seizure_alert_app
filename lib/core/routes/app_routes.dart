@@ -1,10 +1,8 @@
 import 'package:seizure_app/features/cycle/cycle_view.dart';
 import 'package:seizure_app/features/cycle/view_models/cycle_view_model.dart';
 import 'package:get/get.dart';
-import 'package:seizure_app/features/analytics/analytics_view.dart';
 import 'package:seizure_app/features/reminders/reminders_view.dart';
 import 'package:seizure_app/features/reminders/view_models/reminders_view_model.dart';
-import 'package:seizure_app/features/analytics/view_models/analytics_view_model.dart';
 import 'package:seizure_app/core/middlewares/auth_middleware.dart';
 import 'package:seizure_app/features/alert_history/alert_history_view.dart';
 import 'package:seizure_app/features/alert_history/view_models/alert_history_view_model.dart';
@@ -31,7 +29,6 @@ import 'package:seizure_app/features/safety_readiness/view_models/safety_readine
 abstract class AppRoutes {
   static const String cycle = '/cycle';
   static const String reminders = '/reminders';
-  static const String analytics = '/insights';
   static const String splash = '/splash';
   static const String root = '/';
   static const String login = '/login';
@@ -61,12 +58,6 @@ final List<GetPage> routes = [
     name: AppRoutes.reminders,
     page: () => const RemindersView(),
     binding: RemindersBinding(),
-    middlewares: [AuthMiddleware()],
-  ),
-  GetPage(
-    name: AppRoutes.analytics,
-    page: () => const AnalyticsView(),
-    binding: AnalyticsBinding(),
     middlewares: [AuthMiddleware()],
   ),
   GetPage(name: AppRoutes.splash, page: () => SplashView()),

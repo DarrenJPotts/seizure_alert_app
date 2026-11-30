@@ -67,7 +67,7 @@ void main() {
         );
         final saveButton = find.widgetWithText(
           ElevatedButton,
-          log == null ? 'Save Entry' : 'Save Changes',
+          log == null ? 'Save seizure' : 'Save changes',
         );
         Future<void> persist() async {
           await tester.ensureVisible(saveButton);

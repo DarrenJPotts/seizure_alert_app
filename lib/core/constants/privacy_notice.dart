@@ -70,7 +70,7 @@ abstract final class PrivacyNotice {
           'are private to your account and are excluded from caregiver alerts, '
           'the Medical card and clinical reports. You can edit or remove a '
           'daily check-in. Deleting your account removes these records too. '
-          'Insights describes recorded entries; it does not diagnose a '
+          'Daily log summaries describe recorded entries; they do not diagnose a '
           'condition or predict seizures.',
     ),
     PrivacyNoticeSection(

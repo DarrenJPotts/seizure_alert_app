@@ -1,11 +1,9 @@
 import 'package:seizure_app/features/home/widgets/upcoming_reminder_card.dart';
 import 'package:seizure_app/core/themes/app_palette.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:seizure_app/core/constants/dimensions.dart';
 import 'package:seizure_app/core/enums/generic_screen_states.dart';
-import 'package:seizure_app/core/routes/app_routes.dart';
 import 'package:seizure_app/features/home/view_models/home_view_model.dart';
 import 'package:seizure_app/features/home/widgets/activity_grid.dart';
 import 'package:seizure_app/features/home/widgets/greeting_widget.dart';
@@ -25,41 +23,11 @@ class HomeView extends GetView<HomeViewModel> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final compact =
-                  constraints.maxWidth < 320 ||
-                  MediaQuery.textScalerOf(context).scale(1) > 1.3;
-              void openInsights() {
-                HapticFeedback.selectionClick();
-                Get.toNamed(AppRoutes.analytics);
-              }
-
-              return Row(
-                children: [
-                  Expanded(
-                    child: Obx(
-                      () => GreetingWidget(
-                        greeting: controller.greeting,
-                        name: controller.firstName,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: Dimensions.twelve),
-                  if (compact)
-                    IconButton(
-                      onPressed: openInsights,
-                      tooltip: 'View insights',
-                      icon: const Icon(Icons.insights_outlined),
-                    )
-                  else
-                    TextButton(
-                      onPressed: openInsights,
-                      child: const Text('View insights'),
-                    ),
-                ],
-              );
-            },
+          Obx(
+            () => GreetingWidget(
+              greeting: controller.greeting,
+              name: controller.firstName,
+            ),
           ),
           FinishSetupCard(spacingBefore: context.design.sectionGap),
           const UpcomingReminderCard(),

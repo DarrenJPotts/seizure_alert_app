@@ -1,37 +1,184 @@
-import 'package:seizure_app/core/themes/app_palette.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:seizure_app/core/constants/dimensions.dart';
 import 'package:seizure_app/core/dtos/seizure_log_dto.dart';
-import 'package:seizure_app/core/widgets/settings/settings_group.dart';
+import 'package:seizure_app/core/themes/app_palette.dart';
 
+/// One seizure in the Daily log day section: time, type (or "Add details"
+/// for an SOS entry not yet completed), length, rescue medication and
+/// triggers. Tapping it opens the entry to edit.
 class SeizureLogRow extends StatelessWidget {
-  const SeizureLogRow({super.key, required this.log, required this.onTap});
+  const SeizureLogRow({
+    super.key,
+    required this.log,
+    required this.onTap,
+    this.sosDraftSeconds,
+  });
 
   final SeizureLogDto log;
   final VoidCallback onTap;
 
+  /// The SOS timer's length when the entry has none of its own yet.
+  final int? sosDraftSeconds;
+
   @override
   Widget build(BuildContext context) {
-    final String title = formatLogDate(log.occurredAt);
-    final String subtitle = logSubtitle(log);
-
-    return SettingsTileRow(
-      leading: Container(
-        width: 40,
-        height: 40,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: context.ink.withValues(alpha: 0.06),
-        ),
-        child: Icon(Icons.bolt, size: 20, color: context.secondaryInk),
-      ),
-      title: title,
-      subtitle: subtitle,
-      trailing: log.alertFired ? const SettingsTag('Alert sent') : null,
+    final TextTheme text = Theme.of(context).textTheme;
+    final String time = MaterialLocalizations.of(context).formatTimeOfDay(
+      TimeOfDay.fromDateTime(log.occurredAt.toLocal()),
+      alwaysUse24HourFormat: true,
+    );
+    final String title = logTitle(log);
+    final String details = logDetails(log, sosDraftSeconds: sosDraftSeconds);
+    final bool stacked = MediaQuery.textScalerOf(context).scale(1) > 1.5;
+    return Semantics(
+      button: true,
+      label:
+          'Seizure at $time, ${logSpokenDetails(log, sosDraftSeconds: sosDraftSeconds)}. Edit',
+      excludeSemantics: true,
       onTap: onTap,
-      semanticLabel:
-          '$title. $subtitle.${log.alertFired ? ' Alert sent.' : ''}',
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: () {
+            HapticFeedback.selectionClick();
+            onTap();
+          },
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 64),
+            padding: const EdgeInsets.symmetric(
+              horizontal: Dimensions.sixteen,
+              vertical: Dimensions.ten,
+            ),
+            decoration: BoxDecoration(
+              border: Border(
+                top: BorderSide(color: context.ink.withValues(alpha: 0.12)),
+              ),
+            ),
+            child: Builder(
+              builder: (BuildContext context) {
+                final Widget timeText = Text(
+                  time,
+                  style: text.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    fontFeatures: const <FontFeature>[
+                      FontFeature.tabularFigures(),
+                    ],
+                  ),
+                );
+                final Widget body = Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: Dimensions.two,
+                  children: <Widget>[
+                    // Large text: the time sits above the title.
+                    if (stacked) timeText,
+                    Wrap(
+                      spacing: Dimensions.eight,
+                      runSpacing: Dimensions.four,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: <Widget>[
+                        Text(
+                          title,
+                          style: text.bodyMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        if (log.alertFired) const FromSosBadge(),
+                      ],
+                    ),
+                    Text(
+                      details,
+                      style: text.bodySmall?.copyWith(
+                        color: context.secondaryInk,
+                      ),
+                    ),
+                  ],
+                );
+                return Row(
+                  spacing: Dimensions.twelve,
+                  children: <Widget>[
+                    if (!stacked) timeText,
+                    Expanded(child: body),
+                    Icon(Icons.chevron_right, color: context.secondaryInk),
+                  ],
+                );
+              },
+            ),
+          ),
+        ),
+      ),
     );
   }
+}
+
+/// Marks an entry the SOS wrote.
+class FromSosBadge extends StatelessWidget {
+  const FromSosBadge({super.key});
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(
+      horizontal: Dimensions.eight,
+      vertical: Dimensions.two,
+    ),
+    decoration: BoxDecoration(
+      border: Border.all(color: context.ink),
+      borderRadius: BorderRadius.circular(Dimensions.circular),
+    ),
+    child: Text(
+      'FROM SOS',
+      style: Theme.of(
+        context,
+      ).textTheme.labelSmall?.copyWith(fontWeight: FontWeight.w700),
+    ),
+  );
+}
+
+/// The entry's type; "Add details" for an SOS entry with nothing added yet.
+String logTitle(SeizureLogDto log) {
+  final String? type = log.seizureType?.trim();
+  if (type != null && type.isNotEmpty) return type;
+  return log.alertFired ? 'Add details' : 'Seizure';
+}
+
+/// 102 seconds as "1:42".
+String formatLogClock(int seconds) =>
+    '${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}';
+
+/// "1:42 · rescue med · Stress" under the entry's title.
+String logDetails(SeizureLogDto log, {int? sosDraftSeconds}) {
+  final int? seconds = log.durationSeconds;
+  final String? trigger = log.trigger?.trim();
+  return <String>[
+    if (seconds != null && seconds > 0)
+      formatLogClock(seconds)
+    else if (sosDraftSeconds != null)
+      'SOS timer ${formatLogClock(sosDraftSeconds)}'
+    else
+      'Length not recorded',
+    if (log.rescueMedicationUsed) 'rescue med',
+    if (trigger != null && trigger.isNotEmpty) trigger,
+  ].join(' · ');
+}
+
+String logSpokenDetails(SeizureLogDto log, {int? sosDraftSeconds}) {
+  final int? seconds = log.durationSeconds;
+  String spoken(int s) =>
+      '${s ~/ 60} ${s ~/ 60 == 1 ? 'minute' : 'minutes'} ${s % 60} seconds';
+  final String? type = log.seizureType?.trim();
+  final String? trigger = log.trigger?.trim();
+  return <String>[
+    if (seconds != null && seconds > 0)
+      spoken(seconds)
+    else if (sosDraftSeconds != null)
+      'SOS timer ${spoken(sosDraftSeconds)}'
+    else
+      'length not recorded',
+    if (type != null && type.isNotEmpty) type,
+    if (log.rescueMedicationUsed) 'rescue medication used',
+    if (trigger != null && trigger.isNotEmpty) 'triggers $trigger',
+    if (log.alertFired) 'from SOS',
+  ].join(', ');
 }
 
 String formatLogDate(DateTime at, {DateTime? now}) {

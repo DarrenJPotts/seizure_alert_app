@@ -16,7 +16,7 @@ import 'package:seizure_app/core/dtos/seizure_log_dto.dart';
 import 'package:seizure_app/core/dtos/user_dto.dart';
 import 'package:seizure_app/core/widgets/app_dropdown_field.dart';
 import 'package:seizure_app/features/seizure_log/widgets/add_seizure_log_bottom_sheet.dart';
-import 'package:seizure_app/features/seizure_log/widgets/seizure_calendar_summary.dart';
+import 'package:seizure_app/features/daily_log/widgets/daily_month_calendar.dart';
 import 'package:seizure_app/features/profile/views/widgets/edit_profile_bottom_sheet.dart';
 import 'package:seizure_app/features/home/widgets/activity_grid.dart';
 import 'package:seizure_app/features/sos/widgets/sos_heads_up_options_card.dart';
@@ -126,7 +126,20 @@ void main() {
                   ),
                 ),
               ),
-              'calendar' => SeizureCalendarSummary(logs: [log]),
+              'calendar' => DailyMonthCalendar(
+                month: DateTime(log.occurredAt.year, log.occurredAt.month),
+                selectedDate: log.occurredAt,
+                today: log.occurredAt,
+                logs: [log],
+                checkInDates: {
+                  DateTime(
+                    log.occurredAt.year,
+                    log.occurredAt.month,
+                    log.occurredAt.day,
+                  ),
+                },
+                onSelect: (_) {},
+              ),
               'heads-up-card' => const SosHeadsUpOptionsCard(),
               'heads-up-sheet' => HeadsUpBottomSheet(
                 customDuration: true,
@@ -220,7 +233,7 @@ void main() {
               ),
             );
             await tester.pumpAndSettle();
-            if (name.startsWith('seizure') || name == 'profile') {
+            if (name == 'seizure-edit' || name == 'profile') {
               final dropdown = find
                   .byType(DropdownButtonFormField<String>)
                   .first;

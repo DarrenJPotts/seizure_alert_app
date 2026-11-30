@@ -17,23 +17,23 @@ After building any widget — update this file with the widget name, file path, 
 
 ## Widgets
 
-### Insights preview — 2026-10-21
+### Daily log — Week / Month, day section, check-in — 2026-11-30
 
-Branch `codex/analytics-preview`. Entry: Home → View insights. Page uses the
-standard AppBar, 24px screen padding, and safe bottom/side insets. Metric cards
-use `context.cardSurface`, `context.designBorder`, `context.designShadows`,
-the design card radius, 20px inner padding, and 12px related-item gaps. Sections
-are separated by 24px. Theme text styles supply all typography.
+Files: `lib/features/daily_log/daily_log_view.dart`, `widgets/daily_week_selector.dart`, `widgets/daily_month_calendar.dart`, `widgets/day_markers.dart`, `widgets/daily_check_in_card.dart`, `lib/features/seizure_log/widgets/seizure_log_row.dart`, `add_seizure_log_bottom_sheet.dart`, `clinical_report_action.dart`, `lib/core/widgets/choice_segments.dart`, `lib/features/analytics/models/month_summary.dart`
 
-30/90-day choices use monochrome ChoiceChips with selected ink/paper inversion.
-Frequency and time-of-day charts have 8px bars, numeric counts, and screen-reader
-labels. Text wraps with system scaling. Duration and recovery show sample counts
-and Not recorded for missing measurements. Copy consistently says recorded
-events; it makes no seizure-risk or unlogged seizure-free claims.
+| Property | Value |
+|---|---|
+| Header | `Daily log` (`titleLarge` w700) and a stadium `OutlinedButton` "Report" (tooltip "Share clinical report"). No ⋮ menu |
+| View switch | `ChoiceSegments` pill pair Week / Month, 48 dp |
+| Week | 7 outlined cells (radius 18): weekday letter, date, `DayMarkers` (filled dot = seizure, ring = check-in). Selected cell inverts ink/paper. Swipe or chevrons move a week |
+| Month | Card with chevrons, month title, three display-face (Doto) stats for the month on screen (seizures, avg length m:ss, rescue med), M–S grid of 48 dp high cells with the same markers, legend; period underline when cycle tracking is on |
+| Cells | At least 44 wide and 48 high; 48 wide at 390 dp and up (16 dp screen padding). The row scrolls sideways when large text needs more |
+| Day section | Day title (`Today, …` / `Yesterday, …`), SEIZURES caption with a Doto count, one row per entry (time in tabular figures, type or "Add details", FROM SOS badge, length · rescue med · triggers), full-width 52 dp "+ Log a seizure" |
+| Check-in | No Save button: autosaves 800 ms after the last change, status "Saving…" / "Saved ✓" / "Not saved" / "Optional" (live region). Failed saves show a snackbar with Retry. Scales are three-option `ChoiceSegments`; tapping the chosen option clears it. Sleep is a stepper (half hours) with Clear. "+ Add a note" |
+| Log sheet | Started (date and time), minutes/seconds steppers, Type (four options, optional), Rescue medication switch. "+ Triggers and notes" opens trigger chips, other triggers and notes, plus any older detail (severity, awareness, aura, injuries, recovery, location) the entry already has |
+| Report sheet | Last 30 / 90 days, three Doto stats, what is included and left out, the recipient warning, optional cycle data, "Share report" |
 
-Files: `lib/features/analytics/analytics_view.dart`,
-`lib/features/analytics/models/analytics_summary.dart`,
-`lib/features/analytics/view_models/analytics_view_model.dart`.
+**Pattern notes:** Days with nothing logged say "No seizure logged". "No seizures this day" shows only on days without entries and is turned off when a seizure is logged that day. An SOS already writes a seizure entry; it shows as FROM SOS, and its sheet offers the SOS timer's length (alert start to "I'm OK") from the alert history. The Insights screen and its entry points are gone; Month view replaces it. Check-ins stay out of reports.
 
 ### Dark-mode page audit — 2026-10-21
 
@@ -401,17 +401,9 @@ same rule: retain the action, replace its icon with a spinner, and show `Loading
 ### Seizure Log Row
 
 File: `lib/features/seizure_log/widgets/seizure_log_row.dart`
+Last updated: 2026-11-30
 
-A `SettingsTileRow` with a 40px `Colors.black` @ 6% circle and a 20px `Icons.bolt` @ `black54` leading,
-the formatted date as title, duration/location as subtitle, and a `SettingsTag('Alert sent')` trailing
-when `alertFired`.
-
-Entries are grouped into one `SettingsSection` per month, captioned `"This month · 3 entries"` /
-`"February · 1 entry"` / `"December 2025 · 4 entries"`. The month caption is the one place in the app
-where a section header carries data rather than just labelling: comparing one month to the last is the
-question the log exists to answer, and a flat list never showed it. Formatting helpers
-(`formatLogDate`, `logSubtitle`, `formatLogDuration`, `formatLogMonth`) are exported from the same file
-and covered by `test/features/seizure_log/seizure_log_format_test.dart`.
+One entry in the Daily log day section: 64 dp minimum, hairline top divider, the time (24-hour, tabular figures, w700), the type or "Add details" (w600) with a `FromSosBadge` for SOS entries, then length · rescue med · triggers in `bodySmall` secondary ink, and a chevron. The whole row opens the edit sheet; removal is the sheet's "Remove entry" with a confirmation. Formatting helpers (`formatLogDate`, `logSubtitle`, `formatLogDuration`, `formatLogMonth`, `logTitle`, `logDetails`) live in the same file.
 
 ---
 
@@ -1123,24 +1115,6 @@ Last updated: 2026-10-11
 
 ---
 
-### Seizure Calendar Summary
-
-File: `lib/features/seizure_log/widgets/seizure_calendar_summary.dart`
-Last updated: 2026-10-11
-
-| Property | Value |
-|---|---|
-| Background | `Colors.white` |
-| Border | `Colors.black12`, 1 px |
-| Border radius | `Dimensions.twelve` |
-| Text | Theme `titleMedium`, `bodyMedium`, `bodySmall`, and `labelSmall` |
-| Spacing | `Dimensions.sixteen` internal padding; `Dimensions.twelve` between calendar and summaries |
-| Event marker | Black circle with white date; current empty day uses a black outline |
-| Shadow | none |
-| Accent usage | none |
-
-**Pattern notes:** Event days remain legible without colour and expose a concise semantic event count. The three summary metrics use the same compact label hierarchy as other clinical stats.
-
 ### Invite drawer loading
 The invite sheet opens before the invite request completes. Only its bordered code section shows centred monochrome progress or an inline retry message. The contact heading, sharing choices and Done action remain visible. Copy and share actions enable after the code is ready.
 
@@ -1172,7 +1146,7 @@ Seizure Severity/Awareness choices use full-width expanding dropdowns with intri
 ### Drawer insets, setup swipe and contact icons — 19 October 2026
 Shared AppBottomSheetContent reserves keyboard viewInsets, then uses a bottom-only SafeArea around its contents so Android gesture/three-button navigation cannot overlap actions. Standard Dimensions.twentyFour content spacing remains in addition to the system inset. Completed setup checks dismiss with a horizontal swipe using a subtle monochrome hide background; no visible X. The existing hide preference persists; incomplete/readiness-error states stay visible. Contact cards keep the notification indicator at the trailing edge alongside the top contact information, rather than in a separate row below the details. Invite actions retain their wrapping body placement for narrow layouts and large text.
 
-Home greeting action (2026-10-22): View insights sits at the right of the greeting in a Row with Expanded greeting and Dimensions.twelve gap. Narrow widths or enlarged text use an Insights icon button with a View insights tooltip. No action or trailing spacing remains below the activity grid.
+Home greeting (2026-11-30): the greeting stands alone; View insights was removed with the Insights screen (Daily log's Month view replaces it).
 ## Reminders — 2026-10-22
 
 Profile has a dedicated Reminders row; Safety plan links to the same screen. Theme-aware reminder cards use `context.cardSurface`, `designBorder`, `designShadows`, `cardRadius`, and Dimensions spacing. Reminders/History choices wrap on narrow screens. Each card shows its schedule, next occurrence, and explicit actions for a due occurrence; actions wrap rather than squeezing text. History uses clinical language and does not infer missed doses.

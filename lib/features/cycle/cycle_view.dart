@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:seizure_app/core/constants/dimensions.dart';
 import 'package:seizure_app/core/dtos/cycle_tracking_dto.dart';
-import 'package:seizure_app/core/routes/app_routes.dart';
 import 'package:seizure_app/core/themes/app_palette.dart';
 import 'package:seizure_app/core/widgets/bottom_sheet/app_bottom_sheet.dart';
 import 'package:seizure_app/core/widgets/settings/settings_group.dart';
@@ -151,15 +150,6 @@ class _CycleViewState extends State<CycleView> {
                 ),
               ],
               if (data.enabled) ...[
-                const SizedBox(height: Dimensions.twentyFour),
-                OutlinedButton.icon(
-                  onPressed: () {
-                    HapticFeedback.selectionClick();
-                    Get.toNamed(AppRoutes.analytics);
-                  },
-                  icon: const Icon(Icons.calendar_month_outlined),
-                  label: const Text('View calendar in Insights'),
-                ),
                 const SizedBox(height: Dimensions.twentyFour),
                 Text(
                   'Period entries',
