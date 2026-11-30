@@ -17,7 +17,7 @@ extension AppPalette on BuildContext {
       ? const Color(0xFFB0B0B0)
       : const Color(0xFF595959);
   Color get ink => Theme.of(this).colorScheme.onSurface;
-  Color get paper => design.raisedSurfaces
+  Color get paper => design.raisedSurfaces || design.accent != null
       ? cardSurface
       : Theme.of(this).brightness == Brightness.dark
       ? Theme.of(this).colorScheme.surfaceContainerHigh

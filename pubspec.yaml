@@ -57,6 +57,11 @@ flutter:
      - assets/
      - assets/images/
   fonts:
+    # Dot-matrix display face for the Nothing style (SIL OFL 1.1,
+    # assets/fonts/Doto-OFL.txt). Variable font: weight and roundness axes.
+    - family: Doto
+      fonts:
+        - asset: assets/fonts/Doto-Variable.ttf
     - family: RedHatDisplay
       fonts:
         - asset: assets/fonts/RedHatDisplay-Light.ttf

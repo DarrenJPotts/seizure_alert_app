@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:seizure_app/core/constants/dimensions.dart';
 import 'package:seizure_app/core/controllers/theme_controller/theme_controller.dart';
+import 'package:seizure_app/core/themes/app_design.dart';
 import 'package:seizure_app/core/widgets/settings/settings_group.dart';
 import 'bottom_sheet/app_bottom_sheet.dart';
 
@@ -15,6 +16,16 @@ class AppearanceSettingsRow extends StatelessWidget {
     ThemeMode.dark => 'Dark',
   };
 
+  static String styleLabel(AppDesignStyle style) => switch (style) {
+    AppDesignStyle.softEditorial => 'Standard',
+    AppDesignStyle.nothing => 'Nothing',
+  };
+
+  static String styleDescription(AppDesignStyle style) => switch (style) {
+    AppDesignStyle.softEditorial => 'Soft cards and shadows',
+    AppDesignStyle.nothing => 'Flat, dot-matrix numbers, red SOS',
+  };
+
   @override
   Widget build(BuildContext context) {
     final controller = ThemeController.instance();
@@ -22,7 +33,9 @@ class AppearanceSettingsRow extends StatelessWidget {
       () => SettingsNavRow(
         icon: Icons.contrast,
         title: 'Appearance',
-        trailingText: label(controller.themeMode.value),
+        trailingText:
+            '${label(controller.themeMode.value)} · '
+            '${styleLabel(controller.designStyle.value)}',
         onTap: () => AppBottomSheet.show<void>(
           context: context,
           builder: (_) => const AppearanceSheet(),
@@ -63,6 +76,22 @@ class AppearanceSheet extends StatelessWidget {
                 onTap: () {
                   HapticFeedback.selectionClick();
                   controller.setThemeMode(mode);
+                },
+              ),
+            const SizedBox(height: Dimensions.sixteen),
+            Text('Style', style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: Dimensions.twelve),
+            for (final AppDesignStyle style in AppDesignStyle.values)
+              ListTile(
+                title: Text(AppearanceSettingsRow.styleLabel(style)),
+                subtitle: Text(AppearanceSettingsRow.styleDescription(style)),
+                trailing: controller.designStyle.value == style
+                    ? const Icon(Icons.check)
+                    : null,
+                selected: controller.designStyle.value == style,
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  controller.setDesignStyle(style);
                 },
               ),
             const SizedBox(height: Dimensions.twelve),

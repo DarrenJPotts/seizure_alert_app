@@ -61,12 +61,14 @@ class SosStatusBoardHeader extends StatelessWidget {
           const SizedBox(height: Dimensions.sixteen),
           Text(
             elapsedLabel,
-            style: TextStyle(
-              fontSize: 40,
-              fontWeight: FontWeight.w700,
-              height: 1,
-              color: context.heroInk,
-              fontFeatures: const [FontFeature.tabularFigures()],
+            style: context.design.displayFace(
+              TextStyle(
+                fontSize: 40,
+                fontWeight: FontWeight.w700,
+                height: 1,
+                color: context.heroInk,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
             ),
           ),
           const SizedBox(height: Dimensions.twenty),

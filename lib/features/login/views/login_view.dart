@@ -56,6 +56,7 @@ class LoginView extends GetView<LoginViewModel> {
                             controller: controller.passwordController,
                             labelText: 'Password',
                             obscureText: true,
+                            enableObscureToggle: true,
                             textInputAction: TextInputAction.done,
                           ),
 

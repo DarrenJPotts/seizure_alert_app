@@ -155,7 +155,7 @@ class FloatingBottomNavWidget extends StatelessWidget {
                   height: 65,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: context.heroSurface,
+                    color: context.design.accent ?? context.heroSurface,
                     boxShadow: [
                       BoxShadow(
                         color: Colors.black.withValues(alpha: 0.12),

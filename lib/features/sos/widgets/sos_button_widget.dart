@@ -69,8 +69,10 @@ class _SOSButtonState extends State<SOSButton> {
                     height: innerDiameter,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: _isPressed ? context.ink : context.paper,
-                      border: Border.all(color: context.ink, width: 2.5),
+                      color: _fill(context),
+                      border: context.design.accent != null
+                          ? null
+                          : Border.all(color: context.ink, width: 2.5),
                       boxShadow: _isPressed
                           ? []
                           : [
@@ -88,12 +90,14 @@ class _SOSButtonState extends State<SOSButton> {
                           fit: BoxFit.scaleDown,
                           child: Text(
                             'SOS',
-                            style: TextStyle(
-                              fontSize: 48,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 8,
-                              color: _isPressed ? context.paper : context.ink,
-                              height: 1,
+                            style: context.design.displayFace(
+                              TextStyle(
+                                fontSize: 48,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 8,
+                                color: _label(context),
+                                height: 1,
+                              ),
                             ),
                           ),
                         ),
@@ -107,6 +111,21 @@ class _SOSButtonState extends State<SOSButton> {
         );
       },
     );
+  }
+
+  /// Nothing style: a solid red button (darker while pressed). Standard: a
+  /// ring that fills with ink while pressed.
+  Color _fill(BuildContext context) {
+    final Color? accent = context.design.accent;
+    if (accent != null) {
+      return _isPressed ? Color.lerp(accent, Colors.black, 0.25)! : accent;
+    }
+    return _isPressed ? context.ink : context.paper;
+  }
+
+  Color _label(BuildContext context) {
+    if (context.design.accent != null) return Colors.white;
+    return _isPressed ? context.paper : context.ink;
   }
 }
 
@@ -198,12 +217,16 @@ class _CountdownAlertDialogState extends State<CountdownAlertDialog> {
                           // size pushed it off small phones.
                           textScaler: TextScaler.noScaling,
                           semanticsLabel: '',
-                          style: TextStyle(
-                            fontSize: 160,
-                            fontWeight: FontWeight.w700,
-                            height: 1,
-                            color: context.heroInk,
-                            fontFeatures: const [FontFeature.tabularFigures()],
+                          style: context.design.displayFace(
+                            TextStyle(
+                              fontSize: 160,
+                              fontWeight: FontWeight.w700,
+                              height: 1,
+                              color: context.heroInk,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
                           ),
                         ),
                         const SizedBox(height: Dimensions.twentyFour),
