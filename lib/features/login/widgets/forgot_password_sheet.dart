@@ -87,9 +87,9 @@ class _ForgotPasswordSheetState extends State<ForgotPasswordSheet> {
             const SizedBox(height: Dimensions.eight),
             Text(
               _error!,
-              style: Theme.of(
-                context,
-              ).textTheme.bodySmall?.copyWith(color: Colors.red.shade700),
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: Theme.of(context).colorScheme.error,
+              ),
             ),
           ],
           const SizedBox(height: Dimensions.twentyFour),
@@ -99,7 +99,7 @@ class _ForgotPasswordSheetState extends State<ForgotPasswordSheet> {
                 ? SizedBox.square(
                     dimension: Dimensions.twenty,
                     child: CircularProgressIndicator(
-                      color: context.paper,
+                      color: Theme.of(context).colorScheme.onPrimary,
                       strokeWidth: 2,
                     ),
                   )

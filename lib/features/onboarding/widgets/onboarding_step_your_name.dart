@@ -1,59 +1,146 @@
-import 'package:seizure_app/core/themes/app_palette.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:seizure_app/core/constants/dimensions.dart';
-import 'package:seizure_app/core/formatters/south_african_phone_input_formatter.dart';
+import 'package:seizure_app/core/themes/app_palette.dart';
+import 'package:seizure_app/core/widgets/onboarding_progress.dart';
 import 'package:seizure_app/features/onboarding/view_models/onboarding_view_model.dart';
-import 'package:seizure_app/features/onboarding/widgets/onboarding_field.dart';
+import 'package:seizure_app/features/onboarding/widgets/onboarding_parts.dart';
 
+/// Step 1 of 2: the name the Circle sees, with a live preview of the alert.
 class OnboardingStepYourName extends StatelessWidget {
   const OnboardingStepYourName({super.key, required this.vm});
 
   final OnboardingViewModel vm;
 
   @override
+  Widget build(BuildContext context) => OnboardingPage(
+    header: Obx(
+      () => OnboardingProgress(
+        step: OnboardingScreen.name.step,
+        total: OnboardingScreen.totalSteps,
+        onBack: vm.canGoBack ? vm.back : null,
+      ),
+    ),
+    body: <Widget>[
+      const OnboardingTitle(
+        title: 'What should your Circle call you?',
+        subtitle: 'This is the name people see when you send an alert.',
+      ),
+      const SizedBox(height: Dimensions.twentyFour),
+      OnboardingTextField(
+        label: 'Your name',
+        hint: 'e.g. Alex',
+        controller: vm.nameController,
+        textCapitalization: TextCapitalization.words,
+        textInputAction: TextInputAction.next,
+        autofillHints: const <String>[AutofillHints.givenName],
+        onSubmitted: (_) => vm.continueFromName(),
+      ),
+      const SizedBox(height: Dimensions.twentyFour),
+      Obx(() => AlertPreview(name: vm.previewName)),
+    ],
+    footer: <Widget>[
+      Obx(
+        () => OnboardingPrimaryButton(
+          label: 'Continue',
+          onPressed: vm.canContinueFromName ? vm.continueFromName : null,
+        ),
+      ),
+      const SizedBox(height: Dimensions.twelve),
+      Text(
+        'You can add a phone number later in Profile.',
+        textAlign: TextAlign.center,
+        style: Theme.of(
+          context,
+        ).textTheme.bodySmall?.copyWith(color: context.secondaryInk),
+      ),
+    ],
+  );
+}
+
+/// What a caregiver's phone shows for an SOS, with this person's name. The
+/// wording matches the push the server sends.
+class AlertPreview extends StatelessWidget {
+  const AlertPreview({super.key, required this.name});
+
+  final String name;
+
+  @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(Dimensions.twentyFour),
+    final TextTheme text = Theme.of(context).textTheme;
+    return ExcludeSemantics(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        spacing: Dimensions.twentyFour,
-        children: [
-          const SizedBox(height: Dimensions.twentyFour),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: Dimensions.eight,
-            children: [
-              Text('About you', style: Theme.of(context).textTheme.titleMedium),
-              Text(
-                'Your name helps your circle know who needs help.',
-                style: Theme.of(
-                  context,
-                ).textTheme.bodySmall?.copyWith(color: context.secondaryInk),
-              ),
-            ],
+        children: <Widget>[
+          Text(
+            'WHAT YOUR CIRCLE WILL SEE',
+            style: text.labelSmall?.copyWith(color: context.secondaryInk),
           ),
-          OnboardingField(
-            label: 'Your name',
-            controller: vm.nameController,
-            hint: 'Full name',
-            autofocus: true,
-            onChanged: (_) {},
-          ),
-          Obx(
-            () => OnboardingField(
-              label: 'Your phone number',
-              controller: vm.phoneController,
-              hint: '+27 82 123 4567',
-              keyboardType: TextInputType.phone,
-              inputFormatters: const <TextInputFormatter>[
-                SouthAfricanPhoneInputFormatter(),
+          const SizedBox(height: Dimensions.ten),
+          Container(
+            padding: const EdgeInsets.all(Dimensions.fourteen),
+            decoration: BoxDecoration(
+              color: context.cardSurface,
+              border: context.designBorder,
+              borderRadius: BorderRadius.circular(context.design.cardRadius),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Container(
+                  width: Dimensions.thirtySix,
+                  height: Dimensions.thirtySix,
+                  decoration: BoxDecoration(
+                    color: context.design.accent ?? context.heroSurface,
+                    borderRadius: BorderRadius.circular(Dimensions.ten),
+                  ),
+                  child: Icon(
+                    Icons.emergency,
+                    size: Dimensions.eighteen,
+                    color: context.heroInk,
+                  ),
+                ),
+                const SizedBox(width: Dimensions.twelve),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Row(
+                        children: <Widget>[
+                          Expanded(
+                            child: Text(
+                              'Seizure Alert',
+                              style: text.bodySmall?.copyWith(
+                                color: context.secondaryInk,
+                              ),
+                            ),
+                          ),
+                          Text(
+                            'now',
+                            style: text.bodySmall?.copyWith(
+                              color: context.secondaryInk,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: Dimensions.two),
+                      Text(
+                        'SOS Alert',
+                        style: text.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      Text(
+                        '$name has sent an emergency SOS. Check on them '
+                        'immediately.',
+                        style: text.bodySmall?.copyWith(
+                          color: context.secondaryInk,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ],
-              maxLength: SouthAfricanPhoneInputFormatter.maxLength,
-              helper: 'Used so contacts with the app can identify you.',
-              errorText: vm.phoneNumberError.value,
-              onChanged: (_) => vm.phoneNumberError.value = null,
             ),
           ),
         ],

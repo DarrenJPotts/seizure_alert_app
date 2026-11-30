@@ -9,6 +9,7 @@ import 'package:seizure_app/features/contacts/view_models/contacts_view_model.da
 import 'package:seizure_app/features/contacts/widgets/add_contact_bottom_sheet.dart';
 import 'package:seizure_app/features/contacts/widgets/contact_card.dart';
 import 'package:seizure_app/features/contacts/widgets/invite_picker_sheet.dart';
+import 'package:seizure_app/features/contacts/widgets/test_alert.dart';
 
 class ContactsView extends GetView<ContactsViewModel> {
   const ContactsView({super.key});
@@ -117,41 +118,67 @@ class ContactsView extends GetView<ContactsViewModel> {
               );
             }
 
+            // The caregiver test alert lived on Home's setup card, which can
+            // now be hidden once setup is done; it stays reachable here.
+            final bool canTest = contacts.any((c) => c.isPushReady);
             return ListView.separated(
               padding: const EdgeInsets.symmetric(
                 horizontal: Dimensions.twentyFour,
               ),
-              itemCount: contacts.length,
+              itemCount: contacts.length + (canTest ? 1 : 0),
               separatorBuilder: (_, _) =>
                   const SizedBox(height: Dimensions.twelve),
-              itemBuilder: (context, index) => ContactCard(
-                contact: contacts[index],
-                isInviting:
-                    controller.invitingContactId.value == contacts[index].id,
-                onTap: () => AddContactBottomSheet.show(
-                  onAdd: controller.addContact,
-                  onUpdate: controller.updateContact,
-                  onSendInvite: controller.createCircleInvite,
-                  existingContact: contacts[index],
-                ),
-                onDelete: () => controller.deleteContact(contacts[index].id),
-                onInvite: () async {
-                  final contact = contacts[index];
-                  AppBottomSheet.show(
-                    context: context,
-                    builder: (_) => InvitePickerSheet(
-                      phone: contact.phone,
-                      contactName: contact.name,
-                      loadCode: () =>
-                          controller.createCircleInvite(contactId: contact.id),
-                      onRegenerate: () => controller.createCircleInvite(
-                        contactId: contact.id,
-                        regenerate: true,
+              itemBuilder: (context, index) => index == contacts.length
+                  ? Obx(
+                      () => Align(
+                        alignment: Alignment.centerLeft,
+                        child: TextButton.icon(
+                          onPressed: controller.sendingTestAlert.value
+                              ? null
+                              : () => confirmAndSendTestAlert(
+                                  context,
+                                  controller,
+                                ),
+                          icon: const Icon(Icons.notifications_active_outlined),
+                          label: Text(
+                            controller.sendingTestAlert.value
+                                ? 'Sending test…'
+                                : 'Send a test alert',
+                          ),
+                        ),
                       ),
+                    )
+                  : ContactCard(
+                      contact: contacts[index],
+                      isInviting:
+                          controller.invitingContactId.value ==
+                          contacts[index].id,
+                      onTap: () => AddContactBottomSheet.show(
+                        onAdd: controller.addContact,
+                        onUpdate: controller.updateContact,
+                        onSendInvite: controller.createCircleInvite,
+                        existingContact: contacts[index],
+                      ),
+                      onDelete: () =>
+                          controller.deleteContact(contacts[index].id),
+                      onInvite: () async {
+                        final contact = contacts[index];
+                        AppBottomSheet.show(
+                          context: context,
+                          builder: (_) => InvitePickerSheet(
+                            phone: contact.phone,
+                            contactName: contact.name,
+                            loadCode: () => controller.createCircleInvite(
+                              contactId: contact.id,
+                            ),
+                            onRegenerate: () => controller.createCircleInvite(
+                              contactId: contact.id,
+                              regenerate: true,
+                            ),
+                          ),
+                        );
+                      },
                     ),
-                  );
-                },
-              ),
             );
           }),
         ),

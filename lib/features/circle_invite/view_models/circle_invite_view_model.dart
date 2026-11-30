@@ -13,6 +13,19 @@ class CircleInviteViewModel extends GetxController {
   final RxBool isResponding = false.obs;
   final RxnString errorMessage = RxnString();
 
+  /// A code passed in by onboarding: someone who signed up with an invite
+  /// code lands here to see who sent it and accept or decline.
+  @override
+  void onInit() {
+    super.onInit();
+    final Object? args = Get.arguments;
+    final Object? code = args is Map ? args['code'] : null;
+    if (code is String && code.trim().isNotEmpty) {
+      codeController.text = code.trim();
+      lookUpCode();
+    }
+  }
+
   Future<void> lookUpCode() async {
     if (isLoading.value) return;
     isLoading.value = true;

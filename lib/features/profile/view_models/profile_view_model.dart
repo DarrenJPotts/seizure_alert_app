@@ -13,6 +13,7 @@ import 'package:seizure_app/core/enums/generic_screen_states.dart';
 import 'package:seizure_app/core/services/firebase_collections_service.dart';
 import 'package:seizure_app/core/services/firebase_messaging_service.dart';
 import 'package:seizure_app/core/services/home_widget_service.dart';
+import 'package:seizure_app/features/home/view_models/home_view_model.dart';
 
 class ProfileBinding extends Bindings {
   @override
@@ -132,6 +133,12 @@ class ProfileViewModel extends GetxController {
     if (isClosed || current.uid != _uid) return result.isSuccess;
     if (result.isSuccess) {
       user.value = UserDto.fromMap({...current.toMap(), ...fields});
+      // Home loads the profile once; without this its greeting kept the old
+      // name, and its medical card item stayed unticked, until a restart.
+      if (Get.isRegistered<HomeViewModel>() &&
+          !Get.isPrepared<HomeViewModel>()) {
+        Get.find<HomeViewModel>().user.value = user.value;
+      }
     }
     return result.isSuccess;
   }

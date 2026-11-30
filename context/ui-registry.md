@@ -854,47 +854,43 @@ Last updated: 2026-10-10
 
 **Pattern notes:** Opening an unexpired pending invite returns its existing code and does not invalidate it. The picker labels SMS and WhatsApp under `Share or resend`; regeneration remains a separate confirmed action because it immediately invalidates the previous code. Pending invite state stays visible until accepted, declined, expired, or regenerated.
 
-### Onboarding Contact Invite
+### Onboarding — intro, two steps, sign in
 
-File: `lib/features/onboarding/widgets/onboarding_step_emergency_contact.dart`
-Last updated: 2026-10-10
+Files: `lib/features/onboarding/` (`onboarding_view.dart`, `widgets/onboarding_intro.dart`, `onboarding_step_your_name.dart`, `onboarding_step_invite.dart`, `onboarding_step_account.dart`, `onboarding_parts.dart`), `lib/core/widgets/onboarding_progress.dart`, `lib/features/login/views/login_view.dart`
+Last updated: 2026-11-30
 
 | Property | Value |
 |---|---|
-| Placement | Always visible below the emergency-contact fields |
-| Surface | White, `Colors.black12` border, radius `Dimensions.twelve` |
-| Title | `bodyMedium` — “Invite them to join your circle” |
-| Supporting text | `bodySmall`, `Colors.black54`; explains what is required or what happens after setup |
-| Control | Adaptive monochrome switch; disabled until both name and phone are present |
-| Default | Enabled automatically once the contact details are complete; the user can opt out |
+| Flow | Intro → Your name (1/2) → Save your setup (2/2) → Home. Invited: Intro → Have an invite code? → Invite (1/2) → 2/2 |
+| Header | `OnboardingProgress`: back button, one 4 dp segment per step, `1 / 2` |
+| Title | `titleLarge` w700 (not a headline style: those are dot-matrix) |
+| Primary action | Full-width `ElevatedButton`, 56 dp, stadium; disabled until valid, with a `To continue: …` line (live region) |
+| Fields | Theme input decoration, label always floating; password has a show/hide `IconButton` and a live `At least 8 characters` hint |
+| Consent | Unticked box with `PrivacyNotice.consentSummary`; the full notice sheet ends with `I agree` |
+| SOS question | Two radio cards, no default, both 72 dp; the answer goes through "SOS on this phone" after sign-up |
 
-**Pattern notes:** The invite choice remains visible before data entry so it cannot be missed behind conditional rendering or the keyboard. Account creation and contact saving complete before the callable creates the invite. The resulting code opens in the shared invite picker after navigation, with SMS, WhatsApp, copy, and regenerate actions.
+**Pattern notes:** Emergency contact and permissions are no longer onboarding steps; they are Finish setup items on Home. Consent is stored exactly as before (`privacyConsentAt`, `privacyConsentVersion`, profile-setup-only write). The inviter is not shown before sign-up because the preview callable needs an account; the code is handed to the invite screen after sign-up, where the person accepts or declines. Google and passkey sign-in are not offered: neither is wired in the app.
 
 ---
-### Setup Check Card
+### Finish setup card
 
-File: `lib/features/home/widgets/setup_check_card.dart`
-Last updated: 2026-10-09
+Files: `lib/features/home/widgets/finish_setup_card.dart`, `finish_setup_sheets.dart`, `lib/features/home/models/setup_item.dart`, `lib/features/home/view_models/finish_setup_view_model.dart`
+Last updated: 2026-11-30
 
 | Property | Value |
 |---|---|
-| Background | `Colors.white` |
-| Border | `Colors.black12`, 1 px |
-| Border radius | `Dimensions.twelve` |
-| Padding | `Dimensions.sixteen` |
-| Text — primary | `bodyMedium`, `Colors.black`, `FontWeight.w600` |
-| Text — secondary | `bodySmall`, `Colors.black54` |
-| Spacing | `Dimensions.four`, `Dimensions.eight`, `Dimensions.twelve` |
-| Interaction | Whole card runs the displayed action; `HapticFeedback.selectionClick()` |
-| Trailing action | `labelSmall`, `FontWeight.w600`, chevron when actionable |
-| Shadow | none |
-| Accent usage | Monochrome status icon |
+| Surface | `cardSurface`, `designBorder`, `cardRadius` |
+| Count | `done/total` in the display face (Doto), 34, clamped at 1.5× text |
+| Pips | One 4 dp segment per item, ink when done |
+| Rows | 60 dp min; 26 dp tick circle (primary fill when done); title, detail; chevron when tappable |
+| Flag | `MOST IMPORTANT` badge on the SOS-critical item until done (accent red in the Nothing style) |
+| Done | `You're all set` with what is now true; swipe to hide (`CompletedSetupDismissible`); returns if an item becomes undone |
 
-**Pattern notes:** The test action requires notification permission, a current FCM device token, and at least one contact whose invite is accepted, push alerts are enabled, and `linkedUid` is present. The card describes those contacts as connected; only a successful drill confirms that a caregiver device is currently reachable. Disabled permission shows `Open settings` or `Enable`; failed token registration shows `Retry`; contact setup opens Contacts. Device and contact checks have bounded loading states. `linkedUid`, `lastTestStatus`, and `lastTestedAtMs` are populated by Cloud Functions and are intentionally not written by the client. A completed test persists a monochrome `Test successful`, `Device offline`, or `Test failed` state on each linked contact. The setup card summarizes those results and tells the patient to ask an offline caregiver to reopen the app before testing again. Sending replaces the icon with a compact progress indicator and blocks repeat taps. Successful means FCM accepted the message; device settings can still prevent the operating system from displaying it.
+**Pattern notes:** SOS on: Account created, Add someone to your Circle (done once a contact is connected), location, notifications, Pair your watch, medical card. SOS off (on the caregiver Watching tab): Account created, Connected to … (or Join someone's Circle), notifications. Each item reuses the existing flow: add-contact sheet, OS permission prompts after a short explanation sheet, Garmin pairing code, profile editor. The Circle sheet holds the caregiver test alert that used to sit on the Setup check card.
 
 ### Caregiver Alert Drill Confirmation
 
-File: `lib/features/home/widgets/setup_check_card.dart`
+File: `lib/features/home/widgets/finish_setup_sheets.dart`
 Last updated: 2026-10-10
 
 | Property | Value |

@@ -6,6 +6,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:get/get.dart';
 import 'package:seizure_app/core/constants/shared_pref_keys.dart';
 import 'package:seizure_app/core/dtos/result_dto.dart';
+import 'package:seizure_app/core/helpers/password_rules.dart';
 import 'package:seizure_app/core/routes/app_routes.dart';
 import 'package:seizure_app/core/services/caregiver_service.dart';
 import 'package:seizure_app/core/services/local_notifications_service.dart';
@@ -309,7 +310,8 @@ class FirebaseAuthController extends GetxController {
           return ResultDto.failure('Current password is incorrect.');
         case 'weak-password':
           return ResultDto.failure(
-            'New password is too weak. Use at least 6 characters.',
+            'New password is too weak. Use at least '
+            '${PasswordRules.minLength} characters.',
           );
         case 'requires-recent-login':
           return ResultDto.failure(

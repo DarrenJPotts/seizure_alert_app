@@ -6,11 +6,21 @@ import 'package:seizure_app/core/constants/privacy_notice.dart';
 import 'package:seizure_app/core/widgets/bottom_sheet/app_bottom_sheet.dart';
 
 class PrivacyNoticeSheet extends StatelessWidget {
-  const PrivacyNoticeSheet({super.key});
+  const PrivacyNoticeSheet({super.key, this.onAgree, this.agreed = false});
 
-  static Future<void> show(BuildContext context) => AppBottomSheet.show<void>(
+  /// When set (during sign-up), the sheet ends with "I agree", which ticks
+  /// the consent box. Agreeing is still a deliberate tap.
+  final VoidCallback? onAgree;
+  final bool agreed;
+
+  static Future<void> show(
+    BuildContext context, {
+    VoidCallback? onAgree,
+    bool agreed = false,
+  }) => AppBottomSheet.show<void>(
     context: context,
-    builder: (BuildContext _) => const PrivacyNoticeSheet(),
+    builder: (BuildContext _) =>
+        PrivacyNoticeSheet(onAgree: onAgree, agreed: agreed),
   );
 
   @override
@@ -52,6 +62,23 @@ class PrivacyNoticeSheet extends StatelessWidget {
           ).textTheme.bodySmall?.copyWith(color: context.secondaryInk),
         ),
         const SizedBox(height: Dimensions.sixteen),
+        if (onAgree != null && !agreed) ...<Widget>[
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton(
+              onPressed: () {
+                onAgree!();
+                Get.back<void>();
+              },
+              style: ElevatedButton.styleFrom(
+                minimumSize: const Size.fromHeight(56),
+                shape: const StadiumBorder(),
+              ),
+              child: const Text('I agree'),
+            ),
+          ),
+          const SizedBox(height: Dimensions.eight),
+        ],
         SizedBox(
           width: double.infinity,
           child: TextButton(

@@ -16,7 +16,10 @@ class LoginBinding extends Bindings {
 }
 
 class LoginViewModel extends GetxController {
-  LoginViewModel(this._firebaseAuthController);
+  LoginViewModel(this._firebaseAuthController) {
+    emailController.addListener(_onChanged);
+    passwordController.addListener(_onChanged);
+  }
 
   final FirebaseAuthController _firebaseAuthController;
 
@@ -26,7 +29,19 @@ class LoginViewModel extends GetxController {
   final Rxn<String> errorMessage = Rxn<String>();
   final Rx<GenericScreenStates> screenState = GenericScreenStates.initial.obs;
 
+  /// Sign in is enabled once there is a valid email and any password.
+  final RxBool canSubmit = false.obs;
+
+  void _onChanged() {
+    canSubmit.value =
+        GetUtils.isEmail(emailController.text.trim()) &&
+        passwordController.text.isNotEmpty;
+  }
+
   Future<void> login() async {
+    if (!canSubmit.value || screenState.value == GenericScreenStates.loading) {
+      return;
+    }
     screenState.value = GenericScreenStates.loading;
     errorMessage.value = null;
     try {

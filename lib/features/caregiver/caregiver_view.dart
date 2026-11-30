@@ -11,78 +11,98 @@ import 'package:seizure_app/core/widgets/live_indicator.dart';
 import 'package:seizure_app/features/caregiver/view_models/caregiver_view_model.dart';
 import 'package:seizure_app/features/caregiver/widgets/caregiver_avatar.dart';
 import 'package:seizure_app/features/caregiver/widgets/caregiver_readiness_card.dart';
+import 'package:seizure_app/features/home/widgets/finish_setup_card.dart';
 
 class CaregiverView extends GetView<CaregiverViewModel> {
   const CaregiverView({super.key, this.onOpenProfile});
 
   final VoidCallback? onOpenProfile;
 
+  /// With SOS off this tab is the caregiver's home: the Finish setup
+  /// checklist (caregiver version), alert readiness, then the people this
+  /// user looks out for. All of it scrolls, so it fits at 200% text.
   @override
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       _Header(onOpenProfile: onOpenProfile),
-      const Padding(
-        padding: EdgeInsets.fromLTRB(
-          Dimensions.twenty,
-          Dimensions.sixteen,
-          Dimensions.twenty,
-          0,
-        ),
-        child: CaregiverReadinessCard(),
-      ),
       Expanded(
         child: Obx(() {
           final GenericScreenStates state = controller.screenState.value;
+          final List<Widget> top = <Widget>[
+            const FinishSetupCard(spacingAfter: Dimensions.sixteen),
+            const CaregiverReadinessCard(),
+            const SizedBox(height: Dimensions.twenty),
+          ];
 
+          final List<Widget> body;
           if (state == GenericScreenStates.loading ||
               state == GenericScreenStates.initial) {
-            return const Center(child: CircularProgressIndicator());
-          }
-
-          if (state == GenericScreenStates.error) {
-            return _EmptyState(
-              icon: Icons.error_outline,
-              message: 'Could not load your watch list',
-              action: TextButton(
-                onPressed: () =>
-                    controller.loadPeopleIWatch(forceRefresh: true),
-                child: const Text('Try again'),
+            body = const <Widget>[
+              Padding(
+                padding: EdgeInsets.all(Dimensions.twentyFour),
+                child: Center(child: CircularProgressIndicator()),
               ),
-            );
-          }
-
-          if (state == GenericScreenStates.empty) {
-            return _EmptyState(
-              icon: Icons.shield_outlined,
-              message: 'You are not watching anyone yet',
-              detail:
-                  'When someone adds you as an emergency contact and you accept, they appear here.',
-              action: TextButton(
-                onPressed: () => Get.toNamed(AppRoutes.circleInvite),
-                child: const Text('Enter invite code'),
+            ];
+          } else if (state == GenericScreenStates.error) {
+            body = <Widget>[
+              _EmptyState(
+                icon: Icons.error_outline,
+                message: 'Could not load your watch list',
+                action: TextButton(
+                  onPressed: () =>
+                      controller.loadPeopleIWatch(forceRefresh: true),
+                  child: const Text('Try again'),
+                ),
               ),
-            );
+            ];
+          } else if (state == GenericScreenStates.empty) {
+            body = <Widget>[
+              _EmptyState(
+                icon: Icons.shield_outlined,
+                message: 'You are not watching anyone yet',
+                detail:
+                    'When someone adds you as an emergency contact and you accept, they appear here.',
+                action: TextButton(
+                  onPressed: () => Get.toNamed(AppRoutes.circleInvite),
+                  child: const Text('Enter invite code'),
+                ),
+              ),
+            ];
+          } else {
+            body = <Widget>[
+              Semantics(
+                header: true,
+                child: Text(
+                  'YOU LOOK OUT FOR',
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    color: context.secondaryInk,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              const SizedBox(height: Dimensions.twelve),
+              for (final WatchedPersonDto person
+                  in controller.sortedPeople) ...<Widget>[
+                _PersonCard(person: person),
+                const SizedBox(height: Dimensions.twentyTwo),
+              ],
+              if (controller.recentActivity.isNotEmpty)
+                const _RecentActivitySection(),
+            ];
           }
 
           return RefreshIndicator(
             onRefresh: () => controller.loadPeopleIWatch(forceRefresh: true),
             child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.fromLTRB(
                 Dimensions.twenty,
-                Dimensions.twenty,
+                Dimensions.sixteen,
                 Dimensions.twenty,
                 Dimensions.twentyFour,
               ),
-              children: <Widget>[
-                for (final WatchedPersonDto person
-                    in controller.sortedPeople) ...<Widget>[
-                  _PersonCard(person: person),
-                  const SizedBox(height: Dimensions.twentyTwo),
-                ],
-                if (controller.recentActivity.isNotEmpty)
-                  const _RecentActivitySection(),
-              ],
+              children: <Widget>[...top, ...body],
             ),
           );
         }),

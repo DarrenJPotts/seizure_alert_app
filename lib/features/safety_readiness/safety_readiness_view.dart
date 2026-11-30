@@ -5,11 +5,10 @@ import 'package:get/get.dart';
 import 'package:seizure_app/core/constants/dimensions.dart';
 import 'package:seizure_app/core/dtos/wearable_device_dto.dart';
 import 'package:seizure_app/core/routes/app_routes.dart';
-import 'package:seizure_app/core/services/wearable_service.dart';
-import 'package:seizure_app/core/widgets/bottom_sheet/app_bottom_sheet.dart';
 import 'package:seizure_app/core/widgets/settings/settings_group.dart';
 import 'package:seizure_app/core/widgets/settings/settings_screen_header.dart';
 import 'package:seizure_app/features/safety_readiness/view_models/safety_readiness_view_model.dart';
+import 'package:seizure_app/features/safety_readiness/widgets/pairing_code_sheet.dart';
 import 'package:seizure_app/features/root/root_view.dart';
 
 class SafetyReadinessView extends GetView<SafetyReadinessViewModel> {
@@ -294,51 +293,7 @@ class _WearableSection extends StatelessWidget {
       );
       return;
     }
-    final WearablePairingCode pairing = result.data!;
-    await AppBottomSheet.show(
-      context: context,
-      builder: (BuildContext sheetContext) => AppBottomSheetContent(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Text(
-              'Pair Garmin watch',
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const SizedBox(height: Dimensions.twelve),
-            const Text(
-              'Open Seizure Alert on the watch and enter this six-digit code.',
-            ),
-            const SizedBox(height: Dimensions.twentyFour),
-            Semantics(
-              label: 'Pairing code ${pairing.code.split('').join(' ')}',
-              child: SelectableText(
-                pairing.code,
-                style: Theme.of(context).textTheme.displaySmall?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: Dimensions.eight,
-                ),
-              ),
-            ),
-            const SizedBox(height: Dimensions.twelve),
-            Text(
-              'Expires at ${TimeOfDay.fromDateTime(pairing.expiresAt).format(context)}.',
-              style: Theme.of(
-                context,
-              ).textTheme.bodySmall?.copyWith(color: context.secondaryInk),
-            ),
-            const SizedBox(height: Dimensions.twentyFour),
-            SizedBox(
-              width: double.infinity,
-              child: OutlinedButton(
-                onPressed: Get.back<void>,
-                child: const Text('Done'),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
+    await showPairingCodeSheet(context, result.data!);
   }
 
   Future<void> _removeDevice(

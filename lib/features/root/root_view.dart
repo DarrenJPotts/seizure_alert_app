@@ -25,6 +25,7 @@ import 'package:seizure_app/features/contacts/contacts_view.dart';
 import 'package:seizure_app/features/contacts/view_models/contacts_view_model.dart';
 import 'package:seizure_app/features/heads_up/view_models/heads_up_view_model.dart';
 import 'package:seizure_app/features/home/home_view.dart';
+import 'package:seizure_app/features/home/view_models/finish_setup_view_model.dart';
 import 'package:seizure_app/features/home/view_models/home_view_model.dart';
 import 'package:seizure_app/features/onboarding/view_models/onboarding_view_model.dart';
 import 'package:seizure_app/features/profile/view_models/profile_view_model.dart';
@@ -47,6 +48,7 @@ class RootBinding extends Bindings {
       fenix: true,
     );
     Get.lazyPut(() => HomeViewModel(FirestoreService.instance()), fenix: true);
+    Get.lazyPut(() => FinishSetupViewModel(), fenix: true);
     Get.lazyPut(
       () => SeizureLogViewModel(FirestoreService.instance()),
       fenix: true,
@@ -322,12 +324,8 @@ class RootView extends GetView<RootViewModel> {
       foregroundColor: context.ink,
       centerTitle: false,
       actionsPadding: const EdgeInsets.only(right: Dimensions.twelve),
+      // Alert history moved to the SOS tab.
       actions: [
-        IconButton(
-          onPressed: () => Get.toNamed(AppRoutes.alertHistory),
-          icon: const Icon(Icons.history),
-          tooltip: 'Alert history',
-        ),
         IconButton(
           onPressed: () => _confirmSignOut(context),
           icon: const Icon(Icons.logout),

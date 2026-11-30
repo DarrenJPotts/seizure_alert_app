@@ -405,6 +405,13 @@ class SosView extends StatelessWidget {
               ),
             );
           }),
+          const SizedBox(height: Dimensions.eight),
+          // Was an icon in every header; now with the alerts it lists.
+          TextButton.icon(
+            onPressed: () => Get.toNamed(AppRoutes.alertHistory),
+            icon: const Icon(Icons.history),
+            label: const Text('Alert history'),
+          ),
         ],
       ),
     );

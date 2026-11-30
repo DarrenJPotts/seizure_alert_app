@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:seizure_app/core/constants/dimensions.dart';
 import 'package:seizure_app/core/dtos/result_dto.dart';
+import 'package:seizure_app/core/helpers/password_rules.dart';
 import 'package:seizure_app/core/widgets/bottom_sheet/app_bottom_sheet.dart';
 
 typedef ChangePasswordCallback =
@@ -54,8 +55,11 @@ class _ChangePasswordSheetState extends State<ChangePasswordSheet> {
       setState(() => _error = 'Enter your current password.');
       return;
     }
-    if (newPassword.length < 6) {
-      setState(() => _error = 'New password must be at least 6 characters.');
+    if (!PasswordRules.isLongEnough(newPassword)) {
+      setState(
+        () => _error =
+            'New password must be at least ${PasswordRules.minLength} characters.',
+      );
       return;
     }
     if (newPassword != confirmPassword) {
@@ -202,7 +206,7 @@ class _ChangePasswordSheetState extends State<ChangePasswordSheet> {
                 if (_error != null) setState(() => _error = null);
               },
               decoration: _passwordDeco(
-                hint: 'At least 6 characters',
+                hint: 'At least ${PasswordRules.minLength} characters',
                 obscure: _obscureNew,
                 onToggleObscure: () =>
                     setState(() => _obscureNew = !_obscureNew),

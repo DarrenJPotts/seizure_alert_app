@@ -15,7 +15,8 @@ import 'package:seizure_app/core/services/firebase_collections_service.dart';
 import 'package:seizure_app/core/themes/app_theme.dart';
 import 'package:seizure_app/features/home/home_view.dart';
 import 'package:seizure_app/features/home/view_models/home_view_model.dart';
-import 'package:seizure_app/features/home/widgets/setup_check_card.dart';
+import 'package:seizure_app/features/home/view_models/finish_setup_view_model.dart';
+import 'package:seizure_app/features/home/widgets/finish_setup_card.dart';
 import 'package:seizure_app/features/home/widgets/upcoming_reminder_card.dart';
 import 'package:seizure_app/features/home/models/home_reminder_summary.dart';
 import 'package:seizure_app/features/contacts/view_models/contacts_view_model.dart';
@@ -39,6 +40,13 @@ class _Contacts extends ContactsViewModel {
   _Contacts() : super(_Firestore(), _Invites(), _Drills());
   @override
   void onInit() {}
+}
+
+class _FinishSetup extends FinishSetupViewModel {
+  @override
+  void onInit() {}
+  @override
+  void onClose() {}
 }
 
 class _Reminders extends RemindersViewModel {
@@ -187,7 +195,7 @@ void main() {
       );
     }
   }
-  testWidgets('Home places reminders directly below setup check', (
+  testWidgets('Home places reminders directly below finish setup', (
     tester,
   ) async {
     fixture();
@@ -195,6 +203,7 @@ void main() {
         GenericScreenStates.loaded;
     Get.put<ContactsViewModel>(_Contacts()).screenState.value =
         GenericScreenStates.loaded;
+    Get.put<FinishSetupViewModel>(_FinishSetup());
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.lightTheme,
@@ -205,7 +214,7 @@ void main() {
     expect(
       tester.getTopLeft(find.byType(UpcomingReminderCard)).dy,
       greaterThanOrEqualTo(
-        tester.getBottomLeft(find.byType(SetupCheckCard)).dy,
+        tester.getBottomLeft(find.byType(FinishSetupCard)).dy,
       ),
     );
     expect(find.text('Morning medication'), findsOneWidget);

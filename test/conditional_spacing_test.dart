@@ -20,6 +20,8 @@ import 'package:seizure_app/features/home/widgets/upcoming_reminder_card.dart';
 import 'package:seizure_app/features/reminders/view_models/reminders_view_model.dart';
 import 'package:seizure_app/features/home/widgets/greeting_widget.dart';
 import 'package:seizure_app/features/home/widgets/completed_setup_dismissible.dart';
+import 'package:seizure_app/features/home/view_models/finish_setup_view_model.dart';
+import 'package:seizure_app/core/dtos/user_dto.dart';
 
 class _Firestore extends Fake implements FirestoreService {}
 
@@ -39,6 +41,13 @@ class _Reminders extends RemindersViewModel {
   _Reminders() : super(_Firestore(), null);
   @override
   void onInit() {}
+}
+
+class _FinishSetup extends FinishSetupViewModel {
+  @override
+  void onInit() {}
+  @override
+  void onClose() {}
 }
 
 class _Contacts extends ContactsViewModel {
@@ -67,7 +76,7 @@ void main() {
   for (final style in AppDesignStyle.values) {
     for (final initiallyHidden in [false, true]) {
       testWidgets(
-        '${style.name}: hidden setup leaves one gap, restored setup has normal gaps (saved=$initiallyHidden)',
+        '${style.name}: hidden finish setup leaves one gap, restored setup has normal gaps (saved=$initiallyHidden)',
         (tester) async {
           tester.view.physicalSize = const Size(390, 1200);
           tester.view.devicePixelRatio = 1;
@@ -79,6 +88,14 @@ void main() {
           Get.put<RemindersViewModel>(_Reminders()).loading.value = false;
           final home = Get.put<HomeViewModel>(_Home());
           home.screenState.value = GenericScreenStates.loaded;
+          home.user.value = UserDto(
+            uid: 'user',
+            email: 'user@example.com',
+            bloodType: 'O+',
+          );
+          Get.put<FinishSetupViewModel>(_FinishSetup())
+            ..locationGranted.value = true
+            ..watchPaired.value = true;
           final contacts = Get.put<ContactsViewModel>(_Contacts());
           contacts.screenState.value = GenericScreenStates.loaded;
           contacts.contacts.assignAll([_contact(ContactAlertTestStatus.sent)]);
@@ -104,6 +121,7 @@ void main() {
               .first;
           final setup = find.byType(CompletedSetupDismissible);
           if (!initiallyHidden) {
+            expect(find.text("You're all set"), findsOneWidget);
             expect(
               tester.getTopLeft(setup).dy - tester.getBottomLeft(greeting).dy,
               closeTo(gap, 0.01),
@@ -115,19 +133,19 @@ void main() {
             await tester.drag(find.byType(Dismissible), const Offset(-800, 0));
             await tester.pumpAndSettle();
           }
-          expect(find.text('Setup check'), findsNothing);
+          expect(find.text("You're all set"), findsNothing);
           expect(
             tester.getTopLeft(summary).dy - tester.getBottomLeft(greeting).dy,
             closeTo(gap, 0.01),
           );
           expect(mode.hideCompletedSetup.value, isTrue);
 
-          // A readiness problem must return with both normal section gaps.
-          contacts.contacts.assignAll([
-            _contact(ContactAlertTestStatus.failed),
-          ]);
+          // Something becoming undone (notifications turned off) brings the
+          // card back, with both normal section gaps.
+          messaging.notificationAuthorization.value =
+              AuthorizationStatus.denied;
           await tester.pumpAndSettle();
-          expect(find.text('Setup check'), findsOneWidget);
+          expect(find.text('Finish setup'), findsOneWidget);
           expect(
             tester.getTopLeft(setup).dy - tester.getBottomLeft(greeting).dy,
             closeTo(gap, 0.01),

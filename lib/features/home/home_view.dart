@@ -10,7 +10,7 @@ import 'package:seizure_app/features/home/view_models/home_view_model.dart';
 import 'package:seizure_app/features/home/widgets/activity_grid.dart';
 import 'package:seizure_app/features/home/widgets/greeting_widget.dart';
 import 'package:seizure_app/features/home/widgets/days_free_card.dart';
-import 'package:seizure_app/features/home/widgets/setup_check_card.dart';
+import 'package:seizure_app/features/home/widgets/finish_setup_card.dart';
 import 'package:seizure_app/features/home/widgets/stat_chip.dart';
 
 class HomeView extends GetView<HomeViewModel> {
@@ -61,10 +61,7 @@ class HomeView extends GetView<HomeViewModel> {
               );
             },
           ),
-          SetupCheckCard(
-            onTap: onOpenContacts,
-            spacingBefore: context.design.sectionGap,
-          ),
+          FinishSetupCard(spacingBefore: context.design.sectionGap),
           const UpcomingReminderCard(),
           Padding(
             padding: EdgeInsets.only(top: context.design.sectionGap),

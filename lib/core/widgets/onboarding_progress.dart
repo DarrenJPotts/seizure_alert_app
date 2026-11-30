@@ -2,96 +2,80 @@ import 'package:seizure_app/core/themes/app_palette.dart';
 import 'package:flutter/material.dart';
 import 'package:seizure_app/core/constants/dimensions.dart';
 
+/// The onboarding header: a back button (or [leading]), one bar segment per
+/// step and "1 / 2".
 class OnboardingProgress extends StatelessWidget {
   const OnboardingProgress({
     super.key,
-    required this.completed,
+    required this.step,
     required this.total,
-    required this.label,
+    this.onBack,
+    this.leading,
   });
 
-  final int completed;
-
+  /// 1-based position of the current screen.
+  final int step;
   final int total;
 
-  final String label;
+  /// Shows a back button when set.
+  final VoidCallback? onBack;
+
+  /// Shown instead of a back button, for screens with nothing to go back to.
+  final Widget? leading;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(
-      Dimensions.twentyFour,
-      Dimensions.sixteen,
-      Dimensions.twentyFour,
-      0,
-    ),
-    child: Semantics(
-      label: 'Setup progress',
-      value: '$label. Step ${completed + 1} of $total.',
-      child: ExcludeSemantics(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: <Widget>[
-                Expanded(
-                  child: Text(
-                    label,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: Dimensions.twelve),
-                Text(
-                  '$completed of $total done',
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodySmall?.copyWith(color: context.secondaryInk),
-                ),
-              ],
-            ),
-            const SizedBox(height: Dimensions.twelve),
-            Row(
-              spacing: Dimensions.eight,
+  Widget build(BuildContext context) => Row(
+    children: <Widget>[
+      if (onBack != null)
+        IconButton(
+          onPressed: onBack,
+          tooltip: 'Back',
+          icon: const Icon(Icons.arrow_back),
+        )
+      else
+        ?leading,
+      if (onBack != null || leading != null)
+        const SizedBox(width: Dimensions.eight),
+      Expanded(
+        child: Semantics(
+          label: 'Setup progress',
+          value: 'Step $step of $total',
+          child: ExcludeSemantics(
+            child: Row(
+              spacing: Dimensions.six,
               children: List<Widget>.generate(
                 total,
                 (int i) => Expanded(
                   child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 300),
+                    duration: MediaQuery.disableAnimationsOf(context)
+                        ? Duration.zero
+                        : const Duration(milliseconds: 300),
                     curve: Curves.easeInOut,
-                    height: 4,
+                    height: Dimensions.four,
                     decoration: BoxDecoration(
-                      color: i < completed
+                      color: i < step
                           ? context.ink
-                          : context.ink.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(2),
+                          : context.ink.withValues(alpha: 0.18),
+                      borderRadius: BorderRadius.circular(Dimensions.two),
                     ),
                   ),
                 ),
               ),
             ),
-          ],
+          ),
         ),
       ),
-    ),
+      const SizedBox(width: Dimensions.twelve),
+      ExcludeSemantics(
+        child: Text(
+          '$step / $total',
+          style: Theme.of(context).textTheme.labelMedium?.copyWith(
+            color: context.secondaryInk,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 1.2,
+          ),
+        ),
+      ),
+    ],
   );
-}
-
-enum OnboardingStep {
-  welcome('Welcome'),
-  yourName('Your name'),
-  emergencyContact('Emergency contact'),
-  permissions('Permissions'),
-  consent('Your privacy'),
-  createAccount('Create account');
-
-  const OnboardingStep(this.label);
-
-  final String label;
-
-  static int get total => OnboardingStep.values.length;
-
-  int get completed => index;
 }
