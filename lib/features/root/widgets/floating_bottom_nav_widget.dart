@@ -34,13 +34,15 @@ class FloatingBottomNavWidget extends StatelessWidget {
       color: context.paper,
       borderRadius: BorderRadius.circular(context.design.navRadius),
       border: context.designBorder,
-      boxShadow: [
-        BoxShadow(
-          color: Colors.black.withValues(alpha: 0.04),
-          blurRadius: 16,
-          offset: const Offset(0, 6),
-        ),
-      ],
+      boxShadow: context.design.neumorphic
+          ? context.designShadows
+          : [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.04),
+                blurRadius: 16,
+                offset: const Offset(0, 6),
+              ),
+            ],
     ),
     child: child,
   );
@@ -171,7 +173,7 @@ class FloatingBottomNavWidget extends StatelessWidget {
                   ),
                   child: Icon(
                     Icons.emergency,
-                    color: context.heroInk,
+                    color: context.design.onAccent,
                     size: 32,
                   ),
                 ),
@@ -241,8 +243,14 @@ class _FloatingNavItem extends StatelessWidget {
             horizontal: Dimensions.eight,
             vertical: Dimensions.eight,
           ),
+          // Neumorphic: the active tab is pressed into the bar. Dot matrix:
+          // it fills with ink.
           decoration: BoxDecoration(
-            color: isActive && context.design.filledSelection
+            color: !isActive
+                ? Colors.transparent
+                : context.design.neumorphic
+                ? context.heroSurface
+                : context.design.filledSelection
                 ? context.ink
                 : Colors.transparent,
             borderRadius: BorderRadius.circular(context.design.cardRadius),
@@ -254,7 +262,8 @@ class _FloatingNavItem extends StatelessWidget {
               Icon(
                 isActive ? activeIcon : icon,
                 color: isActive
-                    ? (context.design.filledSelection
+                    ? (context.design.filledSelection &&
+                              !context.design.neumorphic
                           ? context.paper
                           : context.ink)
                     : context.secondaryInk,
@@ -279,11 +288,12 @@ class _FloatingNavItem extends StatelessWidget {
                     ).clamp(maxScaleFactor: 1.2),
                     style: Theme.of(context).textTheme.labelSmall?.copyWith(
                       color: isActive
-                          ? (context.design.filledSelection
+                          ? (context.design.filledSelection &&
+                                    !context.design.neumorphic
                                 ? context.paper
                                 : context.ink)
                           : context.secondaryInk,
-                      fontWeight: isActive ? FontWeight.w600 : FontWeight.w500,
+                      fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
                     ),
                   ),
                 ),

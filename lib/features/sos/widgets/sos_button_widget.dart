@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:seizure_app/core/constants/dimensions.dart';
 import 'package:seizure_app/core/services/screen_awake.dart';
+import 'package:seizure_app/core/widgets/neu_well.dart';
 import 'package:seizure_app/features/sos/widgets/dot_ring.dart';
 
 /// The SOS target: a disc inside a ring of LED dots. With a [prompt] the
@@ -129,11 +130,19 @@ class _SOSButtonState extends State<SOSButton> {
                       alignment: Alignment.center,
                       children: <Widget>[
                         Positioned.fill(
-                          child: DotRing(
-                            count: SOSButton.dots,
-                            dotSize: Dimensions.six,
-                            shimmer: widget.shimmer,
-                          ),
+                          // Neumorphic: the disc sits raised in an inset
+                          // well. Dot matrix: a ring of LED dots.
+                          child: context.design.neumorphic
+                              ? const NeuWell(
+                                  circle: true,
+                                  depth: 10,
+                                  child: SizedBox.expand(),
+                                )
+                              : DotRing(
+                                  count: SOSButton.dots,
+                                  dotSize: Dimensions.six,
+                                  shimmer: widget.shimmer,
+                                ),
                         ),
                         _disc(context, innerDiameter),
                       ],
@@ -360,14 +369,48 @@ class _CountdownAlertDialogState extends State<CountdownAlertDialog>
                                     alignment: Alignment.center,
                                     children: [
                                       Positioned.fill(
-                                        child: DotRing(
-                                          count: _dots,
-                                          dotSize: Dimensions.six,
-                                          lit: (progress * _dots).round(),
-                                          litColor: context.design.accent ?? ink,
-                                          offColor: ink.withValues(alpha: 0.22),
-                                        ),
+                                        child: context.design.neumorphic
+                                            ? NeuWell(
+                                                circle: true,
+                                                depth: 10,
+                                                color: context.heroSurface,
+                                                child: CustomPaint(
+                                                  painter: _ArcPainter(
+                                                    progress: progress,
+                                                    color:
+                                                        context.design.accent ??
+                                                        ink,
+                                                    track: ink.withValues(
+                                                      alpha: 0.12,
+                                                    ),
+                                                  ),
+                                                ),
+                                              )
+                                            : DotRing(
+                                                count: _dots,
+                                                dotSize: Dimensions.six,
+                                                lit: (progress * _dots).round(),
+                                                litColor:
+                                                    context.design.accent ??
+                                                    ink,
+                                                offColor: ink.withValues(
+                                                  alpha: 0.22,
+                                                ),
+                                              ),
                                       ),
+                                      if (context.design.neumorphic)
+                                        Container(
+                                          width: ring * 0.68,
+                                          height: ring * 0.68,
+                                          decoration: BoxDecoration(
+                                            shape: BoxShape.circle,
+                                            color: context.heroSurface,
+                                            boxShadow: AppDesign.neuRaised(
+                                              Theme.of(context).brightness,
+                                              depth: 8,
+                                            ),
+                                          ),
+                                        ),
                                       Padding(
                                         padding: EdgeInsets.all(ring * 0.16),
                                         child: FittedBox(
@@ -610,4 +653,42 @@ class _HoldToCancelButtonState extends State<_HoldToCancelButton>
       ),
     );
   }
+}
+
+
+/// The neumorphic countdown ring: a faint track and a red arc that fills
+/// clockwise from the top as the seconds pass.
+class _ArcPainter extends CustomPainter {
+  _ArcPainter({
+    required this.progress,
+    required this.color,
+    required this.track,
+  });
+
+  final double progress;
+  final Color color;
+  final Color track;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const double stroke = 10;
+    final Rect rect = (Offset.zero & size).deflate(stroke * 1.6);
+    final Paint base = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = stroke
+      ..strokeCap = StrokeCap.round;
+    canvas.drawArc(rect, 0, math.pi * 2, false, base..color = track);
+    if (progress <= 0) return;
+    canvas.drawArc(
+      rect,
+      -math.pi / 2,
+      math.pi * 2 * progress,
+      false,
+      base..color = color,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_ArcPainter old) =>
+      old.progress != progress || old.color != color || old.track != track;
 }

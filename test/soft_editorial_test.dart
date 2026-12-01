@@ -12,15 +12,20 @@ import 'package:seizure_app/core/widgets/app_version_footer.dart';
 
 void main() {
   test(
-    'soft editorial separates page and cards with legible monochrome text',
+    'neumorphic cards share the page colour and are drawn by two shadows, '
+    'with legible monochrome text',
     () {
       for (final theme in [
-        AppTheme.lightFor(AppDesignStyle.softEditorial),
-        AppTheme.darkFor(AppDesignStyle.softEditorial),
+        AppTheme.lightFor(AppDesignStyle.neumorphic),
+        AppTheme.darkFor(AppDesignStyle.neumorphic),
       ]) {
         final design = theme.extension<AppDesign>()!;
         final panel = design.panelSurface(theme.colorScheme);
-        expect(theme.scaffoldBackgroundColor, isNot(panel));
+        expect(theme.scaffoldBackgroundColor, panel);
+        final shadows = design.shadows(theme.brightness);
+        expect(shadows, hasLength(2), reason: 'a dark and a light shadow');
+        expect(shadows.first.offset, isNot(shadows.last.offset));
+        expect(design.accent, const Color(0xFFD71921), reason: 'red SOS');
         double contrast(Color first, Color second) {
           final a = first.computeLuminance();
           final b = second.computeLuminance();

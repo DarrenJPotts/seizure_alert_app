@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 import '../constants/dimensions.dart';
 
-/// The app's visual styles. [nothing] is the default look and follows the
-/// Nothing Phone design language: flat black and white, hairline outlines, a
-/// dot-matrix display face and one red accent. [softEditorial] (soft cards
-/// and shadows) stays selectable in Appearance.
-enum AppDesignStyle { softEditorial, nothing }
+/// The app's visual styles, chosen in Profile › Appearance.
+///
+/// [nothing] ("Dot matrix") is the default: flat black and white, hairline
+/// outlines, a dot-matrix display face and one red accent. [neumorphic] uses
+/// soft raised surfaces: the page and its cards share one colour and are
+/// told apart by a light and a dark shadow, with inset wells for selected
+/// and pressed things. Both keep the same red for SOS and nothing else.
+enum AppDesignStyle { neumorphic, nothing }
 
 /// Visual choices only. No alert timing, interaction or medical state belongs here.
 @immutable
@@ -17,6 +20,39 @@ class AppDesign extends ThemeExtension<AppDesign> {
 
   bool get _nothing => style == AppDesignStyle.nothing;
 
+  bool get neumorphic => style == AppDesignStyle.neumorphic;
+
+  /// The neumorphic page and card colour.
+  static const Color neuLight = Color(0xFFE5E5E5);
+  static const Color neuDark = Color(0xFF262626);
+
+  /// The neumorphic "pressed" surface for hero panels: a step darker than
+  /// the page, so a panel reads as a well without an outline.
+  static const Color neuHeroLight = Color(0xFFD6D6D6);
+  static const Color neuHeroDark = Color(0xFF1D1D1D);
+
+  /// The two shadows of a neumorphic surface: dark to the lower right,
+  /// light to the upper left.
+  static Color neuShadowDark(Brightness b) =>
+      b == Brightness.light ? const Color(0xFFBDBDBD) : const Color(0xFF171717);
+  static Color neuShadowLight(Brightness b) =>
+      b == Brightness.light ? Colors.white : const Color(0xFF343434);
+
+  /// Raised neumorphic shadows at a given [depth].
+  static List<BoxShadow> neuRaised(Brightness b, {double depth = 6}) =>
+      <BoxShadow>[
+        BoxShadow(
+          color: neuShadowDark(b),
+          offset: Offset(depth, depth),
+          blurRadius: depth * 2.3,
+        ),
+        BoxShadow(
+          color: neuShadowLight(b),
+          offset: Offset(-depth, -depth),
+          blurRadius: depth * 2.3,
+        ),
+      ];
+
   /// Dot-matrix display face used by the Nothing style for big numbers and
   /// headings (Doto, SIL Open Font License; see assets/fonts/Doto-OFL.txt).
   static const String dotFontFamily = 'Doto';
@@ -27,43 +63,37 @@ class AppDesign extends ThemeExtension<AppDesign> {
     FontVariation('ROND', 100),
   ];
 
-  /// The one accent colour, or null when the style has none. Nothing's red,
-  /// used only for SOS. White text on it is 5.2:1.
-  Color? get accent => _nothing ? const Color(0xFFD71921) : null;
+  /// The one accent colour: red, used only for SOS. White text on it is
+  /// 5.2:1. Both styles have it.
+  Color? get accent => const Color(0xFFD71921);
 
-  bool get raisedSurfaces => !_nothing;
+  /// Text and icons on [accent].
+  Color get onAccent => Colors.white;
+
+  bool get raisedSurfaces => neumorphic;
   Color pageSurface(ColorScheme scheme) => _nothing
       ? (scheme.brightness == Brightness.light
             ? const Color(0xFFF0F0F0)
             : Colors.black)
-      : (scheme.brightness == Brightness.light
-            ? const Color(0xFFF3F3F3)
-            : const Color(0xFF161616));
+      : (scheme.brightness == Brightness.light ? neuLight : neuDark);
+
+  /// Neumorphic cards are the page colour; their shadows draw the edge.
   Color panelSurface(ColorScheme scheme) => _nothing
       ? (scheme.brightness == Brightness.light
             ? Colors.white
             : const Color(0xFF111111))
-      : (scheme.brightness == Brightness.light
-            ? Colors.white
-            : const Color(0xFF252525));
+      : pageSurface(scheme);
   List<BoxShadow> shadows(Brightness brightness) => _nothing
       // Flat: outlines instead of shadows.
       ? const <BoxShadow>[]
-      : [
-          BoxShadow(
-            color: Colors.black.withValues(
-              alpha: brightness == Brightness.light ? 0.07 : 0.18,
-            ),
-            blurRadius: Dimensions.twentyFour,
-            offset: const Offset(0, Dimensions.eight),
-          ),
-        ];
+      : neuRaised(brightness);
   double get cardRadius => _nothing ? Dimensions.twenty : Dimensions.twentyFour;
   double get featureRadius =>
       _nothing ? Dimensions.twentyEight : Dimensions.thirtyTwo;
   double get navRadius => Dimensions.twentyEight;
   double get borderWidth => 1;
-  double get borderOpacity => _nothing ? 0.16 : 0.04;
+  /// Neumorphic cards have no outline: their shadows draw the edge.
+  double get borderOpacity => _nothing ? 0.16 : 0;
   bool get filledCards => false;
   bool get filledSelection => true;
   bool get heroDivider => false;

@@ -8,6 +8,17 @@ Users may be post-seizure (confused, low motor control) and caregivers may be pa
 
 ---
 
+## Styles
+
+There are two styles, chosen in Profile › Appearance next to System / Light / Dark (`AppDesignStyle` in `app_design.dart`, stored by `ThemeController`):
+
+- **Dot matrix** (`nothing`, the default): flat, hairline outlines, Doto for display text, red SOS.
+- **Neumorphic** (`neumorphic`): the page and cards share one grey (`#E5E5E5` / `#262626`) and are told apart by a dark and a light shadow (`AppDesign.neuRaised`); selected and pressed things are inset wells (`NeuWell`, `lib/core/widgets/neu_well.dart`); hero panels are a step darker with ink text. Keep outlines on buttons and fields so they still read as controls in sunlight.
+
+Both use the same red (`design.accent`, text on it `design.onAccent`) for SOS and nothing else. Check new screens in both styles and both themes; use `context.design.neumorphic` only where a widget must draw differently.
+
+---
+
 ## Colours
 
 The palette is monochrome, in a light and a dark theme. No colour is used decoratively, and there is no functional colour for "live": `LiveIndicator` (`lib/core/widgets/live_indicator.dart`), a pulsing monochrome ring, carries it. Motion stays legible for colour-blind users and in bright sunlight.

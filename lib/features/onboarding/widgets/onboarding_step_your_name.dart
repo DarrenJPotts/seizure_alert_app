@@ -97,7 +97,7 @@ class AlertPreview extends StatelessWidget {
                   child: Icon(
                     Icons.emergency,
                     size: Dimensions.eighteen,
-                    color: context.heroInk,
+                    color: context.design.onAccent,
                   ),
                 ),
                 const SizedBox(width: Dimensions.twelve),

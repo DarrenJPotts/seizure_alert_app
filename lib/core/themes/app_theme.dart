@@ -33,10 +33,25 @@ abstract class AppTheme {
         final dark = brightness == Brightness.dark;
         final design = AppDesign(style);
         var scheme = dark ? AppColorSchemes.dark : AppColorSchemes.light;
-        if (design.raisedSurfaces) {
+        if (design.neumorphic) {
+          // One soft surface for page, cards, sheets and dialogs; ink for
+          // primary actions; outlines dark enough for 3:1 on the surface.
+          final Color ink = dark
+              ? const Color(0xFFEDEDED)
+              : const Color(0xFF1C1C1C);
+          final Color field = dark
+              ? const Color(0xFF8A8A8A)
+              : const Color(0xFF7A7A7A);
           scheme = scheme.copyWith(
-            primary: dark ? const Color(0xFFF4F4F4) : const Color(0xFF303030),
-            onPrimary: dark ? const Color(0xFF252525) : Colors.white,
+            surface: dark ? AppDesign.neuDark : AppDesign.neuLight,
+            onSurface: ink,
+            primary: ink,
+            onPrimary: dark ? const Color(0xFF1C1C1C) : Colors.white,
+            outline: field,
+            outlineVariant: field,
+            surfaceContainerHigh: dark
+                ? AppDesign.neuHeroDark
+                : AppDesign.neuHeroLight,
           );
         }
         return _build(
@@ -93,8 +108,10 @@ abstract class AppTheme {
       cardTheme: CardThemeData(
         color: design.panelSurface(colorScheme),
         surfaceTintColor: Colors.transparent,
-        elevation: design.raisedSurfaces ? 2 : 0,
-        shadowColor: Colors.black.withValues(alpha: 0.12),
+        elevation: design.raisedSurfaces ? 3 : 0,
+        shadowColor: design.neumorphic
+            ? AppDesign.neuShadowDark(colorScheme.brightness)
+            : Colors.black.withValues(alpha: 0.12),
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(radiusStandard),
@@ -170,6 +187,13 @@ abstract class AppTheme {
         style: OutlinedButton.styleFrom(
           foregroundColor: colorScheme.onSurface,
           disabledForegroundColor: disabled,
+          // Neumorphic secondary buttons are raised from the page; they
+          // keep the outline so they still read as buttons in sunlight.
+          backgroundColor: design.neumorphic ? colorScheme.surface : null,
+          elevation: design.neumorphic ? 3 : 0,
+          shadowColor: design.neumorphic
+              ? AppDesign.neuShadowDark(colorScheme.brightness)
+              : null,
           side: BorderSide(color: colorScheme.outline),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(radiusOutlinedButton),

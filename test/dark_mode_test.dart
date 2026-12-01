@@ -114,7 +114,7 @@ void main() {
     );
     await tester.pump();
     expect(tester.takeException(), isNull);
-    await tester.ensureVisible(find.text('Soft'));
+    await tester.ensureVisible(find.text('Neumorphic'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });

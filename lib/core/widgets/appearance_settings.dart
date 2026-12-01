@@ -6,7 +6,7 @@ import 'package:seizure_app/core/themes/app_palette.dart';
 import 'package:seizure_app/core/widgets/choice_segments.dart';
 
 /// Appearance in Profile: an inline System / Light / Dark switch, and the
-/// style (Nothing or Soft) under it. Inline rather than in a sheet, so no
+/// style (Dot matrix or Neumorphic) under it. Inline rather than in a sheet, so no
 /// sheet is open while the theme changes under it.
 class AppearanceSettings extends StatelessWidget {
   const AppearanceSettings({super.key});
@@ -18,8 +18,8 @@ class AppearanceSettings extends StatelessWidget {
   };
 
   static String styleLabel(AppDesignStyle style) => switch (style) {
-    AppDesignStyle.nothing => 'Nothing',
-    AppDesignStyle.softEditorial => 'Soft',
+    AppDesignStyle.nothing => 'Dot matrix',
+    AppDesignStyle.neumorphic => 'Neumorphic',
   };
 
   @override
@@ -66,7 +66,7 @@ class AppearanceSettings extends StatelessWidget {
             Text(
               controller.designStyle.value == AppDesignStyle.nothing
                   ? 'Flat, dot-matrix numbers, red SOS'
-                  : 'Soft cards and shadows',
+                  : 'Soft raised surfaces, red SOS',
               style: text.bodySmall?.copyWith(color: context.secondaryInk),
             ),
             const SizedBox(height: Dimensions.ten),
@@ -77,7 +77,7 @@ class AppearanceSettings extends StatelessWidget {
               options: <ChoiceOption<AppDesignStyle>>[
                 for (final AppDesignStyle style in <AppDesignStyle>[
                   AppDesignStyle.nothing,
-                  AppDesignStyle.softEditorial,
+                  AppDesignStyle.neumorphic,
                 ])
                   ChoiceOption<AppDesignStyle>(style, styleLabel(style)),
               ],

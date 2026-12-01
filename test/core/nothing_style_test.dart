@@ -6,11 +6,11 @@ import 'package:seizure_app/core/themes/app_theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  const AppDesign standard = AppDesign(AppDesignStyle.softEditorial);
+  const AppDesign standard = AppDesign(AppDesignStyle.neumorphic);
   const AppDesign nothing = AppDesign(AppDesignStyle.nothing);
 
-  test('only the Nothing style has the red accent', () {
-    expect(standard.accent, isNull);
+  test('both styles use the same red, for SOS only', () {
+    expect(standard.accent, const Color(0xFFD71921));
     expect(nothing.accent, const Color(0xFFD71921));
   });
 
@@ -40,7 +40,7 @@ void main() {
 
   test('the standard style is unchanged', () {
     final TextTheme text = AppTheme.lightFor(
-      AppDesignStyle.softEditorial,
+      AppDesignStyle.neumorphic,
     ).textTheme;
     expect(text.headlineMedium?.fontFamily, isNot(AppDesign.dotFontFamily));
     expect(standard.cardRadius, 24);

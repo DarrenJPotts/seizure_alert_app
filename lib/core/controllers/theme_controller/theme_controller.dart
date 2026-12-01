@@ -23,6 +23,8 @@ class ThemeController extends GetxService {
 
   AppDesignStyle _readStyle() {
     final String? stored = _prefs.getString(SharedPrefKeys.designStyle);
+    // The second style used to be "softEditorial"; neumorphic replaced it.
+    if (stored == 'softEditorial') return AppDesignStyle.neumorphic;
     for (final AppDesignStyle style in AppDesignStyle.values) {
       if (style.name == stored) return style;
     }

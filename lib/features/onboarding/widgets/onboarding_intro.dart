@@ -150,7 +150,7 @@ class _IntroMark extends StatelessWidget {
                         fontSize: 44,
                         fontWeight: FontWeight.w700,
                         height: 1,
-                        color: context.heroInk,
+                        color: context.design.onAccent,
                       ),
                     ),
                   ),
