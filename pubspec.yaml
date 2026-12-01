@@ -63,6 +63,18 @@ flutter:
     - family: Doto
       fonts:
         - asset: assets/fonts/Doto-Variable.ttf
+    # Body and heading face of the Neumorphic style (SIL OFL 1.1,
+    # assets/fonts/DMSans-OFL.txt). Static instances from Google Fonts.
+    - family: DMSans
+      fonts:
+        - asset: assets/fonts/DMSans-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/DMSans-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/DMSans-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/DMSans-Bold.ttf
+          weight: 700
     - family: RedHatDisplay
       fonts:
         - asset: assets/fonts/RedHatDisplay-Light.ttf

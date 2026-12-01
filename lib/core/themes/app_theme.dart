@@ -10,6 +10,9 @@ import '../widgets/neu_well.dart';
 abstract class AppTheme {
   static const String fontFamily = 'RedHatDisplay';
 
+  /// The Neumorphic style's face, as in its design.
+  static const String neumorphicFontFamily = 'DMSans';
+
   static const double radiusStandard = 12;
 
   static const double radiusOutlinedButton = 10;
@@ -68,7 +71,11 @@ abstract class AppTheme {
         return _build(
           scheme,
           design.applyTypography(
-            _textTheme(primary: textPrimary, secondary: textSecondary),
+            _textTheme(
+              primary: textPrimary,
+              secondary: textSecondary,
+              family: design.neumorphic ? neumorphicFontFamily : fontFamily,
+            ),
           ),
           design,
         );
@@ -165,7 +172,7 @@ abstract class AppTheme {
       colorScheme: colorScheme,
       textTheme: textTheme,
       extensions: [design],
-      fontFamily: fontFamily,
+      fontFamily: design.neumorphic ? neumorphicFontFamily : fontFamily,
       scaffoldBackgroundColor: design.pageSurface(colorScheme),
       iconTheme: IconThemeData(color: colorScheme.onSurface),
 
@@ -423,99 +430,100 @@ abstract class AppTheme {
   static TextTheme _textTheme({
     required Color primary,
     required Color secondary,
+    String family = fontFamily,
   }) => TextTheme(
     displayLarge: TextStyle(
-      fontFamily: fontFamily,
+      fontFamily: family,
       fontSize: 96,
       fontWeight: FontWeight.w700,
       height: 1,
       color: primary,
     ),
     displayMedium: TextStyle(
-      fontFamily: fontFamily,
+      fontFamily: family,
       fontSize: 60,
       fontWeight: FontWeight.w700,
       height: 1,
       color: primary,
     ),
     displaySmall: TextStyle(
-      fontFamily: fontFamily,
+      fontFamily: family,
       fontSize: 48,
       fontWeight: FontWeight.w700,
       height: 1,
       color: primary,
     ),
     headlineLarge: TextStyle(
-      fontFamily: fontFamily,
+      fontFamily: family,
       fontSize: 34,
       fontWeight: FontWeight.w700,
       letterSpacing: -0.8,
       color: primary,
     ),
     headlineMedium: TextStyle(
-      fontFamily: fontFamily,
+      fontFamily: family,
       fontSize: 24,
       fontWeight: FontWeight.w700,
       letterSpacing: -0.5,
       color: primary,
     ),
     headlineSmall: TextStyle(
-      fontFamily: fontFamily,
+      fontFamily: family,
       fontSize: 20,
       fontWeight: FontWeight.w700,
       letterSpacing: -0.3,
       color: primary,
     ),
     titleLarge: TextStyle(
-      fontFamily: fontFamily,
+      fontFamily: family,
       fontSize: 18,
       fontWeight: FontWeight.w700,
       color: primary,
     ),
     titleMedium: TextStyle(
-      fontFamily: fontFamily,
+      fontFamily: family,
       fontSize: 16,
       fontWeight: FontWeight.w700,
       color: primary,
     ),
     titleSmall: TextStyle(
-      fontFamily: fontFamily,
+      fontFamily: family,
       fontSize: 14,
       fontWeight: FontWeight.w500,
       color: primary,
     ),
     bodyLarge: TextStyle(
-      fontFamily: fontFamily,
+      fontFamily: family,
       fontSize: 16,
       fontWeight: FontWeight.w400,
       color: primary,
     ),
     bodyMedium: TextStyle(
-      fontFamily: fontFamily,
+      fontFamily: family,
       fontSize: 14,
       fontWeight: FontWeight.w400,
       color: primary,
     ),
     bodySmall: TextStyle(
-      fontFamily: fontFamily,
+      fontFamily: family,
       fontSize: 12,
       fontWeight: FontWeight.w400,
       color: secondary,
     ),
     labelLarge: TextStyle(
-      fontFamily: fontFamily,
+      fontFamily: family,
       fontSize: 14,
       fontWeight: FontWeight.w500,
       color: primary,
     ),
     labelMedium: TextStyle(
-      fontFamily: fontFamily,
+      fontFamily: family,
       fontSize: 12,
       fontWeight: FontWeight.w500,
       color: secondary,
     ),
     labelSmall: TextStyle(
-      fontFamily: fontFamily,
+      fontFamily: family,
       fontSize: 12,
       fontWeight: FontWeight.w400,
       color: secondary,

@@ -51,6 +51,8 @@ void main() {
           reason: 'secondary text',
         );
         expect(design.borderOpacity, 0, reason: 'shadows shape cards');
+        expect(theme.textTheme.bodyMedium!.fontFamily, 'DMSans');
+        expect(theme.textTheme.titleMedium!.fontFamily, 'DMSans');
       }
     },
   );

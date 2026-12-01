@@ -53,7 +53,7 @@ The caregiver alert screen (`incoming_alert_view.dart`) is black in both themes.
 
 ## Typography
 
-Font family: **Red Hat Display** (loaded via `assets/fonts/`), applied through `AppTheme`. Headings are weight 600 (`AppDesign.applyTypography`).
+Font family: **Red Hat Display** (loaded via `assets/fonts/`), applied through `AppTheme`. The Neumorphic style uses **DM Sans** (`AppTheme.neumorphicFontFamily`, 400–700, SIL OFL in `assets/fonts/DMSans-OFL.txt`). Headings are weight 600 (`AppDesign.applyTypography`).
 
 Use the theme text styles. Do not set a raw `fontSize` unless building a one-off display element.
 
