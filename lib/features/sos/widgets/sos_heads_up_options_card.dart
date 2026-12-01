@@ -51,11 +51,11 @@ class SosHeadsUpOptionsCard extends StatelessWidget {
             spacing: Dimensions.eight,
             runSpacing: Dimensions.eight,
             children: HeadsUpViewModel.windowOptions.map((int minutes) {
-              final String label = minutes == 60
+              final String label = minutes < 60
+                  ? '$minutes min'
+                  : minutes == 60
                   ? '1 hr'
-                  : minutes == 120
-                  ? '2 hrs'
-                  : '30 min';
+                  : '${minutes ~/ 60} hrs';
               return _DurationOption(
                 label: label,
                 onTap: () {

@@ -5,6 +5,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
+import 'package:seizure_app/core/services/home_widget_service.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:seizure_app/core/dtos/user_dto.dart';
 import 'package:seizure_app/core/dtos/wearable_device_dto.dart';
@@ -28,6 +29,14 @@ class FinishSetupViewModel extends GetxController with WidgetsBindingObserver {
   final RxBool locationGranted = false.obs;
   final RxBool watchPaired = false.obs;
   final RxBool requestingPermission = false.obs;
+  final RxBool homeWidgetAdded = false.obs;
+
+  Future<void> refreshHomeWidget() async {
+    if (!Get.isRegistered<HomeWidgetService>()) return;
+    final bool added = await Get.find<HomeWidgetService>()
+        .hasInstalledWidget();
+    if (!isClosed) homeWidgetAdded.value = added;
+  }
 
   StreamSubscription<List<WearableDeviceDto>>? _devices;
 
@@ -36,6 +45,7 @@ class FinishSetupViewModel extends GetxController with WidgetsBindingObserver {
     super.onInit();
     WidgetsBinding.instance.addObserver(this);
     unawaited(refreshLocation());
+    unawaited(refreshHomeWidget());
     try {
       _devices = WearableService.instance().watchDevices().listen(
         (List<WearableDeviceDto> devices) =>
@@ -57,7 +67,10 @@ class FinishSetupViewModel extends GetxController with WidgetsBindingObserver {
   /// Permissions can change in system settings while the app is away.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) unawaited(refreshLocation());
+    if (state == AppLifecycleState.resumed) {
+      unawaited(refreshLocation());
+      unawaited(refreshHomeWidget());
+    }
   }
 
   // ---------------------------------------------------------------- inputs
@@ -100,6 +113,7 @@ class FinishSetupViewModel extends GetxController with WidgetsBindingObserver {
       notificationsOn: notificationsOn,
       locationOn: locationGranted.value,
       watchPaired: watchPaired.value,
+      homeWidgetAdded: homeWidgetAdded.value,
       medicalCardFilled: !off && medicalCardFilled,
     );
   }

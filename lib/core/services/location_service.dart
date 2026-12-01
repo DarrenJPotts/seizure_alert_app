@@ -21,11 +21,14 @@ class LocationService {
   /// The current position, or the last known one if a fresh fix is not
   /// available in time (indoors, location services off, a slow GPS). During
   /// an SOS an approximate location is far better than none.
-  Future<Position?> getCurrentPosition() async {
+  ///
+  /// With [askPermission] false an undecided permission counts as denied, so
+  /// no system prompt appears. Emergency paths pass false.
+  Future<Position?> getCurrentPosition({bool askPermission = true}) async {
     try {
       LocationPermission permission = await Geolocator.checkPermission();
 
-      if (permission == LocationPermission.denied) {
+      if (permission == LocationPermission.denied && askPermission) {
         permission = await Geolocator.requestPermission();
       }
 

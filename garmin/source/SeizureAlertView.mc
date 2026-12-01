@@ -2,13 +2,15 @@ using Toybox.Attention;
 using Toybox.Graphics;
 using Toybox.Lang;
 using Toybox.Math;
+using Toybox.System;
 using Toybox.Timer;
 using Toybox.WatchUi;
 
 // Dot-matrix watch face: black, a status line at the top, a big red SOS disc
 // inside a ring of dots, countdown digits that fill the ring, and an SOS-off
 // face when SOS is off for this user on the phone. Button driven: SELECT
-// opens actions, BACK cancels the countdown.
+// starts the SOS countdown (and sends it early), MENU opens the other
+// actions, and BACK twice cancels the countdown.
 class SeizureAlertView extends WatchUi.View {
     const COUNTDOWN_SECONDS = 10;
     const RING_DOTS = 36;
@@ -28,6 +30,10 @@ class SeizureAlertView extends WatchUi.View {
     var pairingIndex = 0;
     var countdown = 0;
     var countdownTimer = null;
+    // When BACK was first pressed during the countdown; a second press
+    // within CANCEL_WINDOW_MS cancels.
+    var cancelArmedAt = null;
+    const CANCEL_WINDOW_MS = 3000;
 
     function initialize() {
         View.initialize();
@@ -139,7 +145,7 @@ class SeizureAlertView extends WatchUi.View {
         drawRing(dc, cx, cy, r, RING_DOTS, lit, 2);
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
         dc.drawText(cx, cy, Graphics.FONT_NUMBER_HOT, countdown.format("%d"), Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
-        drawCentred(dc, width, height * 0.80, Graphics.FONT_XTINY, Graphics.COLOR_WHITE, "BACK cancels");
+        drawCentred(dc, width, height * 0.80, Graphics.FONT_XTINY, Graphics.COLOR_WHITE, cancelArmed() ? "BACK again cancels" : "BACK twice cancels");
         drawCentred(dc, width, height * 0.88, Graphics.FONT_XTINY, MUTED, "SELECT sends now");
     }
 
@@ -250,9 +256,31 @@ class SeizureAlertView extends WatchUi.View {
         WatchUi.requestUpdate();
     }
 
+    // SELECT goes straight to the countdown from the ready or offline face.
+    // Not while loading: that is also "Sending SOS".
+    function canStartSos() {
+        return sosEnabled && (state.equals("ready") || state.equals("offline"));
+    }
+
+    function backDuringCountdown() {
+        var now = System.getTimer();
+        if (cancelArmedAt != null && now - cancelArmedAt <= CANCEL_WINDOW_MS) {
+            cancelArmedAt = null;
+            cancelCountdown();
+            return;
+        }
+        cancelArmedAt = now;
+        WatchUi.requestUpdate();
+    }
+
+    function cancelArmed() {
+        return cancelArmedAt != null && System.getTimer() - cancelArmedAt <= CANCEL_WINDOW_MS;
+    }
+
     function startSosCountdown() {
         if (isSosOff()) { return; }
         state = "countdown";
+        cancelArmedAt = null;
         countdown = COUNTDOWN_SECONDS;
         Attention.vibrate([new Attention.VibeProfile(80, 500)]);
         countdownTimer = new Timer.Timer();

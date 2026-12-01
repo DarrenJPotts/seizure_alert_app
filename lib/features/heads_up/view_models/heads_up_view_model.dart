@@ -33,7 +33,9 @@ class HeadsUpViewModel extends GetxController {
   final TextEditingController noteController = TextEditingController();
   final RxInt selectedMinutes = 60.obs;
 
-  static const List<int> windowOptions = [30, 60, 120];
+  /// 5 and 10 minutes are for "I feel a seizure coming": half an hour is
+  /// too long before anyone is told.
+  static const List<int> windowOptions = [5, 10, 30, 60, 120];
   static const int maxDurationMinutes = 24 * 60;
   static bool isValidDuration(int minutes) =>
       minutes >= 1 && minutes <= maxDurationMinutes;
@@ -295,8 +297,10 @@ class HeadsUpViewModel extends GetxController {
 
   Future<void> _attachLocation(String headsUpId, AlertDto alert) async {
     try {
+      // No permission prompt: someone starting a Heads Up may already
+      // feel a seizure coming.
       final Position? position = await LocationService.instance()
-          .getCurrentPosition();
+          .getCurrentPosition(askPermission: false);
       if (!_sessionActive ||
           position == null ||
           activeHeadsUp.value?.id != headsUpId) {

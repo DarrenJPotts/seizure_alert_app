@@ -15,6 +15,7 @@ import 'package:seizure_app/core/services/firebase_collections_service.dart';
 import 'package:seizure_app/core/services/location_service.dart';
 import 'package:seizure_app/core/services/home_widget_service.dart';
 import 'package:seizure_app/core/services/local_notifications_service.dart';
+import 'package:seizure_app/core/services/screen_awake.dart';
 import 'package:seizure_app/features/seizure_log/view_models/seizure_log_view_model.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:seizure_app/core/constants/firebase_collection_keys.dart';
@@ -51,6 +52,16 @@ class SosViewModel extends GetxController {
   final RxList<AlertDeliveryDto> alertDeliveries = <AlertDeliveryDto>[].obs;
   final Rx<SosDelivery> delivery = SosDelivery.delivered.obs;
 
+  /// True for a short while after the countdown is cancelled, so the SOS
+  /// screen can say nothing was sent and offer to send it after all.
+  final RxBool countdownJustCancelled = false.obs;
+  static const Duration cancelledNoticeFor = Duration(seconds: 12);
+  Timer? _cancelledTimer;
+
+  Worker? _activeWorker;
+  String? _lockScreenNoticeFor;
+  static const String _awakeReason = 'sos-active';
+
   Timer? _elapsedTimer;
   Timer? _deliveryWatchdog;
   Timer? _notifyWatchdog;
@@ -83,12 +94,56 @@ class SosViewModel extends GetxController {
   @override
   void onInit() {
     super.onInit();
+    _activeWorker = ever<AlertDto?>(activeSos, _onActiveChanged);
     _restoreActiveSos();
     _watchOpenSos();
   }
 
+  /// While an SOS is active the screen stays on and the lock screen shows
+  /// first-aid steps, wherever the SOS was started.
+  void _onActiveChanged(AlertDto? alert) {
+    if (alert == null) {
+      ScreenAwake.release(_awakeReason);
+      _lockScreenNoticeFor = null;
+      _notifications?.cancelOwnSos();
+      return;
+    }
+    ScreenAwake.hold(_awakeReason);
+    if (_lockScreenNoticeFor == alert.id) return;
+    _lockScreenNoticeFor = alert.id;
+    _notifications?.showOwnSosActive();
+  }
+
+  LocalNotificationsService? get _notifications =>
+      Get.isRegistered<LocalNotificationsService>()
+      ? Get.find<LocalNotificationsService>()
+      : null;
+
+  /// The countdown opened: one sound, so it can be heard as well as seen.
+  void countdownStarted({required bool hasRecipients}) {
+    _cancelledTimer?.cancel();
+    countdownJustCancelled.value = false;
+    _notifications?.showOwnSosCountdown(hasRecipients: hasRecipients);
+  }
+
+  /// The countdown was cancelled before anything was sent.
+  void countdownCancelled() {
+    if (activeSos.value == null) _notifications?.cancelOwnSos();
+    countdownJustCancelled.value = true;
+    _cancelledTimer?.cancel();
+    _cancelledTimer = Timer(cancelledNoticeFor, dismissCancelledNotice);
+  }
+
+  void dismissCancelledNotice() {
+    _cancelledTimer?.cancel();
+    countdownJustCancelled.value = false;
+  }
+
   @override
   void onClose() {
+    _activeWorker?.dispose();
+    _cancelledTimer?.cancel();
+    ScreenAwake.release(_awakeReason);
     _elapsedTimer?.cancel();
     _deliveryWatchdog?.cancel();
     _notifyWatchdog?.cancel();
@@ -157,6 +212,7 @@ class SosViewModel extends GetxController {
 
   Future<void> startSos() async {
     if (!_sessionActive || activeSos.value != null) return;
+    dismissCancelledNotice();
     try {
       Get.find<SeizureLogViewModel>().addEntry(
         occurredAt: DateTime.now(),
@@ -185,8 +241,10 @@ class SosViewModel extends GetxController {
 
       _trackDelivery(alert.id, FirestoreService.instance().createAlert(alert));
 
+      // Never ask for location permission mid-SOS: the system prompt would
+      // cover the screen during the seizure. Setup asks for it.
       final Position? position = await LocationService.instance()
-          .getCurrentPosition();
+          .getCurrentPosition(askPermission: false);
       if (!_sessionActive || position == null) return;
 
       if (activeSos.value?.id != alert.id) return;
@@ -539,8 +597,21 @@ class SosViewModel extends GetxController {
     final result = await FirestoreService.instance().getUser(_uid);
     if (!_sessionActive || activeSos.value?.id != alertId) return;
     final user = result.data;
-    if (!result.isSuccess || user?.nearbyAudibleAlert != true) return;
-    await Get.find<LocalNotificationsService>().showNearbyEmergencyAlert(
+    final LocalNotificationsService notifications =
+        Get.find<LocalNotificationsService>();
+    if (!result.isSuccess) return;
+    if (user?.nearbyAudibleAlert != true) {
+      // Put the person's own seizure plan on the lock screen, written for
+      // bystanders, in place of the generic steps.
+      final String plan = user?.seizureActionPlan ?? '';
+      if (plan.trim().isNotEmpty) {
+        await notifications.showOwnSosActive(seizurePlan: plan);
+      }
+      return;
+    }
+    // The loud alert carries the same steps; one notification is enough.
+    await notifications.cancelOwnSos();
+    await notifications.showNearbyEmergencyAlert(
       user?.seizureActionPlan ?? user?.emergencyNote ?? '',
     );
   }

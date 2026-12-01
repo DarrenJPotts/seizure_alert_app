@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:seizure_app/core/constants/dimensions.dart';
+import 'package:seizure_app/core/services/screen_awake.dart';
 import 'package:seizure_app/features/sos/widgets/dot_ring.dart';
 
 /// The SOS target: a disc inside a ring of LED dots. With a [prompt] the
@@ -32,12 +33,50 @@ class SOSButton extends StatefulWidget {
   static const double maxDiameter = 300;
   static const int dots = 40;
 
+  /// How far a finger may wander and still count as a press. Large enough
+  /// for a tremor; a deliberate scroll that starts on the target goes
+  /// further and does not send.
+  static const double tremorSlop = 96;
+
   @override
   State<SOSButton> createState() => _SOSButtonState();
 }
 
 class _SOSButtonState extends State<SOSButton> {
   bool _isPressed = false;
+  int? _pointer;
+  Offset _downAt = Offset.zero;
+  bool _drifted = false;
+
+  void _down(PointerDownEvent e) {
+    // The first finger counts; a palm or second finger does not restart it.
+    if (_pointer != null) return;
+    _pointer = e.pointer;
+    _downAt = e.position;
+    _drifted = false;
+    setState(() => _isPressed = true);
+    HapticFeedback.heavyImpact();
+  }
+
+  void _move(PointerMoveEvent e) {
+    if (e.pointer != _pointer) return;
+    if ((e.position - _downAt).distance > SOSButton.tremorSlop) {
+      _drifted = true;
+    }
+  }
+
+  void _up(PointerUpEvent e) {
+    if (e.pointer != _pointer) return;
+    final bool send = !_drifted;
+    _reset();
+    if (send) widget.onPressed();
+  }
+
+  void _reset() {
+    _pointer = null;
+    _drifted = false;
+    if (mounted) setState(() => _isPressed = false);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -59,17 +98,18 @@ class _SOSButtonState extends State<SOSButton> {
             widget.onPressed();
           },
           child: ExcludeSemantics(
-            child: GestureDetector(
+            // Raw pointer events, not a tap recogniser: a tap is dropped once
+            // the finger drifts about 18 px or the scroll view claims it, and
+            // a shaking hand did exactly that while the phone still buzzed as
+            // if the press had worked.
+            child: Listener(
               behavior: HitTestBehavior.opaque,
-              onTapDown: (_) {
-                setState(() => _isPressed = true);
-                HapticFeedback.heavyImpact();
+              onPointerDown: _down,
+              onPointerMove: _move,
+              onPointerUp: _up,
+              onPointerCancel: (PointerCancelEvent e) {
+                if (e.pointer == _pointer) _reset();
               },
-              onTapUp: (_) {
-                setState(() => _isPressed = false);
-                widget.onPressed();
-              },
-              onTapCancel: () => setState(() => _isPressed = false),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
@@ -131,15 +171,15 @@ class _SOSButtonState extends State<SOSButton> {
           child: Text(
             'SOS',
             // Fixed: the disc scales with the screen, not the text size.
+            // A solid face, not the dot-matrix one: dotted letters break up
+            // with the blurred or doubled vision of an aura, and in sunlight.
             textScaler: TextScaler.noScaling,
-            style: context.design.displayFace(
-              TextStyle(
-                fontSize: 72,
-                fontWeight: FontWeight.w700,
-                letterSpacing: context.design.accent != null ? 2 : 8,
-                color: _label(context),
-                height: 1,
-              ),
+            style: TextStyle(
+              fontSize: 72,
+              fontWeight: FontWeight.w700,
+              letterSpacing: context.design.accent != null ? 2 : 8,
+              color: _label(context),
+              height: 1,
             ),
           ),
         ),
@@ -171,33 +211,41 @@ class CountdownAlertDialog extends StatefulWidget {
     super.key,
   });
 
+  /// Sends the SOS. Called when the timer ends, on "Send now", or when the
+  /// app leaves the screen (the phone locks or is dropped) mid-countdown.
   final VoidCallback onConfirm;
   final VoidCallback onCancel;
   final bool hasRecipients;
+
+  /// How long "Hold to cancel" must be held.
+  static const Duration holdToCancel = Duration(seconds: 1);
 
   @override
   State<CountdownAlertDialog> createState() => _CountdownAlertDialogState();
 }
 
-class _CountdownAlertDialogState extends State<CountdownAlertDialog> {
+class _CountdownAlertDialogState extends State<CountdownAlertDialog>
+    with WidgetsBindingObserver {
   static const int _seconds = 10;
   static const int _dots = 40;
+  static const String _awakeReason = 'sos-countdown';
 
   int _remaining = _seconds;
   Timer? _timer;
+  bool _done = false;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    ScreenAwake.hold(_awakeReason);
     _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
       if (!mounted) {
         timer.cancel();
         return;
       }
       if (_remaining <= 1) {
-        timer.cancel();
-        HapticFeedback.heavyImpact();
-        widget.onConfirm();
+        _send();
       } else {
         HapticFeedback.selectionClick();
         setState(() => _remaining--);
@@ -205,8 +253,33 @@ class _CountdownAlertDialogState extends State<CountdownAlertDialog> {
     });
   }
 
+  /// A phone that locks or leaves the app mid-countdown was most likely
+  /// dropped. Timers stop once the app is in the background, so the SOS
+  /// would otherwise wait until someone opened the app again.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused) _send();
+  }
+
+  void _send() {
+    if (_done) return;
+    _done = true;
+    _timer?.cancel();
+    HapticFeedback.heavyImpact();
+    widget.onConfirm();
+  }
+
+  void _cancel() {
+    if (_done) return;
+    _done = true;
+    _timer?.cancel();
+    widget.onCancel();
+  }
+
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    ScreenAwake.release(_awakeReason);
     _timer?.cancel();
     super.dispose();
   }
@@ -227,11 +300,9 @@ class _CountdownAlertDialogState extends State<CountdownAlertDialog> {
     final double progress = (_seconds - _remaining) / _seconds;
     final Color ink = context.heroInk;
     final Color muted = context.heroInk.withValues(alpha: 0.7);
+    // Back does nothing here. A stray back gesture used to cancel the SOS.
     return PopScope(
       canPop: false,
-      onPopInvokedWithResult: (bool didPop, Object? _) {
-        if (!didPop) widget.onCancel();
-      },
       child: Dialog(
         insetPadding: EdgeInsets.zero,
         backgroundColor: context.heroSurface,
@@ -305,19 +376,19 @@ class _CountdownAlertDialogState extends State<CountdownAlertDialog> {
                                             '$_remaining',
                                             // Already 160 px; scaling it with
                                             // the system text size pushed it
-                                            // off small phones.
+                                            // off small phones. Solid face:
+                                            // dotted digits break up with
+                                            // blurred vision.
                                             textScaler: TextScaler.noScaling,
                                             semanticsLabel: '',
-                                            style: context.design.displayFace(
-                                              TextStyle(
-                                                fontSize: 160,
-                                                fontWeight: FontWeight.w700,
-                                                height: 1,
-                                                color: ink,
-                                                fontFeatures: const [
-                                                  FontFeature.tabularFigures(),
-                                                ],
-                                              ),
+                                            style: TextStyle(
+                                              fontSize: 160,
+                                              fontWeight: FontWeight.w700,
+                                              height: 1,
+                                              color: ink,
+                                              fontFeatures: const [
+                                                FontFeature.tabularFigures(),
+                                              ],
                                             ),
                                           ),
                                         ),
@@ -343,7 +414,12 @@ class _CountdownAlertDialogState extends State<CountdownAlertDialog> {
                   ),
                 ),
                 const SizedBox(height: Dimensions.sixteen),
-                _DialogButton(text: 'Cancel', onPressed: widget.onCancel),
+                _SendNowButton(
+                  text: widget.hasRecipients ? 'Send now' : 'Record now',
+                  onPressed: _send,
+                ),
+                const SizedBox(height: Dimensions.twelve),
+                _HoldToCancelButton(onCancel: _cancel),
                 const SizedBox(height: Dimensions.twelve),
                 Text(
                   widget.hasRecipients
@@ -363,71 +439,172 @@ class _CountdownAlertDialogState extends State<CountdownAlertDialog> {
   }
 }
 
-/// The countdown's one large Cancel: inverted, full width, 72 dp high.
-class _DialogButton extends StatefulWidget {
-  const _DialogButton({required this.text, required this.onPressed});
+/// The countdown's main action: inverted, full width, 72 dp high. Sending
+/// early is the safe direction, so this is the large target.
+class _SendNowButton extends StatefulWidget {
+  const _SendNowButton({required this.text, required this.onPressed});
 
   final String text;
   final VoidCallback onPressed;
 
   @override
-  State<_DialogButton> createState() => _DialogButtonState();
+  State<_SendNowButton> createState() => _SendNowButtonState();
 }
 
-class _DialogButtonState extends State<_DialogButton> {
+class _SendNowButtonState extends State<_SendNowButton> {
   bool _isPressed = false;
 
   @override
   Widget build(BuildContext context) {
-    // A bare GestureDetector has no button role, so screen readers did not
-    // announce the countdown's Cancel as something you can press.
+    return Semantics(
+      button: true,
+      label: widget.text == 'Send now' ? 'Send SOS now' : 'Record SOS now',
+      onTap: widget.onPressed,
+      excludeSemantics: true,
+      // Pointer events, so a shaking finger that drifts still sends.
+      child: Listener(
+        behavior: HitTestBehavior.opaque,
+        onPointerDown: (_) {
+          setState(() => _isPressed = true);
+          HapticFeedback.heavyImpact();
+        },
+        onPointerUp: (_) {
+          setState(() => _isPressed = false);
+          widget.onPressed();
+        },
+        onPointerCancel: (_) => setState(() => _isPressed = false),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 120),
+          curve: Curves.easeInOut,
+          constraints: const BoxConstraints(minHeight: 72),
+          padding: const EdgeInsets.all(Dimensions.sixteen),
+          decoration: BoxDecoration(
+            color: _isPressed ? context.heroSurface : context.heroInk,
+            border: Border.all(
+              color: _isPressed
+                  ? context.heroInk.withValues(alpha: 0.24)
+                  : Colors.transparent,
+              width: 1.5,
+            ),
+            borderRadius: BorderRadius.circular(Dimensions.circular),
+          ),
+          child: Center(
+            child: Text(
+              widget.text,
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.w700,
+                color: _isPressed ? context.heroInk : context.heroSurface,
+                letterSpacing: 0.3,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Cancel needs a one-second hold, so a brush or a jerking hand cannot end
+/// the SOS. A screen reader's double tap is already deliberate, so it
+/// cancels straight away.
+class _HoldToCancelButton extends StatefulWidget {
+  const _HoldToCancelButton({required this.onCancel});
+
+  final VoidCallback onCancel;
+
+  @override
+  State<_HoldToCancelButton> createState() => _HoldToCancelButtonState();
+}
+
+class _HoldToCancelButtonState extends State<_HoldToCancelButton>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _hold = AnimationController(
+    vsync: this,
+    duration: CountdownAlertDialog.holdToCancel,
+  )..addStatusListener(_onStatus);
+  int? _pointer;
+  bool _letGoEarly = false;
+
+  void _onStatus(AnimationStatus status) {
+    if (status == AnimationStatus.completed) {
+      HapticFeedback.heavyImpact();
+      widget.onCancel();
+    }
+  }
+
+  void _down(PointerDownEvent e) {
+    if (_pointer != null) return;
+    _pointer = e.pointer;
+    HapticFeedback.selectionClick();
+    setState(() => _letGoEarly = false);
+    _hold.forward(from: 0);
+  }
+
+  void _up(PointerEvent e) {
+    if (e.pointer != _pointer) return;
+    _pointer = null;
+    if (_hold.isCompleted) return;
+    _hold.reset();
+    setState(() => _letGoEarly = true);
+  }
+
+  @override
+  void dispose() {
+    _hold.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final Color ink = context.heroInk;
     return Semantics(
       button: true,
       label: 'Cancel SOS',
-      onTap: widget.onPressed,
+      hint: 'Hold for one second to cancel',
+      onTap: widget.onCancel,
       excludeSemantics: true,
-      child: _buildTapTarget(context),
-    );
-  }
-
-  Widget _buildTapTarget(BuildContext context) {
-    return GestureDetector(
-      onTapDown: (_) {
-        setState(() => _isPressed = true);
-        HapticFeedback.heavyImpact();
-      },
-      onTapUp: (_) {
-        setState(() => _isPressed = false);
-        widget.onPressed();
-      },
-      onTapCancel: () => setState(() => _isPressed = false),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 120),
-        curve: Curves.easeInOut,
-        constraints: const BoxConstraints(minHeight: 72),
-        padding: const EdgeInsets.symmetric(
-          vertical: Dimensions.sixteen,
-          horizontal: Dimensions.sixteen,
-        ),
-        decoration: BoxDecoration(
-          color: _isPressed ? context.heroSurface : context.heroInk,
-          border: Border.all(
-            color: _isPressed
-                ? context.heroInk.withValues(alpha: 0.24)
-                : Colors.transparent,
-            width: 1.5,
+      child: Listener(
+        behavior: HitTestBehavior.opaque,
+        onPointerDown: _down,
+        onPointerUp: _up,
+        onPointerCancel: _up,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 60),
+          decoration: BoxDecoration(
+            border: Border.all(color: ink.withValues(alpha: 0.6), width: 1.5),
+            borderRadius: BorderRadius.circular(Dimensions.circular),
           ),
-          borderRadius: BorderRadius.circular(Dimensions.circular),
-        ),
-        child: Center(
-          child: Text(
-            widget.text,
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-              fontWeight: FontWeight.w700,
-              color: _isPressed ? context.heroInk : context.heroSurface,
-              letterSpacing: 0.3,
-            ),
+          clipBehavior: Clip.antiAlias,
+          child: Stack(
+            alignment: Alignment.center,
+            children: <Widget>[
+              // Fills left to right while held.
+              Positioned.fill(
+                child: AnimatedBuilder(
+                  animation: _hold,
+                  builder: (BuildContext context, Widget? _) => Align(
+                    alignment: Alignment.centerLeft,
+                    child: FractionallySizedBox(
+                      widthFactor: _hold.value,
+                      heightFactor: 1,
+                      child: ColoredBox(color: ink.withValues(alpha: 0.24)),
+                    ),
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(Dimensions.twelve),
+                child: Text(
+                  _letGoEarly ? 'Keep holding to cancel' : 'Hold to cancel',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: ink,
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),

@@ -23,6 +23,7 @@ import 'package:seizure_app/features/sos/widgets/active_heads_up_card.dart';
 import 'package:seizure_app/features/sos/widgets/contact_status_row.dart';
 import 'package:seizure_app/features/sos/widgets/sos_bystander_panel.dart';
 import 'package:seizure_app/features/sos/widgets/sos_button_widget.dart';
+import 'package:seizure_app/features/sos/widgets/sos_cancelled_notice.dart';
 import 'package:seizure_app/features/sos/widgets/sos_contacts_summary.dart';
 import 'package:seizure_app/features/sos/widgets/sos_off_state.dart';
 import 'package:seizure_app/features/sos/widgets/sos_on_phone_setting.dart';
@@ -40,6 +41,7 @@ class SosView extends StatelessWidget {
     required bool hasRecipients,
     VoidCallback? onComplete,
   }) {
+    sosVm.countdownStarted(hasRecipients: hasRecipients);
     unawaited(
       showDialog<void>(
         context: context,
@@ -50,7 +52,10 @@ class SosView extends StatelessWidget {
             Navigator.pop(context);
             sosVm.startSos();
           },
-          onCancel: () => Navigator.pop(context),
+          onCancel: () {
+            Navigator.pop(context);
+            sosVm.countdownCancelled();
+          },
         ),
       ).whenComplete(() => onComplete?.call()),
     );
@@ -348,31 +353,45 @@ class SosView extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Obx(() {
-            final HeadsUpViewModel headsUpVm = HeadsUpViewModel.instance();
-            if (headsUpVm.missedCheckIns.isEmpty) {
-              return const SizedBox.shrink();
-            }
-            return Padding(
-              padding: const EdgeInsets.only(bottom: Dimensions.twentyFour),
-              child: MissedCheckInCard(
-                vm: headsUpVm,
-                alert: headsUpVm.missedCheckIns.first,
-              ),
-            );
-          }),
-          Obx(() {
             final bool hasRecipients = contactsVm.contacts.any(
               (c) => c.isPushReady,
             );
             return Center(
               child: SOSButton(
                 hasRecipients: hasRecipients,
-                prompt: hasRecipients
-                    ? 'Tap anywhere to send SOS'
-                    : 'Tap anywhere to record SOS',
+                prompt: hasRecipients ? 'Tap to send SOS' : 'Tap to record SOS',
                 shimmer: true,
                 onPressed: () =>
                     _handleSOS(context, sosVm, hasRecipients: hasRecipients),
+              ),
+            );
+          }),
+          // Everything that comes and goes sits below the target, so the SOS
+          // button is always in the same place.
+          Obx(
+            () => sosVm.countdownJustCancelled.value
+                ? Padding(
+                    padding: const EdgeInsets.only(top: Dimensions.sixteen),
+                    child: SosCancelledNotice(
+                      onSendNow: () {
+                        HapticFeedback.heavyImpact();
+                        sosVm.startSos();
+                      },
+                      onDismiss: sosVm.dismissCancelledNotice,
+                    ),
+                  )
+                : const SizedBox.shrink(),
+          ),
+          Obx(() {
+            final HeadsUpViewModel headsUpVm = HeadsUpViewModel.instance();
+            if (headsUpVm.missedCheckIns.isEmpty) {
+              return const SizedBox.shrink();
+            }
+            return Padding(
+              padding: const EdgeInsets.only(top: Dimensions.sixteen),
+              child: MissedCheckInCard(
+                vm: headsUpVm,
+                alert: headsUpVm.missedCheckIns.first,
               ),
             );
           }),

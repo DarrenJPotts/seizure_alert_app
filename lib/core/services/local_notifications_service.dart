@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:get/get.dart';
+import 'package:seizure_app/core/services/call_service.dart';
 import 'package:seizure_app/core/dtos/medication_reminder_dto.dart';
 import 'package:seizure_app/core/helpers/reminder_schedule.dart';
 import 'package:timezone/data/latest.dart' as tz_data;
@@ -34,6 +35,11 @@ class LocalNotificationsService extends GetxService
   static const String alertChannelId = 'seizure_alerts_v2';
   static const String medicationChannelId = 'medication_reminders';
   static const int nearbyEmergencyNotificationId = 900001;
+
+  /// This phone's own SOS: the countdown, then bystander steps on the lock
+  /// screen while the SOS is active.
+  static const int ownSosNotificationId = 900002;
+  static const String ownSosChannelId = 'own_sos';
   final _androidChannel = const AndroidNotificationChannel(
     alertChannelId,
     'Emergency alerts',
@@ -42,6 +48,15 @@ class LocalNotificationsService extends GetxService
     importance: Importance.max,
     playSound: true,
     sound: RawResourceAndroidNotificationSound('seizure_alert'),
+  );
+  final _ownSosChannel = const AndroidNotificationChannel(
+    ownSosChannelId,
+    'Your SOS',
+    description:
+        'A sound when your SOS countdown starts, and first-aid steps on the '
+        'lock screen while your SOS is active.',
+    importance: Importance.high,
+    playSound: true,
   );
   final _medicationChannel = const AndroidNotificationChannel(
     medicationChannelId,
@@ -93,6 +108,11 @@ class LocalNotificationsService extends GetxService
             AndroidFlutterLocalNotificationsPlugin
           >()
           ?.createNotificationChannel(_medicationChannel);
+      await _flutterLocalNotificationsPlugin
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >()
+          ?.createNotificationChannel(_ownSosChannel);
 
       tz_data.initializeTimeZones();
       _isFlutterLocalNotificationInitialized = true;
@@ -212,6 +232,83 @@ class LocalNotificationsService extends GetxService
 
   Future<void> cancelNearbyEmergencyAlert() =>
       cancelNotification(nearbyEmergencyNotificationId);
+
+  /// Sounds once when the SOS countdown starts, so someone whose vision is
+  /// disturbed, or a bystander, can tell it is running. Follows the phone's
+  /// silent switch.
+  Future<void> showOwnSosCountdown({required bool hasRecipients}) =>
+      _showOwnSos(
+        title: hasRecipients ? 'SOS sends in 10 seconds' : 'SOS countdown',
+        body: hasRecipients
+            ? 'Your circle will be alerted when the timer ends.'
+            : 'No one will be notified. SOS will be recorded only.',
+        sound: true,
+      );
+
+  /// Shown on the lock screen while this phone's SOS is active, so a
+  /// bystander who cannot unlock the phone still sees what to do. Lock
+  /// screens always offer Emergency call without unlocking.
+  Future<void> showOwnSosActive({String seizurePlan = ''}) {
+    final String plan = seizurePlan.trim();
+    return _showOwnSos(
+      title: 'Seizure SOS sent from this phone',
+      body: plan.isNotEmpty
+          ? '$plan\nIf it lasts over 5 minutes, call '
+                '${CallService.emergencyNumber} with Emergency call on '
+                'this screen.'
+          // The same steps, in the same voice, as the SOS screen's
+          // bystander panel.
+          : 'Stay with me and time the seizure. Cushion my head. Don’t '
+                'hold me down or put anything in my mouth. When the jerking '
+                'stops, roll me onto my side. If it lasts over 5 minutes, '
+                'call ${CallService.emergencyNumber} with Emergency call on '
+                'this screen.',
+      sound: false,
+    );
+  }
+
+  Future<void> cancelOwnSos() => cancelNotification(ownSosNotificationId);
+
+  Future<void> _showOwnSos({
+    required String title,
+    required String body,
+    required bool sound,
+  }) async {
+    if (!_isFlutterLocalNotificationInitialized) return;
+    try {
+      await _flutterLocalNotificationsPlugin.show(
+        id: ownSosNotificationId,
+        title: title,
+        body: body,
+        notificationDetails: NotificationDetails(
+          android: AndroidNotificationDetails(
+            _ownSosChannel.id,
+            _ownSosChannel.name,
+            channelDescription: _ownSosChannel.description,
+            importance: Importance.high,
+            priority: Priority.high,
+            playSound: sound,
+            onlyAlertOnce: !sound,
+            category: AndroidNotificationCategory.alarm,
+            visibility: NotificationVisibility.public,
+            ongoing: true,
+            autoCancel: false,
+            styleInformation: BigTextStyleInformation(body),
+          ),
+          iOS: DarwinNotificationDetails(
+            presentAlert: true,
+            presentBanner: true,
+            presentList: true,
+            presentSound: sound,
+            interruptionLevel: InterruptionLevel.timeSensitive,
+          ),
+        ),
+        payload: '/',
+      );
+    } catch (error) {
+      debugPrint('[LocalNotificationsService] Error showing own SOS: $error');
+    }
+  }
 
   Future<void> replaceMedicationReminders({
     required List<MedicationReminderDto> previous,

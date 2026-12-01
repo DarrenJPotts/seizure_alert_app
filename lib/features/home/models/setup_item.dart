@@ -6,6 +6,7 @@ enum SetupItemId {
   connected,
   location,
   notifications,
+  homeWidget,
   watch,
   card,
 }
@@ -59,6 +60,7 @@ class SetupInputs {
     this.notificationsOn = false,
     this.locationOn = false,
     this.watchPaired = false,
+    this.homeWidgetAdded = false,
     this.medicalCardFilled = false,
   });
 
@@ -71,6 +73,9 @@ class SetupInputs {
   final bool notificationsOn;
   final bool locationOn;
   final bool watchPaired;
+
+  /// The SOS widget is on the home screen: the fastest way to start an SOS.
+  final bool homeWidgetAdded;
   final bool medicalCardFilled;
 }
 
@@ -163,6 +168,15 @@ List<SetupItem> buildSetupItems(SetupInputs inputs) {
           ? 'On'
           : 'For Heads Up check-ins and reminders.',
       done: inputs.notificationsOn,
+    ),
+    SetupItem(
+      id: SetupItemId.homeWidget,
+      title: 'Add SOS to your home screen',
+      detail: inputs.homeWidgetAdded
+          ? 'Added'
+          : 'Start an SOS without opening the app.',
+      done: inputs.homeWidgetAdded,
+      optional: true,
     ),
     SetupItem(
       id: SetupItemId.watch,

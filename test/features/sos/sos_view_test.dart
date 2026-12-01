@@ -11,6 +11,7 @@ import 'package:seizure_app/core/services/alert_drill_service.dart';
 import 'package:seizure_app/core/services/app_mode_service.dart';
 import 'package:seizure_app/core/services/circle_invite_service.dart';
 import 'package:seizure_app/core/services/firebase_collections_service.dart';
+import 'package:seizure_app/core/services/screen_awake.dart';
 import 'package:seizure_app/core/themes/app_theme.dart';
 import 'package:seizure_app/features/contacts/view_models/contacts_view_model.dart';
 import 'package:seizure_app/features/heads_up/view_models/heads_up_view_model.dart';
@@ -149,7 +150,7 @@ void main() {
     await pumpSos(tester);
 
     expect(find.bySemanticsLabel('Send SOS alert'), findsOneWidget);
-    expect(find.text('Tap anywhere to send SOS'), findsOneWidget);
+    expect(find.text('Tap to send SOS'), findsOneWidget);
     expect(
       find.text('Alerts Mom and Jordan. 10 seconds to cancel.'),
       findsOneWidget,
@@ -157,16 +158,66 @@ void main() {
     expect(find.text('Heads Up — I feel off'), findsOneWidget);
 
     // The prompt is part of the target: tapping it starts the countdown.
-    await tester.tap(find.text('Tap anywhere to send SOS'));
+    await tester.tap(find.text('Tap to send SOS'));
     await tester.pump();
     expect(find.text('SOS COUNTDOWN'), findsOneWidget);
-    await tester.tap(find.text('Cancel'));
-    // Not pumpAndSettle: the ring's shimmer loops.
+    final TestGesture hold = await tester.startGesture(
+      tester.getCenter(find.text('Hold to cancel')),
+    );
     await tester.pump();
+    // Not pumpAndSettle: the ring's shimmer loops.
+    await tester.pump(const Duration(milliseconds: 1100));
+    await hold.up();
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('SOS COUNTDOWN'), findsNothing);
     expect(sos.activeSos.value, isNull);
+
+    // A cancel is said out loud, with a way to send after all.
+    expect(find.text('SOS cancelled. Nothing was sent.'), findsOneWidget);
+    expect(find.text('Send SOS now'), findsOneWidget);
+    await tester.pump(SosViewModel.cancelledNoticeFor);
+    await tester.pump();
+    expect(find.text('SOS cancelled. Nothing was sent.'), findsNothing);
     handle.dispose();
+  });
+
+  testWidgets('a press that drifts with a tremor still starts the countdown', (
+    tester,
+  ) async {
+    await setUpShell(sosOff: false);
+    contacts.contacts.assignAll(<ContactDto>[_contact('a', 'Mom')]);
+    await pumpSos(tester);
+
+    final TestGesture press = await tester.startGesture(
+      tester.getCenter(find.text('SOS')),
+    );
+    await press.moveBy(const Offset(40, 0));
+    await press.moveBy(const Offset(-25, 20));
+    await press.up();
+    await tester.pump();
+    expect(find.text('SOS COUNTDOWN'), findsOneWidget);
+    final TestGesture hold = await tester.startGesture(
+      tester.getCenter(find.text('Hold to cancel')),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 1100));
+    await hold.up();
+    await tester.pump(SosViewModel.cancelledNoticeFor);
+  });
+
+  testWidgets('a long drag from the target does not start the countdown', (
+    tester,
+  ) async {
+    await setUpShell(sosOff: false);
+    await pumpSos(tester);
+
+    final TestGesture press = await tester.startGesture(
+      tester.getCenter(find.text('SOS')),
+    );
+    await press.moveBy(const Offset(150, 0));
+    await press.up();
+    await tester.pump();
+    expect(find.text('SOS COUNTDOWN'), findsNothing);
   });
 
   testWidgets('idle SOS with nobody to alert keeps the warning', (
@@ -181,7 +232,7 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.text('Tap anywhere to record SOS'), findsOneWidget);
+    expect(find.text('Tap to record SOS'), findsOneWidget);
   });
 
   testWidgets('idle SOS fits at 200% text', (tester) async {
@@ -242,5 +293,54 @@ void main() {
       'Mom, Jordan and 2 others',
     );
     expect(whoWillBeAlerted(<String>[' ']), 'your circle');
+  });
+
+  for (final bool sosOff in <bool>[false, true]) {
+    testWidgets('reopens on SOS after two minutes away (SOS off=$sosOff)', (
+      tester,
+    ) async {
+      await setUpShell(sosOff: sosOff);
+      DateTime clock = DateTime(2026, 12, 1, 9);
+      root.now = () => clock;
+      root.currentIndex.value = AppTab.home;
+
+      root.didChangeAppLifecycleState(AppLifecycleState.paused);
+      clock = clock.add(const Duration(seconds: 30));
+      root.didChangeAppLifecycleState(AppLifecycleState.resumed);
+      expect(root.currentIndex.value, AppTab.home, reason: 'a quick switch');
+
+      root.didChangeAppLifecycleState(AppLifecycleState.paused);
+      clock = clock.add(RootViewModel.returnToSosAfter);
+      root.didChangeAppLifecycleState(AppLifecycleState.resumed);
+      expect(
+        root.currentIndex.value,
+        sosOff ? AppTab.home : AppTab.sos,
+        reason: 'with SOS off there is no SOS button to reach for',
+      );
+    });
+  }
+
+  testWidgets('an active SOS keeps the screen on until it ends', (
+    tester,
+  ) async {
+    final List<bool> calls = <bool>[];
+    final Future<void> Function(bool) original = ScreenAwake.toggle;
+    ScreenAwake.reset();
+    ScreenAwake.toggle = (bool on) async => calls.add(on);
+    addTearDown(() => ScreenAwake.toggle = original);
+
+    await setUpShell(sosOff: false);
+    sos.activeSos.value = AlertDto(
+      id: 'sos-1',
+      userId: 'user',
+      type: AlertType.sos,
+      status: AlertStatus.sent,
+      createdAt: DateTime(2026, 12, 1, 9),
+    );
+    await tester.pump();
+    expect(calls, <bool>[true]);
+    sos.activeSos.value = null;
+    await tester.pump();
+    expect(calls, <bool>[true, false]);
   });
 }

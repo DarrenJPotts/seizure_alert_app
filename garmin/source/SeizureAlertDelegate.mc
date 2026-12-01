@@ -19,17 +19,30 @@ class SeizureAlertDelegate extends WatchUi.BehaviorDelegate {
         }
         if (view.state.equals("countdown")) {
             if (key == WatchUi.KEY_ENTER || key == WatchUi.KEY_START) { view.sendSos(); return true; }
-            if (key == WatchUi.KEY_ESC) { view.cancelCountdown(); return true; }
+            // One BACK press only arms the cancel; a second within three
+            // seconds cancels. A single stray press used to end the SOS.
+            if (key == WatchUi.KEY_ESC) { view.backDuringCountdown(); return true; }
             return true;
         }
         if (key == WatchUi.KEY_ENTER || key == WatchUi.KEY_START) {
-            showActions();
+            // SELECT starts the SOS countdown straight away; the other
+            // actions are on MENU (hold UP) or a tap.
+            if (view.canStartSos()) { view.startSosCountdown(); }
+            else { showActions(); }
             return true;
         }
         return false;
     }
 
+    function onMenu() {
+        if (view.state.equals("countdown") || view.state.equals("pairing")) { return true; }
+        showActions();
+        return true;
+    }
+
     function onTap(clickEvent) {
+        // Ignored during the countdown, so a touch cannot interrupt it.
+        if (view.state.equals("countdown")) { return true; }
         showActions();
         return true;
     }
@@ -45,6 +58,7 @@ class SeizureAlertDelegate extends WatchUi.BehaviorDelegate {
             if (!view.isSosOff()) {
                 menu.addItem(new WatchUi.MenuItem("Send SOS", null, "sos", null));
             }
+            menu.addItem(new WatchUi.MenuItem("Heads Up 10 min", null, "heads10", null));
             menu.addItem(new WatchUi.MenuItem("Heads Up 30 min", null, "heads30", null));
             menu.addItem(new WatchUi.MenuItem("Heads Up 60 min", null, "heads60", null));
             menu.addItem(new WatchUi.MenuItem("Heads Up 120 min", null, "heads120", null));
@@ -68,6 +82,7 @@ class SeizureAlertMenuDelegate extends WatchUi.Menu2InputDelegate {
         if (id.equals("sos")) { view.startSosCountdown(); }
         else if (id.equals("cancel")) { view.performAction("cancel", { :alertId => view.alertId }); }
         else if (id.equals("checkIn")) { view.performAction("checkIn", { :headsUpId => view.headsUpId }); }
+        else if (id.equals("heads10")) { view.performAction("headsUp", { :durationMinutes => 10 }); }
         else if (id.equals("heads30")) { view.performAction("headsUp", { :durationMinutes => 30 }); }
         else if (id.equals("heads60")) { view.performAction("headsUp", { :durationMinutes => 60 }); }
         else if (id.equals("heads120")) { view.performAction("headsUp", { :durationMinutes => 120 }); }

@@ -73,14 +73,14 @@ class SosStatusBoardHeader extends StatelessWidget {
               alignment: Alignment.centerLeft,
               child: Text(
                 elapsedLabel,
-                style: context.design.displayFace(
-                  TextStyle(
-                    fontSize: 56,
-                    fontWeight: FontWeight.w700,
-                    height: 1,
-                    color: context.heroInk,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                  ),
+                // Solid face: a bystander timing the seizure reads this, and
+                // dotted digits are hard to read in sunlight.
+                style: TextStyle(
+                  fontSize: 56,
+                  fontWeight: FontWeight.w700,
+                  height: 1,
+                  color: context.heroInk,
+                  fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),
             ),
@@ -245,15 +245,32 @@ Future<void> confirmCancelSos(
         'Your circle will be told you are OK and will stop responding. '
         'Only do this if you no longer need help.',
       ),
+      // Stacked, full width and 52 dp: two small side-by-side text buttons
+      // were easy to mix up with a shaking hand. Keeping the alert is the
+      // first and filled one.
+      actionsAlignment: MainAxisAlignment.center,
       actions: <Widget>[
-        TextButton(
-          onPressed: () => Navigator.of(ctx).pop(false),
-          child: const Text('Keep alert active'),
-        ),
-        TextButton(
-          onPressed: () => Navigator.of(ctx).pop(true),
-          style: TextButton.styleFrom(foregroundColor: Colors.red.shade400),
-          child: const Text('Cancel alert'),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            ElevatedButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              style: ElevatedButton.styleFrom(
+                minimumSize: const Size.fromHeight(52),
+              ),
+              child: const Text('Keep alert active'),
+            ),
+            const SizedBox(height: Dimensions.twelve),
+            OutlinedButton(
+              onPressed: () => Navigator.of(ctx).pop(true),
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size.fromHeight(52),
+                foregroundColor: Theme.of(ctx).colorScheme.error,
+                side: BorderSide(color: Theme.of(ctx).colorScheme.error),
+              ),
+              child: const Text('Cancel alert'),
+            ),
+          ],
         ),
       ],
     ),

@@ -87,7 +87,15 @@ abstract final class AppTab {
   static const int profile = 4;
 }
 
-class RootViewModel extends GetxController {
+class RootViewModel extends GetxController with WidgetsBindingObserver {
+  /// After this long away, the app reopens on SOS whatever tab was last
+  /// open. Someone reaching for SOS should not have to find it first.
+  static const Duration returnToSosAfter = Duration(minutes: 2);
+
+  @visibleForTesting
+  DateTime Function() now = DateTime.now;
+  DateTime? _leftAt;
+
   final AppModeService _appMode = AppModeService.instance();
 
   RxBool get caregiverMode => _appMode.caregiverMode;
@@ -103,6 +111,7 @@ class RootViewModel extends GetxController {
   @override
   void onInit() {
     super.onInit();
+    WidgetsBinding.instance.addObserver(this);
     // With SOS off the app opens on Home, which leads with the people this
     // user looks out for.
     if (caregiverMode.value) currentIndex.value = AppTab.home;
@@ -184,6 +193,21 @@ class RootViewModel extends GetxController {
             }
           });
         }
+      }
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused) {
+      _leftAt ??= now();
+    } else if (state == AppLifecycleState.resumed) {
+      final DateTime? left = _leftAt;
+      _leftAt = null;
+      if (left != null &&
+          sosOnThisPhone &&
+          now().difference(left) >= returnToSosAfter) {
+        currentIndex.value = AppTab.sos;
       }
     }
   }
@@ -275,6 +299,7 @@ class RootViewModel extends GetxController {
 
   @override
   void onClose() {
+    WidgetsBinding.instance.removeObserver(this);
     _widgetActionWorker?.dispose();
     _modeWorker?.dispose();
     super.onClose();

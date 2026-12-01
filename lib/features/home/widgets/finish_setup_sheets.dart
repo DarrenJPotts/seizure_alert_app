@@ -43,6 +43,11 @@ Future<void> openSetupItem(
         builder: (_) => _PermissionSheet(vm: vm, id: item.id),
       );
       return;
+    case SetupItemId.homeWidget:
+      if (Get.isRegistered<ProfileViewModel>()) {
+        await Get.find<ProfileViewModel>().addHomeWidget();
+      }
+      return;
     case SetupItemId.watch:
       await showWatchSheet(context, vm);
       return;

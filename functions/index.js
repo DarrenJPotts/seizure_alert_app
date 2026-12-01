@@ -439,7 +439,7 @@ exports.wearableAction = onRequest(
 
     if (action === "headsUp") {
       const durationMinutes = Number(request.body?.durationMinutes);
-      if (![30, 60, 120].includes(durationMinutes)) {
+      if (![5, 10, 30, 60, 120].includes(durationMinutes)) {
         return sendJson(response, 400, { error: "duration" });
       }
       const headsUpRef = db.collection("headsUp").doc();

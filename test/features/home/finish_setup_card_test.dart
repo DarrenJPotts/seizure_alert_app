@@ -63,7 +63,7 @@ ContactDto _contact({String name = 'Naledi', String? linkedUid}) => ContactDto(
 
 void main() {
   group('buildSetupItems', () {
-    test('with SOS on: account plus five items, Circle flagged', () {
+    test('with SOS on: account plus six items, Circle flagged', () {
       final List<SetupItem> items = buildSetupItems(
         const SetupInputs(sosOff: false),
       );
@@ -72,9 +72,16 @@ void main() {
         SetupItemId.circle,
         SetupItemId.location,
         SetupItemId.notifications,
+        SetupItemId.homeWidget,
         SetupItemId.watch,
         SetupItemId.card,
       ]);
+      expect(
+        items
+            .where((SetupItem i) => i.optional)
+            .map((SetupItem i) => i.id),
+        <SetupItemId>[SetupItemId.homeWidget, SetupItemId.watch],
+      );
       expect(items.first.done, isTrue);
       expect(items.first.locked, isTrue);
       expect(items.where((SetupItem i) => i.done), hasLength(1));
@@ -230,9 +237,10 @@ void main() {
       await setUpServices(sosOff: false);
       await pumpCard(tester);
 
-      // The watch is optional: not counted until it is paired.
+      // The widget and the watch are optional: not counted until done.
       expect(find.text('1/5'), findsOneWidget);
-      expect(find.text('OPTIONAL'), findsOneWidget);
+      expect(find.text('OPTIONAL'), findsNWidgets(2));
+      expect(find.text('Add SOS to your home screen'), findsOneWidget);
       expect(find.text('Add someone to your Circle'), findsOneWidget);
       expect(find.text('Allow location for alerts'), findsOneWidget);
       expect(find.text('Pair your watch'), findsOneWidget);
