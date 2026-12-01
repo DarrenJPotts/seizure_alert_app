@@ -17,6 +17,10 @@ extension AppPalette on BuildContext {
   Color get heroInk => design.neumorphic ? ink : Colors.white;
   Color get secondaryInk => MediaQuery.highContrastOf(this)
       ? ink
+      : design.neumorphic
+      ? (Theme.of(this).brightness == Brightness.dark
+            ? AppDesign.neuMutedDark
+            : AppDesign.neuMutedLight)
       : Theme.of(this).brightness == Brightness.dark
       ? const Color(0xFFB0B0B0)
       : const Color(0xFF595959);

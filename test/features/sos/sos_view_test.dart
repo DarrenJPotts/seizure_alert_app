@@ -12,6 +12,7 @@ import 'package:seizure_app/core/services/app_mode_service.dart';
 import 'package:seizure_app/core/services/circle_invite_service.dart';
 import 'package:seizure_app/core/services/firebase_collections_service.dart';
 import 'package:seizure_app/core/services/screen_awake.dart';
+import 'package:seizure_app/core/themes/app_design.dart';
 import 'package:seizure_app/core/themes/app_theme.dart';
 import 'package:seizure_app/features/contacts/view_models/contacts_view_model.dart';
 import 'package:seizure_app/features/heads_up/view_models/heads_up_view_model.dart';
@@ -69,14 +70,18 @@ void main() {
     root = Get.put<RootViewModel>(_Root()) as _Root;
   }
 
-  Future<void> pumpSos(WidgetTester tester, {double textScale = 1}) async {
+  Future<void> pumpSos(
+    WidgetTester tester, {
+    double textScale = 1,
+    ThemeData? theme,
+  }) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(
       GetMaterialApp(
-        theme: AppTheme.lightTheme,
+        theme: theme ?? AppTheme.lightTheme,
         home: MediaQuery(
           data: MediaQueryData(
             size: const Size(390, 844),
@@ -342,5 +347,36 @@ void main() {
     sos.activeSos.value = null;
     await tester.pump();
     expect(calls, <bool>[true, false]);
+  });
+
+  testWidgets('neumorphic SOS has a title row, a status pill and the disc caption', (
+    tester,
+  ) async {
+    await setUpShell(sosOff: false);
+    contacts.contacts.assignAll(<ContactDto>[_contact('a', 'Mom')]);
+    await pumpSos(
+      tester,
+      theme: AppTheme.lightFor(AppDesignStyle.neumorphic),
+    );
+    expect(find.text('Ready · 1 in your Circle'), findsOneWidget);
+    expect(find.text('Tap for help'), findsOneWidget);
+    expect(find.byTooltip('Alert history'), findsOneWidget);
+    expect(find.text('Tap to send SOS'), findsNothing);
+
+    contacts.contacts.clear();
+    await tester.pump();
+    expect(find.text('Nobody to alert yet'), findsOneWidget);
+    expect(find.text('Tap to record'), findsOneWidget);
+  });
+
+  testWidgets('neumorphic SOS fits at 200% text', (tester) async {
+    await setUpShell(sosOff: false);
+    contacts.contacts.assignAll(<ContactDto>[_contact('a', 'Mom')]);
+    await pumpSos(
+      tester,
+      textScale: 2,
+      theme: AppTheme.lightFor(AppDesignStyle.neumorphic),
+    );
+    expect(tester.takeException(), isNull);
   });
 }

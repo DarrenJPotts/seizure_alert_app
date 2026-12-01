@@ -13,6 +13,7 @@ import 'package:seizure_app/core/enums/generic_screen_states.dart';
 import 'package:seizure_app/core/routes/app_routes.dart';
 import 'package:seizure_app/core/services/call_service.dart';
 import 'package:seizure_app/core/widgets/alert_map_widget.dart';
+import 'package:seizure_app/core/widgets/neu_well.dart';
 import 'package:seizure_app/core/widgets/bottom_sheet/app_bottom_sheet.dart';
 import 'package:seizure_app/features/contacts/view_models/contacts_view_model.dart';
 import 'package:seizure_app/features/heads_up/view_models/heads_up_view_model.dart';
@@ -352,14 +353,30 @@ class SosView extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          // Neumorphic: a title row with the history button, and an inset
+          // status pill saying whether SOS will reach anyone.
+          if (context.design.neumorphic) ...<Widget>[
+            _neuHeader(context),
+            const SizedBox(height: Dimensions.sixteen),
+            Obx(() => _neuStatusPill(context, contactsVm)),
+            const SizedBox(height: Dimensions.twentyFour),
+          ],
           Obx(() {
             final bool hasRecipients = contactsVm.contacts.any(
               (c) => c.isPushReady,
             );
+            final bool neu = context.design.neumorphic;
             return Center(
               child: SOSButton(
                 hasRecipients: hasRecipients,
-                prompt: hasRecipients ? 'Tap to send SOS' : 'Tap to record SOS',
+                prompt: neu
+                    ? null
+                    : hasRecipients
+                    ? 'Tap to send SOS'
+                    : 'Tap to record SOS',
+                discCaption: neu
+                    ? (hasRecipients ? 'Tap for help' : 'Tap to record')
+                    : null,
                 shimmer: true,
                 onPressed: () =>
                     _handleSOS(context, sosVm, hasRecipients: hasRecipients),
@@ -426,13 +443,103 @@ class SosView extends StatelessWidget {
             );
           }),
           const SizedBox(height: Dimensions.eight),
-          // Sent and received alerts, each marked.
-          TextButton.icon(
-            onPressed: () => Get.toNamed(AppRoutes.alertHistory),
-            icon: const Icon(Icons.history),
-            label: const Text('Alert history'),
-          ),
+          // Sent and received alerts, each marked. Neumorphic has it in the
+          // title row instead.
+          if (!context.design.neumorphic)
+            TextButton.icon(
+              onPressed: () => Get.toNamed(AppRoutes.alertHistory),
+              icon: const Icon(Icons.history),
+              label: const Text('Alert history'),
+            ),
         ],
+      ),
+    );
+  }
+
+  Widget _neuHeader(BuildContext context) => Row(
+    children: <Widget>[
+      Expanded(
+        child: Text(
+          'SOS',
+          style: Theme.of(context).textTheme.headlineSmall,
+        ),
+      ),
+      Container(
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: context.paper,
+          boxShadow: AppDesign.neuRaised(Theme.of(context).brightness, depth: 6),
+        ),
+        child: IconButton(
+          tooltip: 'Alert history',
+          onPressed: () {
+            HapticFeedback.selectionClick();
+            Get.toNamed(AppRoutes.alertHistory);
+          },
+          icon: const Icon(Icons.history),
+        ),
+      ),
+    ],
+  );
+
+  /// "Ready · 2 in your Circle" with a green dot, or a red dot when nobody
+  /// would be told. The words carry the meaning; the dot only repeats it.
+  Widget _neuStatusPill(BuildContext context, ContactsViewModel contactsVm) {
+    final GenericScreenStates state = contactsVm.screenState.value;
+    final int ready = contactsVm.contacts
+        .where((ContactDto c) => c.isPushReady)
+        .length;
+    final Brightness b = Theme.of(context).brightness;
+    final (String text, Color dot) = switch (state) {
+      GenericScreenStates.initial ||
+      GenericScreenStates.loading => ('Checking your circle…', context.secondaryInk),
+      GenericScreenStates.error when ready == 0 => (
+        'Circle not loaded · SOS will still try',
+        context.design.accent ?? context.ink,
+      ),
+      _ when ready == 0 => (
+        'Nobody to alert yet',
+        context.design.accent ?? context.ink,
+      ),
+      _ => ('Ready · $ready in your Circle', AppDesign.neuOk(b)),
+    };
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: NeuWell(
+        radius: Dimensions.circular,
+        depth: 4,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: Dimensions.sixteen,
+            vertical: Dimensions.ten,
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Container(
+                width: Dimensions.ten,
+                height: Dimensions.ten,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: dot,
+                  boxShadow: <BoxShadow>[
+                    BoxShadow(color: dot.withValues(alpha: 0.6), blurRadius: 8),
+                  ],
+                ),
+              ),
+              const SizedBox(width: Dimensions.ten),
+              Flexible(
+                child: Text(
+                  text,
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: context.secondaryInk,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

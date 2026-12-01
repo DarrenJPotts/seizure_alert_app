@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:seizure_app/core/constants/dimensions.dart';
+import 'package:seizure_app/core/widgets/neu_well.dart';
 import 'package:seizure_app/features/root/root_view.dart';
 
 /// The one navigation bar. With SOS on: Home, Daily log, the raised SOS
@@ -19,7 +20,9 @@ class FloatingBottomNavWidget extends StatelessWidget {
     top: false,
     minimum: const EdgeInsets.only(bottom: Dimensions.twenty),
     child: Obx(
-      () => controller.sosOnThisPhone
+      () => context.design.neumorphic
+          ? _buildNeuNav(context)
+          : controller.sosOnThisPhone
           ? Padding(
               padding: const EdgeInsets.only(top: Dimensions.thirtyTwo),
               child: _buildPatientNav(context),
@@ -27,6 +30,53 @@ class FloatingBottomNavWidget extends StatelessWidget {
           : _buildSosOffNav(context),
     ),
   );
+
+  /// Neumorphic: one raised bar of icon tabs; the active tab is pressed in
+  /// and its icon turns SOS red. Icons only, as in the design; each tab has
+  /// a tooltip and a spoken label.
+  Widget _buildNeuNav(BuildContext context) {
+    final bool sosOn = controller.sosOnThisPhone;
+    final List<(int, String, IconData, IconData)> tabs =
+        <(int, String, IconData, IconData)>[
+          (AppTab.home, 'Home', Icons.home_outlined, Icons.home_rounded),
+          if (sosOn)
+            (
+              AppTab.dailyLog,
+              'Daily log',
+              Icons.book_outlined,
+              Icons.book_rounded,
+            ),
+          (AppTab.sos, 'SOS', Icons.emergency_outlined, Icons.emergency),
+          (AppTab.circle, 'Circle', Icons.people_outline, Icons.people),
+          (AppTab.profile, 'Profile', Icons.person_outline, Icons.person),
+        ];
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: Dimensions.twentyFour),
+      child: Container(
+        padding: const EdgeInsets.all(Dimensions.eight),
+        decoration: BoxDecoration(
+          color: context.paper,
+          borderRadius: BorderRadius.circular(Dimensions.twentyFour),
+          boxShadow: context.designShadows,
+        ),
+        child: Row(
+          children: <Widget>[
+            for (final (int tab, String label, IconData icon, IconData on)
+                in tabs)
+              Expanded(
+                child: _NeuNavItem(
+                  label: label,
+                  icon: icon,
+                  activeIcon: on,
+                  isActive: controller.currentIndex.value == tab,
+                  onTap: () => controller.changePage(tab),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
 
   Widget _bar(BuildContext context, Widget child) => Container(
     height: 70,
@@ -299,6 +349,63 @@ class _FloatingNavItem extends StatelessWidget {
                 ),
               ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+
+class _NeuNavItem extends StatelessWidget {
+  const _NeuNavItem({
+    required this.label,
+    required this.icon,
+    required this.activeIcon,
+    required this.isActive,
+    required this.onTap,
+  });
+
+  final String label;
+  final IconData icon;
+  final IconData activeIcon;
+  final bool isActive;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final Widget glyph = Icon(
+      isActive ? activeIcon : icon,
+      size: 24,
+      color: isActive
+          ? (context.design.accent ?? context.ink)
+          : context.secondaryInk,
+    );
+    return Tooltip(
+      message: label,
+      child: Semantics(
+        button: true,
+        selected: isActive,
+        label: label,
+        excludeSemantics: true,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () {
+            HapticFeedback.selectionClick();
+            onTap();
+          },
+          child: SizedBox(
+            height: Dimensions.fortyEight,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: Dimensions.four),
+              child: isActive
+                  ? NeuWell(
+                      radius: Dimensions.sixteen,
+                      depth: 4,
+                      child: Center(child: glyph),
+                    )
+                  : Center(child: glyph),
+            ),
           ),
         ),
       ),

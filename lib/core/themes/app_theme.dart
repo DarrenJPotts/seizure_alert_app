@@ -5,6 +5,7 @@ import 'color_schemes.dart';
 import 'colors/dark_colors.dart';
 import 'colors/light_colors.dart';
 import 'app_design.dart';
+import '../widgets/neu_well.dart';
 
 abstract class AppTheme {
   static const String fontFamily = 'RedHatDisplay';
@@ -33,23 +34,33 @@ abstract class AppTheme {
         final dark = brightness == Brightness.dark;
         final design = AppDesign(style);
         var scheme = dark ? AppColorSchemes.dark : AppColorSchemes.light;
+        Color textPrimary = dark
+            ? AppColorsDark.textPrimary
+            : AppColorsLight.textPrimary;
+        Color textSecondary = dark
+            ? AppColorsDark.textSecondary
+            : AppColorsLight.textSecondary;
         if (design.neumorphic) {
-          // One soft surface for page, cards, sheets and dialogs; ink for
-          // primary actions; outlines dark enough for 3:1 on the surface.
-          final Color ink = dark
-              ? const Color(0xFFEDEDED)
-              : const Color(0xFF1C1C1C);
+          // One cool-grey surface for page, cards, buttons, sheets and
+          // dialogs; ink text; field outlines at 3:1 for inputs only.
+          final Color ink = dark ? AppDesign.neuInkDark : AppDesign.neuInkLight;
           final Color field = dark
-              ? const Color(0xFF8A8A8A)
-              : const Color(0xFF7A7A7A);
+              ? const Color(0xFF8A93A3)
+              : const Color(0xFF7B8494);
+          textPrimary = ink;
+          textSecondary = dark ? AppDesign.neuMutedDark : AppDesign.neuMutedLight;
           scheme = scheme.copyWith(
             surface: dark ? AppDesign.neuDark : AppDesign.neuLight,
             onSurface: ink,
+            onSurfaceVariant: textSecondary,
             primary: ink,
-            onPrimary: dark ? const Color(0xFF1C1C1C) : Colors.white,
+            onPrimary: dark ? AppDesign.neuInkLight : Colors.white,
             outline: field,
             outlineVariant: field,
             surfaceContainerHigh: dark
+                ? AppDesign.neuHeroDark
+                : AppDesign.neuHeroLight,
+            surfaceContainerHighest: dark
                 ? AppDesign.neuHeroDark
                 : AppDesign.neuHeroLight,
           );
@@ -57,14 +68,7 @@ abstract class AppTheme {
         return _build(
           scheme,
           design.applyTypography(
-            _textTheme(
-              primary: dark
-                  ? AppColorsDark.textPrimary
-                  : AppColorsLight.textPrimary,
-              secondary: dark
-                  ? AppColorsDark.textSecondary
-                  : AppColorsLight.textSecondary,
-            ),
+            _textTheme(primary: textPrimary, secondary: textSecondary),
           ),
           design,
         );
@@ -83,8 +87,80 @@ abstract class AppTheme {
       alpha: _disabledOpacity,
     );
 
+    // Neumorphic buttons: the page colour, shaped by two shadows, sunk
+    // while pressed; no outline, no ripple. Per-button colours still show.
+    ButtonStyle neu(ButtonStyle base, FontWeight weight) => base.copyWith(
+      elevation: const WidgetStatePropertyAll<double>(0),
+      shadowColor: const WidgetStatePropertyAll<Color>(Colors.transparent),
+      surfaceTintColor: const WidgetStatePropertyAll<Color>(
+        Colors.transparent,
+      ),
+      overlayColor: const WidgetStatePropertyAll<Color>(Colors.transparent),
+      splashFactory: NoSplash.splashFactory,
+      side: const WidgetStatePropertyAll<BorderSide>(BorderSide.none),
+      backgroundColor: WidgetStatePropertyAll<Color>(colorScheme.surface),
+      foregroundColor: WidgetStateProperty.resolveWith(
+        (Set<WidgetState> states) => states.contains(WidgetState.disabled)
+            ? colorScheme.onSurfaceVariant
+            : colorScheme.onSurface,
+      ),
+      shape: WidgetStatePropertyAll<OutlinedBorder>(
+        RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      ),
+      textStyle: WidgetStatePropertyAll<TextStyle?>(
+        textTheme.labelLarge?.copyWith(fontWeight: weight),
+      ),
+      backgroundBuilder:
+          (BuildContext context, Set<WidgetState> states, Widget? child) =>
+              NeuButtonSurface(
+                pressed: states.contains(WidgetState.pressed),
+                disabled: states.contains(WidgetState.disabled),
+                child: child,
+              ),
+    );
+
+    final ButtonStyle elevated = ElevatedButton.styleFrom(
+      backgroundColor: colorScheme.primary,
+      foregroundColor: colorScheme.onPrimary,
+      disabledBackgroundColor: disabled,
+      disabledForegroundColor: colorScheme.onPrimary,
+      elevation: 0,
+      padding: const EdgeInsets.symmetric(vertical: Dimensions.sixteen),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(radiusStandard),
+      ),
+      textStyle: textTheme.labelLarge,
+      minimumSize: const Size(64, 48),
+    );
+    final ButtonStyle filled = FilledButton.styleFrom(
+      backgroundColor: colorScheme.primary,
+      foregroundColor: colorScheme.onPrimary,
+      disabledBackgroundColor: disabled,
+      disabledForegroundColor: colorScheme.onPrimary,
+      elevation: 0,
+      padding: const EdgeInsets.symmetric(vertical: Dimensions.sixteen),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(radiusStandard),
+      ),
+      textStyle: textTheme.labelLarge,
+      minimumSize: const Size(64, 48),
+    );
+    final ButtonStyle outlined = OutlinedButton.styleFrom(
+      foregroundColor: colorScheme.onSurface,
+      disabledForegroundColor: disabled,
+      side: BorderSide(color: colorScheme.outline),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(radiusOutlinedButton),
+      ),
+      textStyle: textTheme.labelLarge,
+      minimumSize: const Size(64, 48),
+    );
+
     return ThemeData(
       useMaterial3: true,
+      focusColor: design.neumorphic
+          ? AppDesign.neuFocus(colorScheme.brightness).withValues(alpha: 0.24)
+          : null,
       brightness: colorScheme.brightness,
       colorScheme: colorScheme,
       textTheme: textTheme,
@@ -152,55 +228,15 @@ abstract class AppTheme {
       ),
 
       elevatedButtonTheme: ElevatedButtonThemeData(
-        style: ElevatedButton.styleFrom(
-          backgroundColor: colorScheme.primary,
-          foregroundColor: colorScheme.onPrimary,
-          disabledBackgroundColor: disabled,
-          disabledForegroundColor: colorScheme.onPrimary,
-          elevation: 0,
-          padding: const EdgeInsets.symmetric(vertical: Dimensions.sixteen),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(radiusStandard),
-          ),
-          textStyle: textTheme.labelLarge,
-          minimumSize: const Size(64, 48),
-        ),
+        style: design.neumorphic ? neu(elevated, FontWeight.w700) : elevated,
       ),
 
       filledButtonTheme: FilledButtonThemeData(
-        style: FilledButton.styleFrom(
-          backgroundColor: colorScheme.primary,
-          foregroundColor: colorScheme.onPrimary,
-          disabledBackgroundColor: disabled,
-          disabledForegroundColor: colorScheme.onPrimary,
-          elevation: 0,
-          padding: const EdgeInsets.symmetric(vertical: Dimensions.sixteen),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(radiusStandard),
-          ),
-          textStyle: textTheme.labelLarge,
-          minimumSize: const Size(64, 48),
-        ),
+        style: design.neumorphic ? neu(filled, FontWeight.w700) : filled,
       ),
 
       outlinedButtonTheme: OutlinedButtonThemeData(
-        style: OutlinedButton.styleFrom(
-          foregroundColor: colorScheme.onSurface,
-          disabledForegroundColor: disabled,
-          // Neumorphic secondary buttons are raised from the page; they
-          // keep the outline so they still read as buttons in sunlight.
-          backgroundColor: design.neumorphic ? colorScheme.surface : null,
-          elevation: design.neumorphic ? 3 : 0,
-          shadowColor: design.neumorphic
-              ? AppDesign.neuShadowDark(colorScheme.brightness)
-              : null,
-          side: BorderSide(color: colorScheme.outline),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(radiusOutlinedButton),
-          ),
-          textStyle: textTheme.labelLarge,
-          minimumSize: const Size(64, 48),
-        ),
+        style: design.neumorphic ? neu(outlined, FontWeight.w600) : outlined,
       ),
 
       textButtonTheme: TextButtonThemeData(

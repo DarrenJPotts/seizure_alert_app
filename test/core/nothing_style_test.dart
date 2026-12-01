@@ -9,8 +9,8 @@ void main() {
   const AppDesign standard = AppDesign(AppDesignStyle.neumorphic);
   const AppDesign nothing = AppDesign(AppDesignStyle.nothing);
 
-  test('both styles use the same red, for SOS only', () {
-    expect(standard.accent, const Color(0xFFD71921));
+  test('both styles have a red for SOS only', () {
+    expect(standard.accent, const Color(0xFFD0303D));
     expect(nothing.accent, const Color(0xFFD71921));
   });
 

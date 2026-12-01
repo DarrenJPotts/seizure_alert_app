@@ -13,7 +13,7 @@ import 'package:seizure_app/core/widgets/app_version_footer.dart';
 void main() {
   test(
     'neumorphic cards share the page colour and are drawn by two shadows, '
-    'with legible monochrome text',
+    'with legible text, white-on-red SOS and no outlines',
     () {
       for (final theme in [
         AppTheme.lightFor(AppDesignStyle.neumorphic),
@@ -25,7 +25,7 @@ void main() {
         final shadows = design.shadows(theme.brightness);
         expect(shadows, hasLength(2), reason: 'a dark and a light shadow');
         expect(shadows.first.offset, isNot(shadows.last.offset));
-        expect(design.accent, const Color(0xFFD71921), reason: 'red SOS');
+        expect(design.accent, const Color(0xFFD0303D), reason: 'red SOS');
         double contrast(Color first, Color second) {
           final a = first.computeLuminance();
           final b = second.computeLuminance();
@@ -40,14 +40,17 @@ void main() {
           contrast(theme.colorScheme.primary, theme.colorScheme.onPrimary),
           greaterThanOrEqualTo(4.5),
         );
-        for (final color in [
-          panel,
-          theme.scaffoldBackgroundColor,
-          theme.colorScheme.primary,
-        ]) {
-          expect(color.r, color.g);
-          expect(color.g, color.b);
-        }
+        expect(
+          contrast(design.onAccent, design.accent!),
+          greaterThanOrEqualTo(4.5),
+          reason: 'white "Tap for help" on the SOS disc',
+        );
+        expect(
+          contrast(theme.textTheme.bodySmall!.color!, panel),
+          greaterThanOrEqualTo(4.5),
+          reason: 'secondary text',
+        );
+        expect(design.borderOpacity, 0, reason: 'shadows shape cards');
       }
     },
   );

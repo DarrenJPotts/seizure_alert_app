@@ -17,6 +17,7 @@ class SOSButton extends StatefulWidget {
     required this.onPressed,
     this.hasRecipients = true,
     this.prompt,
+    this.discCaption,
     this.shimmer = false,
   });
 
@@ -25,6 +26,9 @@ class SOSButton extends StatefulWidget {
 
   /// Shown above the disc, inside the tap target.
   final String? prompt;
+
+  /// Small text under "SOS" on the disc (neumorphic: "Tap for help").
+  final String? discCaption;
 
   /// A slow shimmer round the dot ring. Off under reduced motion.
   final bool shimmer;
@@ -144,6 +148,23 @@ class _SOSButtonState extends State<SOSButton> {
                                   shimmer: widget.shimmer,
                                 ),
                         ),
+                        // A soft red glow under the raised disc.
+                        if (context.design.neumorphic)
+                          Container(
+                            width: innerDiameter * 0.96,
+                            height: innerDiameter * 0.96,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              boxShadow: <BoxShadow>[
+                                BoxShadow(
+                                  color: (context.design.accent ?? context.ink)
+                                      .withValues(alpha: 0.35),
+                                  blurRadius: 36,
+                                  spreadRadius: 4,
+                                ),
+                              ],
+                            ),
+                          ),
                         _disc(context, innerDiameter),
                       ],
                     ),
@@ -177,19 +198,37 @@ class _SOSButtonState extends State<SOSButton> {
         padding: const EdgeInsets.all(Dimensions.sixteen),
         child: FittedBox(
           fit: BoxFit.scaleDown,
-          child: Text(
-            'SOS',
-            // Fixed: the disc scales with the screen, not the text size.
-            // A solid face, not the dot-matrix one: dotted letters break up
-            // with the blurred or doubled vision of an aura, and in sunlight.
-            textScaler: TextScaler.noScaling,
-            style: TextStyle(
-              fontSize: 72,
-              fontWeight: FontWeight.w700,
-              letterSpacing: context.design.accent != null ? 2 : 8,
-              color: _label(context),
-              height: 1,
-            ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Text(
+                'SOS',
+                // Fixed: the disc scales with the screen, not the text size.
+                // A solid face, not the dot-matrix one: dotted letters break
+                // up with the blurred or doubled vision of an aura, and in
+                // sunlight.
+                textScaler: TextScaler.noScaling,
+                style: TextStyle(
+                  fontSize: 72,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: context.design.accent != null ? 2 : 8,
+                  color: _label(context),
+                  height: 1,
+                ),
+              ),
+              if (widget.discCaption != null) ...<Widget>[
+                const SizedBox(height: Dimensions.six),
+                Text(
+                  widget.discCaption!,
+                  textScaler: TextScaler.noScaling,
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w600,
+                    color: _label(context),
+                  ),
+                ),
+              ],
+            ],
           ),
         ),
       ),
@@ -314,7 +353,9 @@ class _CountdownAlertDialogState extends State<CountdownAlertDialog>
       canPop: false,
       child: Dialog(
         insetPadding: EdgeInsets.zero,
-        backgroundColor: context.heroSurface,
+        backgroundColor: context.design.neumorphic
+            ? context.paper
+            : context.heroSurface,
         shape: const RoundedRectangleBorder(),
         child: SafeArea(
           child: Padding(
@@ -369,18 +410,20 @@ class _CountdownAlertDialogState extends State<CountdownAlertDialog>
                                     alignment: Alignment.center,
                                     children: [
                                       Positioned.fill(
-                                        // Emergency screens stay flat and
-                                        // high-contrast: a plain red arc,
-                                        // no well or raised centre.
+                                        // Neumorphic: the red ring runs
+                                        // inside an inset well around a
+                                        // raised disc with the seconds.
                                         child: context.design.neumorphic
-                                            ? CustomPaint(
-                                                painter: _ArcPainter(
-                                                  progress: progress,
-                                                  color:
-                                                      context.design.accent ??
-                                                      ink,
-                                                  track: ink.withValues(
-                                                    alpha: 0.16,
+                                            ? NeuWell(
+                                                circle: true,
+                                                depth: 12,
+                                                child: CustomPaint(
+                                                  painter: _ArcPainter(
+                                                    progress: progress,
+                                                    color:
+                                                        context.design.accent ??
+                                                        ink,
+                                                    track: Colors.transparent,
                                                   ),
                                                 ),
                                               )
@@ -396,6 +439,16 @@ class _CountdownAlertDialogState extends State<CountdownAlertDialog>
                                                 ),
                                               ),
                                       ),
+                                      if (context.design.neumorphic)
+                                        Container(
+                                          width: ring * 0.66,
+                                          height: ring * 0.66,
+                                          decoration: BoxDecoration(
+                                            shape: BoxShape.circle,
+                                            color: context.paper,
+                                            boxShadow: context.designShadows,
+                                          ),
+                                        ),
                                       Padding(
                                         padding: EdgeInsets.all(ring * 0.16),
                                         child: FittedBox(

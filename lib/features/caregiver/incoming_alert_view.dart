@@ -12,6 +12,7 @@ import 'package:seizure_app/core/widgets/live_indicator.dart';
 import 'package:seizure_app/features/caregiver/helpers/emergency_guidance.dart';
 import 'package:seizure_app/features/caregiver/view_models/incoming_alert_view_model.dart';
 import 'package:seizure_app/core/themes/app_palette.dart';
+import 'package:seizure_app/core/themes/app_theme.dart';
 
 const Color _alertSurface = Colors.black;
 const Color _alertInk = Colors.white;
@@ -23,8 +24,15 @@ String _clock(BuildContext context, DateTime time) => MaterialLocalizations.of(
 class IncomingAlertView extends GetView<IncomingAlertViewModel> {
   const IncomingAlertView({super.key});
 
+  // Always the flat dark theme: this screen is black in every style, and
+  // neumorphic soft buttons would glow on it.
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => Theme(
+    data: AppTheme.darkFor(AppDesignStyle.nothing),
+    child: _scaffold(context),
+  );
+
+  Widget _scaffold(BuildContext context) => Scaffold(
     backgroundColor: _alertSurface,
     body: SafeArea(
       child: Obx(() {

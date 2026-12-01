@@ -48,6 +48,104 @@ class NeuWell extends StatelessWidget {
   }
 }
 
+/// The background of a neumorphic button: raised (two shadows outside its
+/// edge) at rest, inset (two shadows inside) while pressed, flat while
+/// disabled. The button's own colour is painted by its Material beneath,
+/// so per-button colours still show. Used from the theme's button styles.
+class NeuButtonSurface extends StatelessWidget {
+  const NeuButtonSurface({
+    super.key,
+    required this.pressed,
+    required this.disabled,
+    this.radius = 18,
+    this.depth = 5,
+    this.child,
+  });
+
+  final bool pressed;
+  final bool disabled;
+  final double radius;
+  final double depth;
+  final Widget? child;
+
+  @override
+  Widget build(BuildContext context) {
+    final Brightness b = Theme.of(context).brightness;
+    final Color dark = AppDesign.neuShadowDark(b);
+    final Color light = AppDesign.neuShadowLight(b);
+    return CustomPaint(
+      painter: disabled || pressed
+          ? null
+          : _OuterShadowPainter(
+              radius: radius,
+              depth: depth,
+              dark: dark,
+              light: light,
+            ),
+      foregroundPainter: pressed && !disabled
+          ? _InnerShadowPainter(
+              circle: false,
+              radius: radius,
+              depth: depth,
+              dark: dark,
+              light: light,
+            )
+          : null,
+      child: child,
+    );
+  }
+}
+
+class _OuterShadowPainter extends CustomPainter {
+  _OuterShadowPainter({
+    required this.radius,
+    required this.depth,
+    required this.dark,
+    required this.light,
+  });
+
+  final double radius;
+  final double depth;
+  final Color dark;
+  final Color light;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final RRect shape = RRect.fromRectAndRadius(
+      Offset.zero & size,
+      Radius.circular(radius.clamp(0, size.shortestSide / 2)),
+    );
+    // Only outside the button, so its own colour is never darkened.
+    canvas.save();
+    canvas.clipPath(
+      Path.combine(
+        PathOperation.difference,
+        Path()..addRect((Offset.zero & size).inflate(depth * 6)),
+        Path()..addRRect(shape),
+      ),
+    );
+    for (final (Color color, Offset offset) in <(Color, Offset)>[
+      (dark, Offset(depth, depth)),
+      (light, Offset(-depth, -depth)),
+    ]) {
+      canvas.drawRRect(
+        shape.shift(offset),
+        Paint()
+          ..color = color
+          ..maskFilter = MaskFilter.blur(BlurStyle.normal, depth),
+      );
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_OuterShadowPainter old) =>
+      old.radius != radius ||
+      old.depth != depth ||
+      old.dark != dark ||
+      old.light != light;
+}
+
 class _InnerShadowPainter extends CustomPainter {
   _InnerShadowPainter({
     required this.circle,
