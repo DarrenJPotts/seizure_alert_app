@@ -33,10 +33,12 @@ class AppDesign extends ThemeExtension<AppDesign> {
 
   /// The two shadows of a neumorphic surface: dark to the lower right,
   /// light to the upper left.
+  /// Dark mode needs stronger shadows: at #171717 / #343434 the depth was
+  /// about 1.2:1 against the page and practically invisible.
   static Color neuShadowDark(Brightness b) =>
-      b == Brightness.light ? const Color(0xFFBDBDBD) : const Color(0xFF171717);
+      b == Brightness.light ? const Color(0xFFBDBDBD) : const Color(0xFF0D0D0D);
   static Color neuShadowLight(Brightness b) =>
-      b == Brightness.light ? Colors.white : const Color(0xFF343434);
+      b == Brightness.light ? Colors.white : const Color(0xFF404040);
 
   /// Raised neumorphic shadows at a given [depth].
   static List<BoxShadow> neuRaised(Brightness b, {double depth = 6}) =>
@@ -92,7 +94,9 @@ class AppDesign extends ThemeExtension<AppDesign> {
       _nothing ? Dimensions.twentyEight : Dimensions.thirtyTwo;
   double get navRadius => Dimensions.twentyEight;
   double get borderWidth => 1;
-  /// Neumorphic cards have no outline: their shadows draw the edge.
+  /// Neumorphic shadows alone are only 1.2–1.5:1 against the page, so
+  /// neumorphic cards also get a 1px outline in the theme's outline colour
+  /// (3:1 or better); see [DesignContext.designBorder].
   double get borderOpacity => _nothing ? 0.16 : 0;
   bool get filledCards => false;
   bool get filledSelection => true;
@@ -161,9 +165,11 @@ extension DesignContext on BuildContext {
       const AppDesign(AppDesign.defaultStyle);
 
   Border get designBorder => Border.all(
-    color: Theme.of(
-      this,
-    ).colorScheme.onSurface.withValues(alpha: design.borderOpacity),
+    color: design.neumorphic
+        ? Theme.of(this).colorScheme.outline
+        : Theme.of(
+            this,
+          ).colorScheme.onSurface.withValues(alpha: design.borderOpacity),
     width: design.borderWidth,
   );
 

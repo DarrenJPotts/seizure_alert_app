@@ -369,20 +369,18 @@ class _CountdownAlertDialogState extends State<CountdownAlertDialog>
                                     alignment: Alignment.center,
                                     children: [
                                       Positioned.fill(
+                                        // Emergency screens stay flat and
+                                        // high-contrast: a plain red arc,
+                                        // no well or raised centre.
                                         child: context.design.neumorphic
-                                            ? NeuWell(
-                                                circle: true,
-                                                depth: 10,
-                                                color: context.heroSurface,
-                                                child: CustomPaint(
-                                                  painter: _ArcPainter(
-                                                    progress: progress,
-                                                    color:
-                                                        context.design.accent ??
-                                                        ink,
-                                                    track: ink.withValues(
-                                                      alpha: 0.12,
-                                                    ),
+                                            ? CustomPaint(
+                                                painter: _ArcPainter(
+                                                  progress: progress,
+                                                  color:
+                                                      context.design.accent ??
+                                                      ink,
+                                                  track: ink.withValues(
+                                                    alpha: 0.16,
                                                   ),
                                                 ),
                                               )
@@ -398,19 +396,6 @@ class _CountdownAlertDialogState extends State<CountdownAlertDialog>
                                                 ),
                                               ),
                                       ),
-                                      if (context.design.neumorphic)
-                                        Container(
-                                          width: ring * 0.68,
-                                          height: ring * 0.68,
-                                          decoration: BoxDecoration(
-                                            shape: BoxShape.circle,
-                                            color: context.heroSurface,
-                                            boxShadow: AppDesign.neuRaised(
-                                              Theme.of(context).brightness,
-                                              depth: 8,
-                                            ),
-                                          ),
-                                        ),
                                       Padding(
                                         padding: EdgeInsets.all(ring * 0.16),
                                         child: FittedBox(
@@ -622,8 +607,14 @@ class _HoldToCancelButtonState extends State<_HoldToCancelButton>
           child: Stack(
             alignment: Alignment.center,
             children: <Widget>[
-              // Fills left to right while held.
-              Positioned.fill(
+              // A solid ink bar along the bottom fills left to right while
+              // held. A faint full-height tint was about 1.4:1 and hard to
+              // see, and it is the only sign the hold is working.
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                height: Dimensions.eight,
                 child: AnimatedBuilder(
                   animation: _hold,
                   builder: (BuildContext context, Widget? _) => Align(
@@ -631,7 +622,7 @@ class _HoldToCancelButtonState extends State<_HoldToCancelButton>
                     child: FractionallySizedBox(
                       widthFactor: _hold.value,
                       heightFactor: 1,
-                      child: ColoredBox(color: ink.withValues(alpha: 0.24)),
+                      child: ColoredBox(color: ink),
                     ),
                   ),
                 ),

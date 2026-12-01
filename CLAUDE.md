@@ -13,7 +13,7 @@ Users may be post-seizure (confused, low motor control) and caregivers may be pa
 There are two styles, chosen in Profile › Appearance next to System / Light / Dark (`AppDesignStyle` in `app_design.dart`, stored by `ThemeController`):
 
 - **Dot matrix** (`nothing`, the default): flat, hairline outlines, Doto for display text, red SOS.
-- **Neumorphic** (`neumorphic`): the page and cards share one grey (`#E5E5E5` / `#262626`) and are told apart by a dark and a light shadow (`AppDesign.neuRaised`); selected and pressed things are inset wells (`NeuWell`, `lib/core/widgets/neu_well.dart`); hero panels are a step darker with ink text. Keep outlines on buttons and fields so they still read as controls in sunlight.
+- **Neumorphic** (`neumorphic`): the page and cards share one grey (`#E5E5E5` / `#262626`) and are told apart by a dark and a light shadow (`AppDesign.neuRaised`); selected and pressed things are inset wells (`NeuWell`, `lib/core/widgets/neu_well.dart`); hero panels are a step darker with ink text. Shadows alone are only 1.2–1.5:1 against the page, so cards (`context.designBorder`), buttons and fields keep a 1px outline in `colorScheme.outline` (3:1 or better). Use the effect sparingly: raised means "can be pressed", inset means "selected, pressed or an input"; lists, sheets and dialogs stay flat. Emergency screens (the SOS countdown, the active SOS, the caregiver alert) stay flat and high-contrast in both styles, and the watch keeps its flat face.
 
 Both use the same red (`design.accent`, text on it `design.onAccent`) for SOS and nothing else. Check new screens in both styles and both themes; use `context.design.neumorphic` only where a widget must draw differently.
 
