@@ -4,6 +4,8 @@ import 'package:get/get.dart';
 import 'package:seizure_app/core/constants/dimensions.dart';
 import 'package:seizure_app/core/controllers/firebase_auth_controller/firebase_auth_controller.dart';
 import 'package:seizure_app/core/widgets/bottom_sheet/app_bottom_sheet.dart';
+import 'package:seizure_app/core/widgets/neu/neu.dart';
+import 'package:seizure_app/features/onboarding/widgets/neu_onboarding_parts.dart';
 
 class ForgotPasswordSheet extends StatefulWidget {
   const ForgotPasswordSheet({super.key, required this.initialEmail});
@@ -56,60 +58,155 @@ class _ForgotPasswordSheetState extends State<ForgotPasswordSheet> {
   }
 
   @override
-  Widget build(BuildContext context) => AppBottomSheetContent(
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        Text(
+  Widget build(BuildContext context) => context.design.neumorphic
+      ? AppBottomSheetContent(child: _neuBody(context))
+      : AppBottomSheetContent(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Text(
+                _sent ? 'Check your email' : 'Reset password',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              const SizedBox(height: Dimensions.eight),
+              Text(
+                _sent
+                    ? 'If an account exists for that address, a password reset link has been sent.'
+                    : 'Enter your account email and we will send a reset link.',
+                style: Theme.of(
+                  context,
+                ).textTheme.bodySmall?.copyWith(color: context.secondaryInk),
+              ),
+              if (!_sent) ...<Widget>[
+                const SizedBox(height: Dimensions.sixteen),
+                TextField(
+                  controller: _emailController,
+                  keyboardType: TextInputType.emailAddress,
+                  textInputAction: TextInputAction.done,
+                  autofillHints: const <String>[AutofillHints.email],
+                  decoration: const InputDecoration(labelText: 'Email'),
+                  onSubmitted: (_) => _send(),
+                ),
+                if (_error != null) ...<Widget>[
+                  const SizedBox(height: Dimensions.eight),
+                  Text(
+                    _error!,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: Dimensions.twentyFour),
+                ElevatedButton(
+                  onPressed: _sending ? null : _send,
+                  child: _sending
+                      ? SizedBox.square(
+                          dimension: Dimensions.twenty,
+                          child: CircularProgressIndicator(
+                            color: Theme.of(context).colorScheme.onPrimary,
+                            strokeWidth: 2,
+                          ),
+                        )
+                      : const Text('Send reset link'),
+                ),
+              ] else ...<Widget>[
+                const SizedBox(height: Dimensions.twentyFour),
+                ElevatedButton(
+                  onPressed: Get.back<void>,
+                  child: const Text('Done'),
+                ),
+              ],
+            ],
+          ),
+        );
+
+  /// The Neumorphic sheet, in the sign-in board's language: a bold title,
+  /// a muted line, an inset field and a raised pill.
+  Widget _neuBody(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: <Widget>[
+      Semantics(
+        header: true,
+        child: Text(
           _sent ? 'Check your email' : 'Reset password',
-          style: Theme.of(context).textTheme.titleMedium,
+          style: neuText(context, 22, weight: FontWeight.w700),
         ),
-        const SizedBox(height: Dimensions.eight),
-        Text(
+      ),
+      const SizedBox(height: Dimensions.six),
+      Semantics(
+        liveRegion: _sent,
+        child: Text(
           _sent
               ? 'If an account exists for that address, a password reset link has been sent.'
               : 'Enter your account email and we will send a reset link.',
-          style: Theme.of(
-            context,
-          ).textTheme.bodySmall?.copyWith(color: context.secondaryInk),
+          style: neuText(context, 15, color: context.neuMuted, height: 1.45),
         ),
-        if (!_sent) ...<Widget>[
-          const SizedBox(height: Dimensions.sixteen),
-          TextField(
-            controller: _emailController,
-            keyboardType: TextInputType.emailAddress,
-            textInputAction: TextInputAction.done,
-            autofillHints: const <String>[AutofillHints.email],
-            decoration: const InputDecoration(labelText: 'Email'),
-            onSubmitted: (_) => _send(),
-          ),
-          if (_error != null) ...<Widget>[
-            const SizedBox(height: Dimensions.eight),
-            Text(
+      ),
+      if (!_sent) ...<Widget>[
+        const SizedBox(height: Dimensions.twenty),
+        NeuTextField(
+          label: 'Email',
+          hint: 'you@example.com',
+          controller: _emailController,
+          keyboardType: TextInputType.emailAddress,
+          textInputAction: TextInputAction.done,
+          autofillHints: const <String>[AutofillHints.email],
+          onSubmitted: (_) => _send(),
+        ),
+        if (_error != null) ...<Widget>[
+          const SizedBox(height: Dimensions.ten),
+          Semantics(
+            liveRegion: true,
+            child: Text(
               _error!,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: Theme.of(context).colorScheme.error,
+              style: neuText(
+                context,
+                14,
+                weight: FontWeight.w600,
+                color: context.neuDanger,
               ),
             ),
-          ],
-          const SizedBox(height: Dimensions.twentyFour),
-          ElevatedButton(
-            onPressed: _sending ? null : _send,
-            child: _sending
-                ? SizedBox.square(
-                    dimension: Dimensions.twenty,
-                    child: CircularProgressIndicator(
-                      color: Theme.of(context).colorScheme.onPrimary,
-                      strokeWidth: 2,
-                    ),
-                  )
-                : const Text('Send reset link'),
           ),
-        ] else ...<Widget>[
-          const SizedBox(height: Dimensions.twentyFour),
-          ElevatedButton(onPressed: Get.back<void>, child: const Text('Done')),
         ],
+        const SizedBox(height: Dimensions.twentyFour),
+        _neuPill(
+          context,
+          label: 'Send reset link',
+          loading: _sending,
+          onTap: _send,
+        ),
+      ] else ...<Widget>[
+        const SizedBox(height: Dimensions.twentyFour),
+        _neuPill(context, label: 'Done', onTap: Get.back<void>),
       ],
+    ],
+  );
+
+  Widget _neuPill(
+    BuildContext context, {
+    required String label,
+    required VoidCallback onTap,
+    bool loading = false,
+  }) => NeuPressable(
+    radius: Dimensions.circular,
+    minHeight: 56,
+    padding: const EdgeInsets.symmetric(horizontal: Dimensions.sixteen),
+    semanticLabel: loading ? '$label in progress' : null,
+    onTap: loading ? () {} : onTap,
+    child: Center(
+      child: loading
+          ? SizedBox.square(
+              dimension: Dimensions.twenty,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: context.neuFg,
+              ),
+            )
+          : Text(
+              label,
+              textAlign: TextAlign.center,
+              style: neuText(context, 17, weight: FontWeight.w700),
+            ),
     ),
   );
 }

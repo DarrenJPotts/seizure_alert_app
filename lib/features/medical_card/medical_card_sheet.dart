@@ -5,8 +5,10 @@ import 'package:seizure_app/core/constants/dimensions.dart';
 import 'package:seizure_app/core/dtos/user_dto.dart';
 import 'package:seizure_app/core/themes/app_palette.dart';
 import 'package:seizure_app/core/widgets/bottom_sheet/app_bottom_sheet.dart';
+import 'package:seizure_app/core/widgets/settings/neu_settings.dart';
 import 'models/medical_card_data.dart';
 import 'widgets/medical_card_preview.dart';
+import 'widgets/neu_medical_card_preview.dart';
 
 typedef SaveMedicalCardCallback =
     Future<bool> Function({
@@ -181,11 +183,104 @@ class _MedicalCardSheetState extends State<MedicalCardSheet> {
     }
   }
 
+  /// Neumorphic (board Medical card sheet): the inverted preview, the
+  /// fields in inset wells, Save card, what to include, Share a copy.
+  Widget _neu(
+    BuildContext context,
+    MedicalCardData data,
+    Map<MedicalCardField, String> shown,
+  ) => NeuSheetContent(
+    children: <Widget>[
+      NeuSheetHeader(title: 'Medical card', busy: _saving),
+      Semantics(
+        label: 'Card preview',
+        container: true,
+        child: NeuMedicalCardPreview(details: shown),
+      ),
+      const NeuNote(
+        'Shown to bystanders during an SOS. Every field is optional. '
+        'Medications come from your Medications list; rescue medication '
+        'and when to call for help come from your seizure plan.',
+      ),
+      NeuTextField(
+        label: 'Seizure type',
+        controller: _seizureType,
+        hint: 'e.g. Focal, tonic-clonic',
+        textCapitalization: TextCapitalization.sentences,
+      ),
+      NeuDropdown<String?>(
+        label: 'Blood type',
+        value: _bloodType,
+        items: <DropdownMenuItem<String?>>[
+          const DropdownMenuItem<String?>(
+            child: Text('Not set', overflow: TextOverflow.ellipsis),
+          ),
+          for (final String type in _bloodTypes)
+            DropdownMenuItem<String?>(value: type, child: Text(type)),
+        ],
+        onChanged: (String? value) => setState(() => _bloodType = value),
+      ),
+      NeuTextField(
+        label: 'Emergency note',
+        controller: _note,
+        hint: 'Information for first responders',
+        maxLines: 4,
+        minLines: 3,
+        maxLength: 240,
+        textCapitalization: TextCapitalization.sentences,
+      ),
+      NeuActionButton(
+        label: _saving ? 'Saving…' : 'Save card',
+        primary: true,
+        onPressed: _saving ? null : _save,
+      ),
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: Dimensions.six,
+        children: const <Widget>[
+          NeuSectionTitle('Include when sharing'),
+          NeuNote(
+            'Only chosen details appear on the card above and in the shared '
+            'text.',
+          ),
+        ],
+      ),
+      Wrap(
+        spacing: Dimensions.ten,
+        runSpacing: Dimensions.twelve,
+        children: <Widget>[
+          for (final MedicalCardField field in MedicalCardField.values)
+            NeuToggleChip(
+              label: data.values[field]!.isEmpty
+                  ? '${field.label} · Not filled in'
+                  : field.label,
+              value: _fields.contains(field) && data.values[field]!.isNotEmpty,
+              onChanged: data.values[field]!.isEmpty
+                  ? null
+                  : (bool value) => setState(() {
+                      value ? _fields.add(field) : _fields.remove(field);
+                    }),
+            ),
+        ],
+      ),
+      NeuActionButton(
+        label: _sharing ? 'Preparing share…' : 'Share a copy',
+        icon: Icons.ios_share,
+        onPressed: _sharing || shown.isEmpty ? null : _share,
+      ),
+      const NeuNote(
+        'Shared as text through an app you choose. Recipients can keep or '
+        'forward a copy.',
+      ),
+    ],
+  );
+
   @override
   Widget build(BuildContext context) {
     final TextTheme text = Theme.of(context).textTheme;
     final MedicalCardData data = _data;
     final Map<MedicalCardField, String> shown = data.selected(_fields);
+    if (context.design.neumorphic) return _neu(context, data, shown);
     return AppBottomSheetContent(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

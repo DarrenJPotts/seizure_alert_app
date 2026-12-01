@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:seizure_app/core/helpers/app_snackbar.dart';
 import 'package:seizure_app/core/services/alert_drill_service.dart';
+import 'package:seizure_app/core/themes/app_palette.dart';
+import 'package:seizure_app/features/circle/widgets/neu_circle_parts.dart';
 import 'package:seizure_app/features/contacts/view_models/contacts_view_model.dart';
 
 /// Sends a test alert to connected caregivers after confirming. It is
@@ -11,28 +13,37 @@ Future<void> confirmAndSendTestAlert(
 ) async {
   if (contacts.sendingTestAlert.value) return;
 
-  final bool confirmed =
-      await showDialog<bool>(
-        context: context,
-        builder: (BuildContext dialogContext) => AlertDialog(
-          title: const Text('Send test alert?'),
-          content: const Text(
-            'Connected caregivers will receive a notification clearly marked '
-            'as a test. No emergency alert or seizure record will be created.',
-          ),
-          actions: <Widget>[
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text('Cancel'),
-            ),
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: const Text('Send test'),
-            ),
-          ],
-        ),
-      ) ??
-      false;
+  const String confirmTitle = 'Send test alert?';
+  const String confirmMessage =
+      'Connected caregivers will receive a notification clearly marked '
+      'as a test. No emergency alert or seizure record will be created.';
+  final bool confirmed = context.design.neumorphic
+      ? await showNeuConfirmDialog(
+          context,
+          title: confirmTitle,
+          message: confirmMessage,
+          cancelLabel: 'Cancel',
+          confirmLabel: 'Send test',
+          destructive: false,
+        )
+      : await showDialog<bool>(
+              context: context,
+              builder: (BuildContext dialogContext) => AlertDialog(
+                title: const Text(confirmTitle),
+                content: const Text(confirmMessage),
+                actions: <Widget>[
+                  TextButton(
+                    onPressed: () => Navigator.of(dialogContext).pop(false),
+                    child: const Text('Cancel'),
+                  ),
+                  TextButton(
+                    onPressed: () => Navigator.of(dialogContext).pop(true),
+                    child: const Text('Send test'),
+                  ),
+                ],
+              ),
+            ) ??
+            false;
   if (!confirmed) return;
 
   final result = await contacts.sendTestAlert();

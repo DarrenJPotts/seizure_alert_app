@@ -97,8 +97,19 @@ abstract class AppTheme {
     // Neumorphic buttons: the page colour, shaped by two shadows, sunk
     // while pressed; no outline, no ripple. Per-button colours still show.
     ButtonStyle neu(ButtonStyle base, FontWeight weight) => base.copyWith(
-      elevation: const WidgetStatePropertyAll<double>(0),
-      shadowColor: const WidgetStatePropertyAll<Color>(Colors.transparent),
+      // Flutter clips a button that has a background builder, so the
+      // raised look comes from a soft elevation shadow in the neumorphic
+      // shadow colour; the builder only sinks the button while pressed.
+      elevation: WidgetStateProperty.resolveWith(
+        (Set<WidgetState> states) =>
+            states.contains(WidgetState.pressed) ||
+                states.contains(WidgetState.disabled)
+            ? 0
+            : 6,
+      ),
+      shadowColor: WidgetStatePropertyAll<Color>(
+        AppDesign.neuShadowDark(colorScheme.brightness),
+      ),
       surfaceTintColor: const WidgetStatePropertyAll<Color>(
         Colors.transparent,
       ),

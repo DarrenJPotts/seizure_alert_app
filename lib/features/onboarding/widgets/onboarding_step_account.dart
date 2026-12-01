@@ -7,6 +7,7 @@ import 'package:seizure_app/core/themes/app_palette.dart';
 import 'package:seizure_app/core/widgets/onboarding_progress.dart';
 import 'package:seizure_app/core/widgets/privacy_notice_sheet.dart';
 import 'package:seizure_app/features/onboarding/view_models/onboarding_view_model.dart';
+import 'package:seizure_app/features/onboarding/widgets/neu_onboarding_step_account.dart';
 import 'package:seizure_app/features/onboarding/widgets/onboarding_parts.dart';
 
 /// Step 2 of 2: privacy summary and explicit consent, then email and
@@ -18,78 +19,80 @@ class OnboardingStepAccount extends StatelessWidget {
   final OnboardingViewModel vm;
 
   @override
-  Widget build(BuildContext context) => OnboardingPage(
-    header: OnboardingProgress(
-      step: OnboardingScreen.account.step,
-      total: OnboardingScreen.totalSteps,
-      onBack: vm.back,
-    ),
-    body: <Widget>[
-      const OnboardingTitle(
-        title: 'Save your setup',
-        subtitle: 'First, how your health information is handled.',
-      ),
-      const SizedBox(height: Dimensions.twenty),
-      _ConsentCard(vm: vm),
-      Obx(() {
-        if (vm.isCompletingProfile) return const SizedBox.shrink();
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            const SizedBox(height: Dimensions.twentyFour),
-            OnboardingTextField(
-              label: 'Email',
-              hint: 'you@example.com',
-              controller: vm.emailController,
-              keyboardType: TextInputType.emailAddress,
-              textInputAction: TextInputAction.next,
-              autofillHints: const <String>[AutofillHints.email],
+  Widget build(BuildContext context) => context.design.neumorphic
+      ? NeuOnboardingStepAccount(vm: vm)
+      : OnboardingPage(
+          header: OnboardingProgress(
+            step: OnboardingScreen.account.step,
+            total: OnboardingScreen.totalSteps,
+            onBack: vm.back,
+          ),
+          body: <Widget>[
+            const OnboardingTitle(
+              title: 'Save your setup',
+              subtitle: 'First, how your health information is handled.',
             ),
             const SizedBox(height: Dimensions.twenty),
-            OnboardingTextField(
-              label: 'Password',
-              controller: vm.passwordController,
-              password: true,
-              textInputAction: TextInputAction.done,
-              autofillHints: const <String>[AutofillHints.newPassword],
-              helper: vm.passwordHint,
-              onSubmitted: (_) => vm.submit(),
+            _ConsentCard(vm: vm),
+            Obx(() {
+              if (vm.isCompletingProfile) return const SizedBox.shrink();
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  const SizedBox(height: Dimensions.twentyFour),
+                  OnboardingTextField(
+                    label: 'Email',
+                    hint: 'you@example.com',
+                    controller: vm.emailController,
+                    keyboardType: TextInputType.emailAddress,
+                    textInputAction: TextInputAction.next,
+                    autofillHints: const <String>[AutofillHints.email],
+                  ),
+                  const SizedBox(height: Dimensions.twenty),
+                  OnboardingTextField(
+                    label: 'Password',
+                    controller: vm.passwordController,
+                    password: true,
+                    textInputAction: TextInputAction.done,
+                    autofillHints: const <String>[AutofillHints.newPassword],
+                    helper: vm.passwordHint,
+                    onSubmitted: (_) => vm.submit(),
+                  ),
+                ],
+              );
+            }),
+            Obx(() {
+              final String? error = vm.errorMessage.value;
+              if (error == null) return const SizedBox.shrink();
+              return Padding(
+                padding: const EdgeInsets.only(top: Dimensions.sixteen),
+                child: Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    error,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
+                ),
+              );
+            }),
+          ],
+          footer: <Widget>[
+            Obx(
+              () => OnboardingPrimaryButton(
+                label: vm.finishLabel,
+                loading: vm.isLoading.value,
+                onPressed: vm.canCreateAccount ? vm.submit : null,
+              ),
+            ),
+            Obx(
+              () => vm.isLoading.value
+                  ? const SizedBox.shrink()
+                  : OnboardingMissingHint(missing: vm.accountMissing),
             ),
           ],
         );
-      }),
-      Obx(() {
-        final String? error = vm.errorMessage.value;
-        if (error == null) return const SizedBox.shrink();
-        return Padding(
-          padding: const EdgeInsets.only(top: Dimensions.sixteen),
-          child: Semantics(
-            liveRegion: true,
-            child: Text(
-              error,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: Theme.of(context).colorScheme.error,
-              ),
-            ),
-          ),
-        );
-      }),
-    ],
-    footer: <Widget>[
-      Obx(
-        () => OnboardingPrimaryButton(
-          label: vm.finishLabel,
-          loading: vm.isLoading.value,
-          onPressed: vm.canCreateAccount ? vm.submit : null,
-        ),
-      ),
-      Obx(
-        () => vm.isLoading.value
-            ? const SizedBox.shrink()
-            : OnboardingMissingHint(missing: vm.accountMissing),
-      ),
-    ],
-  );
 }
 
 class _ConsentCard extends StatelessWidget {

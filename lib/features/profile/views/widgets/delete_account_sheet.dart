@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import 'package:seizure_app/core/constants/dimensions.dart';
 import 'package:seizure_app/core/dtos/result_dto.dart';
 import 'package:seizure_app/core/widgets/bottom_sheet/app_bottom_sheet.dart';
+import 'package:seizure_app/core/widgets/settings/neu_settings.dart';
 
 typedef DeleteAccountCallback =
     Future<ResultDto<void>> Function(String password);
@@ -59,8 +60,56 @@ class _DeleteAccountSheetState extends State<DeleteAccountSheet> {
     }
   }
 
+  /// Neumorphic (board Delete account sheet): what is lost, the password,
+  /// "Delete permanently" in the danger colour once a password is typed,
+  /// and a way out.
+  Widget _neu(BuildContext context) => NeuSheetContent(
+    children: <Widget>[
+      NeuSheetHeader(title: 'Delete account', busy: _isBusy),
+      const NeuBody(
+        'This will permanently delete your account, medical profile, seizure '
+        'log, daily check-ins, cycle data, reminders, contacts, and all alert '
+        'history. This cannot be undone.',
+      ),
+      NeuTextField(
+        label: 'Confirm your password',
+        controller: _passwordController,
+        hint: 'Enter your password',
+        obscureText: _obscure,
+        enabled: !_isBusy,
+        autofillHints: const <String>[AutofillHints.password],
+        errorText: _error,
+        onChanged: (_) => setState(() => _error = null),
+        suffixIcon: IconButton(
+          onPressed: () => setState(() => _obscure = !_obscure),
+          tooltip: _obscure ? 'Show password' : 'Hide password',
+          icon: Icon(
+            _obscure
+                ? Icons.visibility_off_outlined
+                : Icons.visibility_outlined,
+            size: 20,
+          ),
+        ),
+      ),
+      NeuActionButton(
+        label: 'Delete permanently',
+        primary: true,
+        danger: true,
+        heavyHaptic: true,
+        busy: _isBusy,
+        onPressed: _passwordController.text.isEmpty ? null : _confirm,
+      ),
+      NeuActionButton(
+        label: 'Cancel',
+        primary: true,
+        onPressed: _isBusy ? null : () => Get.back(),
+      ),
+    ],
+  );
+
   @override
   Widget build(BuildContext context) {
+    if (context.design.neumorphic) return _neu(context);
     return AppBottomSheetContent(
       child: Column(
         mainAxisSize: MainAxisSize.min,

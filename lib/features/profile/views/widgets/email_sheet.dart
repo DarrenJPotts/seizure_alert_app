@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import 'package:seizure_app/core/constants/dimensions.dart';
+import 'package:seizure_app/core/widgets/settings/neu_settings.dart';
 import 'package:seizure_app/core/themes/app_palette.dart';
 import 'package:seizure_app/core/widgets/bottom_sheet/app_bottom_sheet.dart';
 import 'package:seizure_app/features/profile/view_models/profile_view_model.dart';
@@ -22,10 +24,61 @@ class EmailSheet extends StatelessWidget {
     builder: (_) => EmailSheet(profile: profile, email: email),
   );
 
+  void _change(BuildContext context) {
+    Navigator.of(context).pop();
+    ChangeEmailSheet.show(
+      currentEmail: email,
+      onChangeEmail: profile.changeEmail,
+    );
+  }
+
+  /// Neumorphic: the address in an inset panel with its ✓ / ! state.
+  Widget _neu(BuildContext context, bool verified) => NeuSheetContent(
+    children: <Widget>[
+      const NeuSheetHeader(title: 'Email'),
+      NeuInsetPanel(
+        child: Row(
+          children: <Widget>[
+            NeuGlyph(ok: verified, size: 28),
+            const SizedBox(width: Dimensions.twelve),
+            Expanded(
+              child: NeuRowLabel(
+                size: 15,
+                label: email,
+                sub: verified
+                    ? 'Verified'
+                    : 'Not verified yet. Verifying lets you reset your '
+                          'password if you forget it.',
+              ),
+            ),
+          ],
+        ),
+      ),
+      if (!verified)
+        Obx(
+          () => NeuActionButton(
+            label: 'Send verification link',
+            primary: true,
+            busy: profile.isSendingEmailVerification.value,
+            onPressed: () async {
+              await profile.sendEmailVerification();
+              if (context.mounted) Navigator.of(context).pop();
+            },
+          ),
+        ),
+      NeuActionButton(
+        label: 'Change email',
+        primary: verified,
+        onPressed: () => _change(context),
+      ),
+    ],
+  );
+
   @override
   Widget build(BuildContext context) {
     final TextTheme text = Theme.of(context).textTheme;
     final bool verified = profile.emailVerified;
+    if (context.design.neumorphic) return _neu(context, verified);
     return AppBottomSheetContent(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

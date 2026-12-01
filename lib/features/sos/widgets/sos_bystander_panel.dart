@@ -9,9 +9,11 @@ import 'package:seizure_app/core/services/call_service.dart';
 import 'package:seizure_app/core/services/firebase_collections_service.dart';
 import 'package:seizure_app/core/themes/app_palette.dart';
 import 'package:seizure_app/core/widgets/bottom_sheet/app_bottom_sheet.dart';
+import 'package:seizure_app/core/widgets/neu/neu.dart';
 import 'package:seizure_app/features/medical_card/models/medical_card_data.dart';
 import 'package:seizure_app/features/medical_card/widgets/medical_card_preview.dart';
 import 'package:seizure_app/features/profile/view_models/profile_view_model.dart';
+import 'package:seizure_app/features/sos/widgets/neu_sos.dart';
 
 /// What a bystander needs while an SOS is active: what is happening, short
 /// first-aid steps, a way to call emergency services, and the medical card.
@@ -45,8 +47,79 @@ class SosBystanderPanel extends StatelessWidget {
         : 'My circle has been alerted. Please stay with me.';
   }
 
+  /// Neumorphic (`NeuSOS.dc.html`, sent): a large first-person title, the
+  /// steps in a raised card with inset numbers, the dark emergency call
+  /// pill and a raised medical card pill.
+  Widget _buildNeu(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: <Widget>[
+      Semantics(
+        header: true,
+        child: Text(
+          'I’m having a seizure',
+          style: neuSosText(context, 30, weight: FontWeight.w700, height: 1.1),
+        ),
+      ),
+      const SizedBox(height: Dimensions.six),
+      Text(
+        _lead,
+        style: neuSosText(context, 15, height: 1.45, color: context.neuMuted),
+      ),
+      const SizedBox(height: Dimensions.eighteen),
+      NeuCard(
+        padding: const EdgeInsets.fromLTRB(
+          0,
+          Dimensions.fourteen,
+          0,
+          Dimensions.twelve,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            const Padding(
+              padding: EdgeInsets.fromLTRB(
+                Dimensions.twenty,
+                Dimensions.two,
+                Dimensions.twenty,
+                Dimensions.six,
+              ),
+              child: NeuSosCaption('How to help'),
+            ),
+            for (int i = 0; i < steps.length; i++)
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: Dimensions.twenty,
+                  vertical: Dimensions.eight,
+                ),
+                child: NeuSosStep(number: i + 1, text: steps[i]),
+              ),
+          ],
+        ),
+      ),
+      const SizedBox(height: Dimensions.eighteen),
+      NeuSosPill(
+        label: 'Call emergency services · ${CallService.emergencyNumber}',
+        icon: Icons.call,
+        inverted: true,
+        minHeight: 60,
+        fontSize: 17,
+        heavyHaptic: true,
+        onPressed: CallService.callEmergency,
+      ),
+      if (onShowMedicalCard != null) ...<Widget>[
+        const SizedBox(height: Dimensions.eighteen),
+        NeuSosPill(
+          label: 'Show medical card',
+          icon: Icons.badge_outlined,
+          onPressed: onShowMedicalCard,
+        ),
+      ],
+    ],
+  );
+
   @override
   Widget build(BuildContext context) {
+    if (context.design.neumorphic) return _buildNeu(context);
     final TextTheme text = Theme.of(context).textTheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -228,6 +301,7 @@ class _MedicalCardSheetState extends State<_MedicalCardSheet> {
   @override
   Widget build(BuildContext context) {
     final UserDto? user = _user;
+    final bool neu = context.design.neumorphic;
     return AppBottomSheetContent(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -245,20 +319,30 @@ class _MedicalCardSheetState extends State<_MedicalCardSheet> {
               style: Theme.of(context).textTheme.bodyMedium,
             ),
             const SizedBox(height: Dimensions.twelve),
-            OutlinedButton(onPressed: _load, child: const Text('Try again')),
+            if (neu)
+              NeuSosPill(label: 'Try again', minHeight: 52, onPressed: _load)
+            else
+              OutlinedButton(onPressed: _load, child: const Text('Try again')),
           ] else
             const Padding(
               padding: EdgeInsets.all(Dimensions.twentyFour),
               child: Center(child: CircularProgressIndicator()),
             ),
           const SizedBox(height: Dimensions.sixteen),
-          ElevatedButton(
-            onPressed: () => Navigator.of(context).pop(),
-            style: ElevatedButton.styleFrom(
-              minimumSize: const Size.fromHeight(56),
+          if (neu)
+            NeuSosPill(
+              label: 'Close',
+              fontSize: 17,
+              onPressed: () => Navigator.of(context).pop(),
+            )
+          else
+            ElevatedButton(
+              onPressed: () => Navigator.of(context).pop(),
+              style: ElevatedButton.styleFrom(
+                minimumSize: const Size.fromHeight(56),
+              ),
+              child: const Text('Close'),
             ),
-            child: const Text('Close'),
-          ),
         ],
       ),
     );

@@ -31,7 +31,7 @@ class AppDesign extends ThemeExtension<AppDesign> {
   /// Neumorphic ink and secondary ink.
   static const Color neuInkLight = Color(0xFF232A35);
   static const Color neuInkDark = Color(0xFFE6EAF0);
-  static const Color neuMutedLight = Color(0xFF535C6B);
+  static const Color neuMutedLight = Color(0xFF3E4654);
   static const Color neuMutedDark = Color(0xFFB4BCC9);
 
   /// Hero panels: a step darker than the page, with ink text.
@@ -115,8 +115,9 @@ class AppDesign extends ThemeExtension<AppDesign> {
   bool get filledSelection => true;
   bool get heroDivider => false;
   double get cardPadding => Dimensions.twenty;
+  /// Gap between sections. Neumorphic uses the design boards' 18.
   double get sectionGap =>
-      _nothing ? Dimensions.twentyEight : Dimensions.thirtyTwo;
+      _nothing ? Dimensions.twentyEight : Dimensions.eighteen;
   double get heroGap => Dimensions.sixteen;
   double get heroSize => _nothing ? 72 : 64;
 

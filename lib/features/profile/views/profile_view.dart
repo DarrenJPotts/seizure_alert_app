@@ -26,6 +26,7 @@ import 'package:seizure_app/features/profile/view_models/profile_view_model.dart
 import 'package:seizure_app/features/safety_readiness/models/safety_summary.dart';
 import 'package:seizure_app/features/sos/widgets/sos_on_phone_setting.dart';
 
+import 'neu_profile_view.dart';
 import 'widgets/change_password_sheet.dart';
 import 'widgets/delete_account_sheet.dart';
 import 'widgets/edit_profile_bottom_sheet.dart';
@@ -53,13 +54,21 @@ class ProfileView extends GetView<ProfileViewModel> {
   @override
   Widget build(BuildContext context) => Obx(() {
     final GenericScreenStates state = controller.screenState.value;
+    final bool neu = context.design.neumorphic;
 
     if (state == GenericScreenStates.loading ||
         state == GenericScreenStates.initial) {
+      if (neu) return const NeuProfileState();
       return Center(child: CircularProgressIndicator(color: context.ink));
     }
 
     if (state == GenericScreenStates.error || controller.user.value == null) {
+      if (neu) {
+        return NeuProfileState(
+          message: controller.errorMessage.value ?? 'Something went wrong',
+          onRetry: controller.fetchProfile,
+        );
+      }
       return SettingsScreenPlaceholder(
         icon: Icons.error_outline,
         message: controller.errorMessage.value ?? 'Something went wrong',
@@ -73,6 +82,9 @@ class ProfileView extends GetView<ProfileViewModel> {
 
     final UserDto user = controller.user.value!;
     final bool sosOn = _sosOn;
+    if (neu) {
+      return NeuProfileContent(user: user, sosOn: sosOn, signOut: signOut);
+    }
     final double gap = Dimensions.twentySix;
 
     return Column(

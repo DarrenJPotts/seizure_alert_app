@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:seizure_app/core/constants/dimensions.dart';
 import 'package:seizure_app/core/dtos/contact_dto.dart';
+import 'package:seizure_app/core/widgets/neu/neu.dart';
+import 'package:seizure_app/features/sos/widgets/neu_sos.dart';
 
 /// Who SOS reaches, as a flat outlined row under the SOS target. Tapping it
 /// opens [onOpenSetup] (Safety readiness) when given.
@@ -25,8 +27,92 @@ class SosContactsSummary extends StatelessWidget {
 
   int get overflow => recipients.length - visible.length;
 
+  /// Neumorphic (`NeuSOS.dc.html`, "Safety setup"): one raised card with a
+  /// status mark, a caption, what is set up and a chevron. Tapping it opens
+  /// Safety readiness, or with nobody to alert, My Circle.
+  Widget _buildNeu(BuildContext context) {
+    final bool ready = recipients.isNotEmpty;
+    final String title = ready
+        ? '${recipients.length} contact${recipients.length == 1 ? '' : 's'} set to receive alerts'
+        : contacts.isEmpty
+        ? 'No emergency contacts are set up.'
+        : 'No linked contacts are ready for app alerts.';
+    final String subtitle = ready
+        ? 'Push notifications only'
+        : contacts.isEmpty
+        ? 'Add emergency contact'
+        : 'Invite a contact or enable push alerts.';
+    final VoidCallback? onTap = ready
+        ? onOpenSetup
+        : onAddContact ?? onOpenSetup;
+    final Widget row = Row(
+      children: <Widget>[
+        NeuSosBadge(ok: ready, size: Dimensions.thirtyTwo),
+        const SizedBox(width: Dimensions.fourteen),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text(
+                'SAFETY SETUP',
+                style: neuSosText(
+                  context,
+                  12,
+                  weight: FontWeight.w600,
+                  letterSpacing: 0.72,
+                  color: context.neuFaint,
+                ),
+              ),
+              const SizedBox(height: Dimensions.two),
+              Text(
+                title,
+                style: neuSosText(context, 15, weight: FontWeight.w700),
+              ),
+              const SizedBox(height: Dimensions.two),
+              Text(
+                subtitle,
+                style: neuSosText(context, 13, color: context.neuMuted),
+              ),
+            ],
+          ),
+        ),
+        if (onTap != null) ...<Widget>[
+          const SizedBox(width: Dimensions.eight),
+          Icon(
+            Icons.chevron_right,
+            size: Dimensions.twentyFour,
+            color: context.neuFg,
+          ),
+        ],
+      ],
+    );
+    const EdgeInsets padding = EdgeInsets.symmetric(
+      horizontal: Dimensions.eighteen,
+      vertical: Dimensions.fourteen,
+    );
+    if (onTap == null) {
+      return NeuCard(padding: padding, child: row);
+    }
+    return Semantics(
+      button: true,
+      label: 'Safety setup: $title. $subtitle',
+      hint: ready ? 'Opens Safety readiness' : null,
+      excludeSemantics: true,
+      child: NeuPressable(
+        radius: 24,
+        offset: 8,
+        blur: 18,
+        minHeight: 68,
+        padding: padding,
+        onTap: onTap,
+        child: row,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (context.design.neumorphic) return _buildNeu(context);
     final TextTheme text = Theme.of(context).textTheme;
     final BorderRadius radius = BorderRadius.circular(
       context.design.cardRadius,

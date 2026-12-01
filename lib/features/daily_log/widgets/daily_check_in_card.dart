@@ -5,7 +5,11 @@ import '../../../core/constants/dimensions.dart';
 import '../../../core/dtos/daily_log_dto.dart';
 import '../../../core/themes/app_palette.dart';
 import '../../../core/widgets/choice_segments.dart';
+import '../../../core/widgets/neu/neu.dart';
+import '../../seizure_log/widgets/neu_log_parts.dart';
 import '../view_models/daily_log_view_model.dart';
+
+part 'neu_daily_check_in_card.dart';
 
 /// The day's check-in: sleep, sleep quality, mood, stress, a note and, on a
 /// day with no seizure entries, "No seizures this day". It saves as you go
@@ -206,6 +210,9 @@ class DailyCheckInCardState extends State<DailyCheckInCard> {
     return ok;
   }
 
+  /// setState for the Neumorphic build in `neu_daily_check_in_card.dart`.
+  void _set(VoidCallback fn) => setState(fn);
+
   /// Drops unsaved changes, when the person chose to leave the day anyway.
   void discard() {
     _timer?.cancel();
@@ -240,25 +247,33 @@ class DailyCheckInCardState extends State<DailyCheckInCard> {
 
   Future<void> _remove() async {
     HapticFeedback.selectionClick();
-    final bool? confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Remove daily check-in?'),
-        content: const Text(
-          'This removes the sleep, mood, stress, side effects and notes for this day. Seizure and cycle entries are kept.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Remove'),
-          ),
-        ],
-      ),
-    );
+    final bool? confirmed = context.design.neumorphic
+        ? await showNeuConfirm(
+            context,
+            title: 'Remove daily check-in?',
+            message:
+                'This removes the sleep, mood, stress, side effects and notes for this day. Seizure and cycle entries are kept.',
+            confirmLabel: 'Remove',
+          )
+        : await showDialog<bool>(
+            context: context,
+            builder: (ctx) => AlertDialog(
+              title: const Text('Remove daily check-in?'),
+              content: const Text(
+                'This removes the sleep, mood, stress, side effects and notes for this day. Seizure and cycle entries are kept.',
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx, false),
+                  child: const Text('Cancel'),
+                ),
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx, true),
+                  child: const Text('Remove'),
+                ),
+              ],
+            ),
+          );
     if (confirmed != true || !mounted) return;
     _timer?.cancel();
     await _settled();
@@ -315,6 +330,7 @@ class DailyCheckInCardState extends State<DailyCheckInCard> {
     final String status = _status;
     final bool showNote =
         noteOpen || notes.text.isNotEmpty || effects.text.isNotEmpty;
+    if (context.design.neumorphic) return _buildNeu(context, status, showNote);
     return Container(
       padding: const EdgeInsets.all(Dimensions.sixteen),
       decoration: BoxDecoration(

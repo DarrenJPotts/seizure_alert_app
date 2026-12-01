@@ -11,6 +11,7 @@ import 'package:seizure_app/features/circle/widgets/watched_person_card.dart';
 import 'package:seizure_app/features/home/view_models/home_view_model.dart';
 import 'package:seizure_app/features/home/widgets/finish_setup_card.dart';
 import 'package:seizure_app/features/home/widgets/greeting_widget.dart';
+import 'package:seizure_app/features/home/widgets/neu_home.dart';
 
 /// Home with SOS off on this phone: the caregiver Finish setup checklist,
 /// then the people this user looks out for. Each card opens Circle; during
@@ -24,6 +25,9 @@ class LookOutHome extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (context.design.neumorphic) {
+      return NeuLookOutHome(onOpenCircle: onOpenCircle);
+    }
     final CaregiverViewModel? caregiver = Get.isRegistered<CaregiverViewModel>()
         ? Get.find<CaregiverViewModel>()
         : null;

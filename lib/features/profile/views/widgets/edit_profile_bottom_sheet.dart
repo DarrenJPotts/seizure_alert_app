@@ -7,6 +7,7 @@ import 'package:seizure_app/core/formatters/south_african_phone_input_formatter.
 import 'package:seizure_app/core/helpers/phone_number.dart';
 import 'package:seizure_app/core/dtos/user_dto.dart';
 import 'package:seizure_app/core/widgets/bottom_sheet/app_bottom_sheet.dart';
+import 'package:seizure_app/core/widgets/settings/neu_settings.dart';
 
 typedef UpdateProfileCallback =
     Future<bool> Function({required String displayName, String? phone});
@@ -84,8 +85,52 @@ class _EditProfileBottomSheetState extends State<EditProfileBottomSheet> {
     if (success) Get.back();
   }
 
+  /// Neumorphic (board Edit profile sheet).
+  Widget _neu(BuildContext context) => Form(
+    key: _formKey,
+    child: NeuSheetContent(
+      children: <Widget>[
+        NeuSheetHeader(title: 'Edit profile', busy: _isSaving),
+        NeuTextField(
+          label: 'Name',
+          controller: _nameController,
+          hint: 'Your full name',
+          enabled: !_isSaving,
+          textCapitalization: TextCapitalization.words,
+          autofillHints: const <String>[AutofillHints.name],
+          validator: (String? value) => (value == null || value.trim().isEmpty)
+              ? 'Enter your name'
+              : null,
+        ),
+        NeuTextField(
+          label: 'Mobile number',
+          controller: _phoneController,
+          hint: 'Your phone number',
+          enabled: !_isSaving,
+          keyboardType: TextInputType.phone,
+          autofillHints: const <String>[AutofillHints.telephoneNumber],
+          inputFormatters: <TextInputFormatter>[
+            const SouthAfricanPhoneInputFormatter(),
+            LengthLimitingTextInputFormatter(
+              SouthAfricanPhoneInputFormatter.maxLength,
+            ),
+          ],
+          validator: PhoneNumber.validationError,
+        ),
+        const NeuNote('Your Circle sees this name on alerts.'),
+        NeuActionButton(
+          label: 'Save',
+          primary: true,
+          busy: _isSaving,
+          onPressed: _save,
+        ),
+      ],
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
+    if (context.design.neumorphic) return _neu(context);
     return AppBottomSheetContent(
       child: Form(
         key: _formKey,

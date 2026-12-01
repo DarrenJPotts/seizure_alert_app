@@ -8,6 +8,8 @@ import 'package:seizure_app/core/helpers/reminder_schedule.dart';
 import 'package:seizure_app/core/routes/app_routes.dart';
 import 'package:seizure_app/core/themes/app_palette.dart';
 import 'package:seizure_app/core/widgets/bottom_sheet/app_bottom_sheet.dart';
+import 'package:seizure_app/core/widgets/neu/neu.dart';
+import 'package:seizure_app/core/widgets/settings/neu_settings.dart';
 
 typedef SaveMedicationsCallback = Future<bool> Function(List<String> names);
 
@@ -82,28 +84,40 @@ class _MedicationsSheetState extends State<MedicationsSheet> {
   }
 
   Future<void> _remove(String name) async {
-    final bool confirmed =
-        await showDialog<bool>(
-          context: context,
-          builder: (BuildContext ctx) => AlertDialog(
-            title: Text('Remove $name?'),
-            content: const Text(
-              'It will no longer show on your medical card. Reminders for it '
-              'are not changed.',
-            ),
-            actions: <Widget>[
-              TextButton(
-                onPressed: () => Navigator.of(ctx).pop(false),
-                child: const Text('Cancel'),
-              ),
-              TextButton(
-                onPressed: () => Navigator.of(ctx).pop(true),
-                child: const Text('Remove'),
-              ),
-            ],
-          ),
-        ) ??
-        false;
+    final bool confirmed = context.design.neumorphic
+        ? await showNeuChoiceSheet<bool>(
+                context,
+                title: 'Remove $name?',
+                body:
+                    'It will no longer show on your medical card. Reminders '
+                    'for it are not changed.',
+                actions: const <NeuSheetAction<bool>>[
+                  NeuSheetAction<bool>('Cancel', false, primary: true),
+                  NeuSheetAction<bool>('Remove', true, danger: true),
+                ],
+              ) ??
+              false
+        : await showDialog<bool>(
+                context: context,
+                builder: (BuildContext ctx) => AlertDialog(
+                  title: Text('Remove $name?'),
+                  content: const Text(
+                    'It will no longer show on your medical card. Reminders for it '
+                    'are not changed.',
+                  ),
+                  actions: <Widget>[
+                    TextButton(
+                      onPressed: () => Navigator.of(ctx).pop(false),
+                      child: const Text('Cancel'),
+                    ),
+                    TextButton(
+                      onPressed: () => Navigator.of(ctx).pop(true),
+                      child: const Text('Remove'),
+                    ),
+                  ],
+                ),
+              ) ??
+              false;
     if (!confirmed || !mounted) return;
     setState(() {
       _names.remove(name);
@@ -149,6 +163,152 @@ class _MedicationsSheetState extends State<MedicationsSheet> {
     }
   }
 
+  /// Neumorphic (board Medications sheet): the card list as plain rows, a
+  /// raised "Add a medication" panel, then the reminders.
+  Widget _neu(BuildContext context, List<MedicationReminderDto> reminders) {
+    final bool few = _names.length <= 4;
+    final bool canAdd = _add.text.trim().isNotEmpty && !_saving;
+    return NeuSheetContent(
+      children: <Widget>[
+        NeuSheetHeader(title: 'Medications', busy: _saving),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: Dimensions.six,
+          children: const <Widget>[
+            NeuSectionTitle('On your medical card'),
+            NeuNote('Bystanders see these during an SOS.'),
+          ],
+        ),
+        if (_names.isEmpty)
+          NeuInsetPanel(
+            child: Text(
+              'None added yet.',
+              style: context.neuText(14, color: context.neuMuted),
+            ),
+          )
+        else
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: few ? Dimensions.twelve : 0,
+            children: <Widget>[
+              for (int i = 0; i < _names.length; i++)
+                Container(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: Dimensions.four,
+                    vertical: few ? 0 : Dimensions.six,
+                  ),
+                  decoration: BoxDecoration(
+                    border: !few && i < _names.length - 1
+                        ? Border(bottom: BorderSide(color: context.neuTrack))
+                        : null,
+                  ),
+                  child: Row(
+                    children: <Widget>[
+                      Expanded(
+                        child: Text(
+                          _names[i],
+                          style: context.neuText(15, weight: FontWeight.w700),
+                        ),
+                      ),
+                      const SizedBox(width: Dimensions.twelve),
+                      NeuIconButton(
+                        icon: Icons.close,
+                        tooltip: 'Remove ${_names[i]}',
+                        onPressed: _saving ? null : () => _remove(_names[i]),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        NeuCard(
+          padding: const EdgeInsets.fromLTRB(
+            Dimensions.fourteen,
+            Dimensions.fourteen,
+            Dimensions.fourteen,
+            Dimensions.sixteen,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: Dimensions.twelve,
+            children: <Widget>[
+              Text(
+                'Add a medication',
+                style: context.neuText(15, weight: FontWeight.w700),
+              ),
+              NeuTextField(
+                controller: _add,
+                semanticLabel: 'Add a medication',
+                hint: 'Name and dose',
+                enabled: !_saving,
+                textCapitalization: TextCapitalization.sentences,
+                textInputAction: TextInputAction.done,
+                onSubmitted: (_) => _addName(),
+              ),
+              NeuActionButton(
+                label: 'Add',
+                bold: true,
+                onPressed: canAdd ? _addName : null,
+              ),
+            ],
+          ),
+        ),
+        NeuActionButton(
+          label: _saving ? 'Saving…' : 'Save list',
+          primary: true,
+          onPressed: _saving || (!_changed && _add.text.trim().isEmpty)
+              ? null
+              : _save,
+        ),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: Dimensions.six,
+          children: <Widget>[
+            const NeuSectionTitle('Reminders'),
+            NeuNote(
+              reminders.isEmpty
+                  ? 'No medication reminders yet.'
+                  : '${reminders.length} '
+                        '${reminders.length == 1 ? 'reminder' : 'reminders'}, '
+                        'kept in their own list.',
+            ),
+          ],
+        ),
+        if (reminders.isNotEmpty)
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              for (int i = 0; i < reminders.length; i++)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: Dimensions.four,
+                    vertical: Dimensions.ten,
+                  ),
+                  decoration: BoxDecoration(
+                    border: i < reminders.length - 1
+                        ? Border(bottom: BorderSide(color: context.neuTrack))
+                        : null,
+                  ),
+                  child: NeuRowLabel(
+                    size: 15,
+                    label:
+                        '${reminders[i].name}${reminders[i].dose == null || reminders[i].dose!.trim().isEmpty ? '' : ' ${reminders[i].dose}'}',
+                    sub: reminders[i].enabled
+                        ? reminderScheduleLabel(reminders[i])
+                        : 'Off',
+                  ),
+                ),
+            ],
+          ),
+        NeuActionButton(
+          label: 'Manage reminders',
+          icon: Icons.alarm,
+          onPressed: _openReminders,
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final TextTheme text = Theme.of(context).textTheme;
@@ -157,6 +317,7 @@ class _MedicationsSheetState extends State<MedicationsSheet> {
         .medicationReminders
         .where((MedicationReminderDto r) => r.isMedicine)
         .toList();
+    if (context.design.neumorphic) return _neu(context, reminders);
     return AppBottomSheetContent(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

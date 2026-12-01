@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:seizure_app/core/constants/dimensions.dart';
 import 'package:seizure_app/core/widgets/live_indicator.dart';
+import 'package:seizure_app/core/widgets/neu/neu.dart';
 import 'package:seizure_app/features/sos/view_models/sos_view_model.dart';
+import 'package:seizure_app/features/sos/widgets/neu_sos.dart';
 
 class SosStatusBoardHeader extends StatelessWidget {
   const SosStatusBoardHeader({
@@ -41,6 +43,7 @@ class SosStatusBoardHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (context.design.neumorphic) return _buildNeu(context);
     return Container(
       width: double.infinity,
       color: context.heroSurface,
@@ -128,6 +131,258 @@ class SosStatusBoardHeader extends StatelessWidget {
       ),
     );
   }
+}
+
+extension on SosStatusBoardHeader {
+  /// Neumorphic (`NeuSOS.dc.html`, sent): a raised bar with a blinking red
+  /// light and the status on the left, the seizure timer on the right. When
+  /// the alert has not reached anyone, a card under it says so and offers a
+  /// call. The seen count sits lower on the screen, under the help steps.
+  Widget _buildNeu(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: <Widget>[
+      NeuCard(
+        padding: const EdgeInsets.symmetric(
+          horizontal: Dimensions.twenty,
+          vertical: Dimensions.sixteen,
+        ),
+        child: Row(
+          children: <Widget>[
+            Expanded(
+              child: Semantics(
+                liveRegion: true,
+                child: _NeuStatusLabel(delivery: delivery),
+              ),
+            ),
+            const SizedBox(width: Dimensions.twelve),
+            Semantics(
+              label: 'Time since SOS: ${elapsedSemanticsLabel ?? elapsedLabel}',
+              excludeSemantics: true,
+              child: Text(
+                elapsedLabel,
+                // A display figure: it grows a little with the text size but
+                // must leave room for the status beside it.
+                textScaler: MediaQuery.textScalerOf(
+                  context,
+                ).clamp(maxScaleFactor: 1.2),
+                style:
+                    neuSosText(
+                      context,
+                      44,
+                      weight: FontWeight.w700,
+                      height: 1,
+                    ).copyWith(
+                      fontFeatures: const <FontFeature>[
+                        FontFeature.tabularFigures(),
+                      ],
+                    ),
+              ),
+            ),
+          ],
+        ),
+      ),
+      if (_undelivered) ...<Widget>[
+        const SizedBox(height: Dimensions.eighteen),
+        _NeuUndeliveredNotice(
+          delivery: delivery,
+          onCallForHelp: onCallForHelp,
+          onRetry: onRetry,
+        ),
+      ],
+    ],
+  );
+}
+
+class _NeuStatusLabel extends StatelessWidget {
+  const _NeuStatusLabel({required this.delivery});
+
+  final SosDelivery delivery;
+
+  @override
+  Widget build(BuildContext context) {
+    final (Widget mark, String text) = switch (delivery) {
+      SosDelivery.delivered => (const NeuSosLed(), 'SOS SENT'),
+      SosDelivery.sending => (
+        SizedBox.square(
+          dimension: Dimensions.twelve,
+          child: CircularProgressIndicator(
+            strokeWidth: 2,
+            color: context.neuFg,
+          ),
+        ),
+        'SENDING…',
+      ),
+      SosDelivery.queued || SosDelivery.failed => (
+        Icon(Icons.cloud_off, size: Dimensions.fourteen, color: context.neuFg),
+        delivery == SosDelivery.queued ? 'NOT CONFIRMED' : 'NOT SENT',
+      ),
+      SosDelivery.notNotified => (
+        Icon(
+          Icons.notifications_off,
+          size: Dimensions.fourteen,
+          color: context.neuFg,
+        ),
+        'NOBODY NOTIFIED',
+      ),
+    };
+    return Row(
+      children: <Widget>[
+        mark,
+        const SizedBox(width: Dimensions.eight),
+        Expanded(
+          child: Text(
+            text,
+            style: neuSosText(
+              context,
+              13,
+              weight: FontWeight.w700,
+              letterSpacing: 1.82,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Neumorphic: the alert has not reached anyone, said plainly with a call
+/// as the way forward.
+class _NeuUndeliveredNotice extends StatelessWidget {
+  const _NeuUndeliveredNotice({
+    required this.delivery,
+    required this.onCallForHelp,
+    this.onRetry,
+  });
+
+  final SosDelivery delivery;
+  final VoidCallback onCallForHelp;
+  final VoidCallback? onRetry;
+
+  @override
+  Widget build(BuildContext context) => NeuCard(
+    padding: const EdgeInsets.fromLTRB(
+      Dimensions.twenty,
+      Dimensions.eighteen,
+      Dimensions.twenty,
+      Dimensions.twenty,
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            const NeuSosBadge(ok: false),
+            const SizedBox(width: Dimensions.twelve),
+            Expanded(
+              child: Text(
+                switch (delivery) {
+                  SosDelivery.queued =>
+                    'The server has not confirmed this alert yet. It will keep trying when a connection is available. Call a contact instead if you need help now.',
+                  SosDelivery.notNotified =>
+                    'Your alert was saved, but no contact has been notified. Call a contact now.',
+                  _ =>
+                    'This alert could not be sent. Nobody has been notified.',
+                },
+                style: neuSosText(
+                  context,
+                  15,
+                  weight: FontWeight.w600,
+                  height: 1.4,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: Dimensions.sixteen),
+        NeuSosPill(
+          label: 'Call a contact instead',
+          icon: Icons.call,
+          inverted: true,
+          minHeight: 56,
+          heavyHaptic: true,
+          onPressed: onCallForHelp,
+        ),
+        if (delivery == SosDelivery.failed && onRetry != null) ...<Widget>[
+          const SizedBox(height: Dimensions.fourteen),
+          NeuSosPill(
+            label: 'Try sending again',
+            minHeight: 52,
+            heavyHaptic: true,
+            onPressed: onRetry,
+          ),
+        ],
+      ],
+    ),
+  );
+}
+
+/// Neumorphic "Cancel this alert?" (board `confirmEnd`): a raised card over
+/// a soft scrim; keeping the alert comes first.
+class _NeuConfirmCancelDialog extends StatelessWidget {
+  const _NeuConfirmCancelDialog();
+
+  @override
+  Widget build(BuildContext context) => Dialog(
+    backgroundColor: Colors.transparent,
+    surfaceTintColor: Colors.transparent,
+    elevation: 0,
+    insetPadding: const EdgeInsets.symmetric(
+      horizontal: Dimensions.twenty,
+      vertical: Dimensions.twentyFour,
+    ),
+    child: Container(
+      decoration: BoxDecoration(
+        color: context.neuBg,
+        borderRadius: BorderRadius.circular(Dimensions.thirtyTwo),
+        boxShadow: context.neuRaise(8, 18),
+      ),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(
+          Dimensions.twenty,
+          Dimensions.twentyFour,
+          Dimensions.twenty,
+          Dimensions.twenty,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Semantics(
+              header: true,
+              child: Text(
+                'Cancel this alert?',
+                style: neuSosText(context, 22, weight: FontWeight.w700),
+              ),
+            ),
+            const SizedBox(height: Dimensions.fourteen),
+            Text(
+              'Your circle will be told you are OK and will stop responding. '
+              'Only do this if you no longer need help.',
+              style: neuSosText(
+                context,
+                15,
+                height: 1.45,
+                color: context.neuMuted,
+              ),
+            ),
+            const SizedBox(height: Dimensions.eighteen),
+            NeuSosPill(
+              label: 'Keep alert active',
+              fontSize: 17,
+              onPressed: () => Navigator.of(context).pop(false),
+            ),
+            const SizedBox(height: Dimensions.fourteen),
+            NeuSosPill(
+              label: 'Cancel alert',
+              textColor: context.neuDanger,
+              onPressed: () => Navigator.of(context).pop(true),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
 }
 
 class _StatusLabel extends StatelessWidget {
@@ -236,6 +491,16 @@ Future<void> confirmCancelSos(
   VoidCallback onCancel,
 ) async {
   HapticFeedback.heavyImpact();
+
+  if (context.design.neumorphic) {
+    final bool? confirmed = await showDialog<bool>(
+      context: context,
+      barrierColor: context.neuScrim,
+      builder: (BuildContext _) => const _NeuConfirmCancelDialog(),
+    );
+    if (confirmed == true) onCancel();
+    return;
+  }
 
   final bool? confirmed = await showDialog<bool>(
     context: context,

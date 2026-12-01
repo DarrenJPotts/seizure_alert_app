@@ -18,6 +18,7 @@ import 'package:seizure_app/features/caregiver/view_models/caregiver_view_model.
 import 'package:seizure_app/features/circle/widgets/circle_person_sheet.dart';
 import 'package:seizure_app/features/circle/widgets/circle_rows.dart';
 import 'package:seizure_app/features/circle/widgets/circle_sheet_parts.dart';
+import 'package:seizure_app/features/circle/widgets/neu_circle_view.dart';
 import 'package:seizure_app/features/circle/widgets/sos_question_sheet.dart';
 import 'package:seizure_app/features/contacts/view_models/contacts_view_model.dart';
 import 'package:seizure_app/features/contacts/widgets/add_contact_bottom_sheet.dart';
@@ -58,7 +59,21 @@ class CircleView extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) => Column(
+  Widget build(BuildContext context) {
+    if (context.design.neumorphic) {
+      return NeuCircleView(
+        onRefresh: _refresh,
+        onAdd: () => _addToCircle(Get.find<ContactsViewModel>()),
+        onEnterCode: () => enterInviteCode(
+          context,
+          redeem: redeemInviteCode ?? _openInviteCodeScreen,
+        ),
+      );
+    }
+    return _buildDotMatrix(context);
+  }
+
+  Widget _buildDotMatrix(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: <Widget>[
       const SettingsScreenHeader(title: 'Circle'),
@@ -102,6 +117,16 @@ class CircleView extends StatelessWidget {
         ),
       ),
     ],
+  );
+}
+
+/// Opens the sheet that adds someone to "Your alerts go to".
+void _addToCircle(ContactsViewModel contacts) {
+  HapticFeedback.selectionClick();
+  AddContactBottomSheet.show(
+    onAdd: contacts.addContact,
+    onUpdate: contacts.updateContact,
+    onSendInvite: contacts.createCircleInvite,
   );
 }
 
@@ -182,15 +207,6 @@ class _SectionHeader extends StatelessWidget {
 class _YourAlertsSection extends StatelessWidget {
   const _YourAlertsSection();
 
-  void _add(ContactsViewModel contacts) {
-    HapticFeedback.selectionClick();
-    AddContactBottomSheet.show(
-      onAdd: contacts.addContact,
-      onUpdate: contacts.updateContact,
-      onSendInvite: contacts.createCircleInvite,
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final ContactsViewModel contacts = Get.find<ContactsViewModel>();
@@ -255,13 +271,13 @@ class _YourAlertsSection extends StatelessWidget {
             if (list.isEmpty)
               ElevatedButton(
                 style: circlePrimaryButton(),
-                onPressed: () => _add(contacts),
+                onPressed: () => _addToCircle(contacts),
                 child: const Text('+ Add someone'),
               )
             else
               OutlinedButton(
                 style: circleSecondaryButton(),
-                onPressed: () => _add(contacts),
+                onPressed: () => _addToCircle(contacts),
                 child: const Text('+ Add someone'),
               ),
           ],

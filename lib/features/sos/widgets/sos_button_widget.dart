@@ -6,8 +6,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:seizure_app/core/constants/dimensions.dart';
 import 'package:seizure_app/core/services/screen_awake.dart';
+import 'package:seizure_app/core/widgets/neu/neu.dart';
 import 'package:seizure_app/core/widgets/neu_well.dart';
 import 'package:seizure_app/features/sos/widgets/dot_ring.dart';
+import 'package:seizure_app/features/sos/widgets/neu_sos.dart';
 
 /// The SOS target: a disc inside a ring of LED dots. With a [prompt] the
 /// prompt is part of the target too, so the whole hero area can be tapped.
@@ -35,6 +37,9 @@ class SOSButton extends StatefulWidget {
 
   /// Disc diameter as a share of the ring, as in the design (224 of 300).
   static const double discShare = 224 / 300;
+
+  /// Neumorphic: a 216 disc in a 300 well (`NeuSOS.dc.html`).
+  static const double neuDiscShare = 216 / 300;
   static const double maxDiameter = 300;
   static const int dots = 40;
 
@@ -47,11 +52,39 @@ class SOSButton extends StatefulWidget {
   State<SOSButton> createState() => _SOSButtonState();
 }
 
-class _SOSButtonState extends State<SOSButton> {
+class _SOSButtonState extends State<SOSButton>
+    with SingleTickerProviderStateMixin {
   bool _isPressed = false;
   int? _pointer;
   Offset _downAt = Offset.zero;
   bool _drifted = false;
+
+  /// Neumorphic: the red glow under the disc breathes slowly (board
+  /// `.glow`, 2.8 s). Still under reduced motion.
+  AnimationController? _glow;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final bool breathe =
+        context.design.neumorphic && !MediaQuery.disableAnimationsOf(context);
+    if (breathe) {
+      _glow ??= AnimationController(
+        vsync: this,
+        duration: const Duration(milliseconds: 1400),
+      );
+      if (!_glow!.isAnimating) _glow!.repeat(reverse: true);
+    } else {
+      _glow?.stop();
+      _glow?.value = 0;
+    }
+  }
+
+  @override
+  void dispose() {
+    _glow?.dispose();
+    super.dispose();
+  }
 
   void _down(PointerDownEvent e) {
     // The first finger counts; a palm or second finger does not restart it.
@@ -91,7 +124,9 @@ class _SOSButtonState extends State<SOSButton> {
           SOSButton.maxDiameter,
           constraints.maxWidth,
         );
-        final double innerDiameter = diameter * SOSButton.discShare;
+        final bool neu = context.design.neumorphic;
+        final double innerDiameter =
+            diameter * (neu ? SOSButton.neuDiscShare : SOSButton.discShare);
         return Semantics(
           button: true,
           label: 'Send SOS alert',
@@ -136,10 +171,10 @@ class _SOSButtonState extends State<SOSButton> {
                         Positioned.fill(
                           // Neumorphic: the disc sits raised in an inset
                           // well. Dot matrix: a ring of LED dots.
-                          child: context.design.neumorphic
+                          child: neu
                               ? const NeuWell(
                                   circle: true,
-                                  depth: 10,
+                                  depth: 12,
                                   child: SizedBox.expand(),
                                 )
                               : DotRing(
@@ -149,23 +184,10 @@ class _SOSButtonState extends State<SOSButton> {
                                 ),
                         ),
                         // A soft red glow under the raised disc.
-                        if (context.design.neumorphic)
-                          Container(
-                            width: innerDiameter * 0.96,
-                            height: innerDiameter * 0.96,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              boxShadow: <BoxShadow>[
-                                BoxShadow(
-                                  color: (context.design.accent ?? context.ink)
-                                      .withValues(alpha: 0.35),
-                                  blurRadius: 36,
-                                  spreadRadius: 4,
-                                ),
-                              ],
-                            ),
-                          ),
-                        _disc(context, innerDiameter),
+                        if (neu) _neuGlow(context, diameter * 220 / 300),
+                        neu
+                            ? _neuDisc(context, innerDiameter)
+                            : _disc(context, innerDiameter),
                       ],
                     ),
                   ),
@@ -177,6 +199,100 @@ class _SOSButtonState extends State<SOSButton> {
       },
     );
   }
+
+  /// Board `.glow`: a 220 red circle blurred by 22, breathing between
+  /// 25% and 55% opacity.
+  Widget _neuGlow(BuildContext context, double size) {
+    // A shadow-only circle: the same soft red blob as CSS `blur(22px)`.
+    final Widget blob = Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        boxShadow: <BoxShadow>[
+          BoxShadow(
+            color: context.neuSos,
+            blurRadius: 44,
+            blurStyle: BlurStyle.normal,
+          ),
+        ],
+      ),
+    );
+    final AnimationController? glow = _glow;
+    if (glow == null) return Opacity(opacity: 0.3, child: blob);
+    return AnimatedBuilder(
+      animation: glow,
+      child: blob,
+      builder: (BuildContext context, Widget? child) {
+        final double t = Curves.easeInOut.transform(glow.value);
+        return Opacity(
+          opacity: 0.25 + 0.3 * t,
+          child: Transform.scale(scale: 1 + 0.06 * t, child: child),
+        );
+      },
+    );
+  }
+
+  /// Neumorphic: a raised red disc with a soft gloss; pressed, it shrinks a
+  /// little and sinks.
+  Widget _neuDisc(BuildContext context, double size) => AnimatedScale(
+    duration: const Duration(milliseconds: 150),
+    curve: Curves.easeInOut,
+    scale: _isPressed ? 0.98 : 1,
+    child: AnimatedContainer(
+      duration: const Duration(milliseconds: 150),
+      curve: Curves.easeInOut,
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: context.neuSos,
+        boxShadow: _isPressed ? const <BoxShadow>[] : context.neuRaise(10, 22),
+      ),
+      child: CustomPaint(
+        foregroundPainter: _DiscGlossPainter(pressed: _isPressed),
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(Dimensions.sixteen),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Text(
+                    'SOS',
+                    // Fixed: the disc scales with the screen, not the text.
+                    textScaler: TextScaler.noScaling,
+                    style: neuSosText(
+                      context,
+                      58,
+                      weight: FontWeight.w700,
+                      letterSpacing: 1.74,
+                      height: 1,
+                      color: context.design.onAccent,
+                    ),
+                  ),
+                  if (widget.discCaption != null) ...<Widget>[
+                    const SizedBox(height: Dimensions.six),
+                    Text(
+                      widget.discCaption!,
+                      textScaler: TextScaler.noScaling,
+                      style: neuSosText(
+                        context,
+                        14,
+                        weight: FontWeight.w600,
+                        color: context.design.onAccent,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
 
   Widget _disc(BuildContext context, double size) => AnimatedContainer(
     duration: const Duration(milliseconds: 120),
@@ -343,8 +459,222 @@ class _CountdownAlertDialogState extends State<CountdownAlertDialog>
             'unless you cancel.'
       : 'SOS countdown. No one will be notified. SOS will be recorded only.';
 
+  /// Neumorphic (`NeuSOS.dc.html`, countdown): the page colour, a red arc
+  /// running round an inset well, the seconds on a raised disc, then the
+  /// dark "Send now" pill and a raised "Hold to cancel".
+  Widget _buildNeu(BuildContext context) {
+    // The arc runs on through each second, as on the board, rather than
+    // jumping once a second. Reduced motion: it steps.
+    final double target = (_seconds - _remaining + 1) / _seconds;
+    final bool still = MediaQuery.disableAnimationsOf(context);
+    return PopScope(
+      canPop: false,
+      child: Dialog(
+        insetPadding: EdgeInsets.zero,
+        backgroundColor: context.neuBg,
+        surfaceTintColor: Colors.transparent,
+        shape: const RoundedRectangleBorder(),
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              Dimensions.twenty,
+              Dimensions.twelve,
+              Dimensions.twenty,
+              Dimensions.twentyFour,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                Semantics(
+                  liveRegion: true,
+                  label: _announcement,
+                  child: ExcludeSemantics(
+                    child: Text(
+                      'SOS COUNTDOWN',
+                      style: neuSosText(
+                        context,
+                        13,
+                        weight: FontWeight.w700,
+                        color: context.neuMuted,
+                        letterSpacing: 2.08,
+                      ),
+                    ),
+                  ),
+                ),
+                Expanded(
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final double ring = math.min(
+                        300,
+                        math.min(
+                          constraints.maxWidth,
+                          constraints.maxHeight * 0.66,
+                        ),
+                      );
+                      return SingleChildScrollView(
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                            minHeight: constraints.maxHeight,
+                          ),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: <Widget>[
+                              const SizedBox(height: Dimensions.sixteen),
+                              Semantics(
+                                label: 'Time left',
+                                value:
+                                    '$_remaining second${_remaining == 1 ? '' : 's'}',
+                                child: SizedBox.square(
+                                  dimension: ring,
+                                  child: Stack(
+                                    alignment: Alignment.center,
+                                    children: <Widget>[
+                                      const Positioned.fill(
+                                        child: NeuWell(
+                                          circle: true,
+                                          depth: 12,
+                                          child: SizedBox.expand(),
+                                        ),
+                                      ),
+                                      Positioned.fill(
+                                        child: still
+                                            ? CustomPaint(
+                                                painter: _NeuRingPainter(
+                                                  progress:
+                                                      (_seconds - _remaining) /
+                                                      _seconds,
+                                                  color: context.neuSos,
+                                                ),
+                                              )
+                                            : TweenAnimationBuilder<double>(
+                                                tween: Tween<double>(
+                                                  begin: 0,
+                                                  end: target,
+                                                ),
+                                                duration: const Duration(
+                                                  seconds: 1,
+                                                ),
+                                                builder:
+                                                    (
+                                                      BuildContext context,
+                                                      double value,
+                                                      Widget? _,
+                                                    ) => CustomPaint(
+                                                      painter: _NeuRingPainter(
+                                                        progress: value,
+                                                        color: context.neuSos,
+                                                      ),
+                                                    ),
+                                              ),
+                                      ),
+                                      Container(
+                                        width: ring * 216 / 300,
+                                        height: ring * 216 / 300,
+                                        decoration: BoxDecoration(
+                                          shape: BoxShape.circle,
+                                          color: context.neuBg,
+                                          boxShadow: context.neuRaise(10, 22),
+                                        ),
+                                        padding: EdgeInsets.all(ring * 0.08),
+                                        child: FittedBox(
+                                          fit: BoxFit.scaleDown,
+                                          child: Column(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: <Widget>[
+                                              Text(
+                                                '$_remaining',
+                                                textScaler:
+                                                    TextScaler.noScaling,
+                                                semanticsLabel: '',
+                                                style:
+                                                    neuSosText(
+                                                      context,
+                                                      104,
+                                                      weight: FontWeight.w700,
+                                                      height: 1,
+                                                    ).copyWith(
+                                                      fontFeatures:
+                                                          const <FontFeature>[
+                                                            FontFeature.tabularFigures(),
+                                                          ],
+                                                    ),
+                                              ),
+                                              const SizedBox(
+                                                height: Dimensions.six,
+                                              ),
+                                              ExcludeSemantics(
+                                                child: Text(
+                                                  'Counting down',
+                                                  textScaler:
+                                                      TextScaler.noScaling,
+                                                  style: neuSosText(
+                                                    context,
+                                                    14,
+                                                    weight: FontWeight.w600,
+                                                    color: context.neuMuted,
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: Dimensions.twentyTwo),
+                              ConstrainedBox(
+                                constraints: const BoxConstraints(
+                                  maxWidth: 320,
+                                ),
+                                child: ExcludeSemantics(
+                                  child: Text(
+                                    _ticking,
+                                    textAlign: TextAlign.center,
+                                    style: neuSosText(
+                                      context,
+                                      17,
+                                      weight: FontWeight.w500,
+                                      height: 1.45,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: Dimensions.sixteen),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+                const SizedBox(height: Dimensions.sixteen),
+                _SendNowButton(
+                  text: widget.hasRecipients ? 'Send now' : 'Record now',
+                  onPressed: _send,
+                ),
+                const SizedBox(height: Dimensions.sixteen),
+                _HoldToCancelButton(onCancel: _cancel),
+                const SizedBox(height: Dimensions.sixteen),
+                Text(
+                  widget.hasRecipients
+                      ? 'Your circle will be alerted when the timer ends'
+                      : 'Cancel and review My Circle',
+                  textAlign: TextAlign.center,
+                  style: neuSosText(context, 13, color: context.neuMuted),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (context.design.neumorphic) return _buildNeu(context);
     final double progress = (_seconds - _remaining) / _seconds;
     final Color ink = context.heroInk;
     final Color muted = context.heroInk.withValues(alpha: 0.7);
@@ -353,9 +683,7 @@ class _CountdownAlertDialogState extends State<CountdownAlertDialog>
       canPop: false,
       child: Dialog(
         insetPadding: EdgeInsets.zero,
-        backgroundColor: context.design.neumorphic
-            ? context.paper
-            : context.heroSurface,
+        backgroundColor: context.heroSurface,
         shape: const RoundedRectangleBorder(),
         child: SafeArea(
           child: Padding(
@@ -410,45 +738,15 @@ class _CountdownAlertDialogState extends State<CountdownAlertDialog>
                                     alignment: Alignment.center,
                                     children: [
                                       Positioned.fill(
-                                        // Neumorphic: the red ring runs
-                                        // inside an inset well around a
-                                        // raised disc with the seconds.
-                                        child: context.design.neumorphic
-                                            ? NeuWell(
-                                                circle: true,
-                                                depth: 12,
-                                                child: CustomPaint(
-                                                  painter: _ArcPainter(
-                                                    progress: progress,
-                                                    color:
-                                                        context.design.accent ??
-                                                        ink,
-                                                    track: Colors.transparent,
-                                                  ),
-                                                ),
-                                              )
-                                            : DotRing(
-                                                count: _dots,
-                                                dotSize: Dimensions.six,
-                                                lit: (progress * _dots).round(),
-                                                litColor:
-                                                    context.design.accent ??
-                                                    ink,
-                                                offColor: ink.withValues(
-                                                  alpha: 0.22,
-                                                ),
-                                              ),
-                                      ),
-                                      if (context.design.neumorphic)
-                                        Container(
-                                          width: ring * 0.66,
-                                          height: ring * 0.66,
-                                          decoration: BoxDecoration(
-                                            shape: BoxShape.circle,
-                                            color: context.paper,
-                                            boxShadow: context.designShadows,
-                                          ),
+                                        child: DotRing(
+                                          count: _dots,
+                                          dotSize: Dimensions.six,
+                                          lit: (progress * _dots).round(),
+                                          litColor:
+                                              context.design.accent ?? ink,
+                                          offColor: ink.withValues(alpha: 0.22),
                                         ),
+                                      ),
                                       Padding(
                                         padding: EdgeInsets.all(ring * 0.16),
                                         child: FittedBox(
@@ -482,8 +780,9 @@ class _CountdownAlertDialogState extends State<CountdownAlertDialog>
                               ExcludeSemantics(
                                 child: Text(
                                   _ticking,
-                                  style: Theme.of(context).textTheme.bodyLarge
-                                      ?.copyWith(color: ink),
+                                  style: Theme.of(
+                                    context,
+                                  ).textTheme.bodyLarge?.copyWith(color: ink),
                                   textAlign: TextAlign.center,
                                 ),
                               ),
@@ -554,34 +853,78 @@ class _SendNowButtonState extends State<_SendNowButton> {
           widget.onPressed();
         },
         onPointerCancel: (_) => setState(() => _isPressed = false),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 120),
-          curve: Curves.easeInOut,
-          constraints: const BoxConstraints(minHeight: 72),
-          padding: const EdgeInsets.all(Dimensions.sixteen),
-          decoration: BoxDecoration(
-            color: _isPressed ? context.heroSurface : context.heroInk,
-            border: Border.all(
-              color: _isPressed
-                  ? context.heroInk.withValues(alpha: 0.24)
-                  : Colors.transparent,
-              width: 1.5,
-            ),
-            borderRadius: BorderRadius.circular(Dimensions.circular),
-          ),
-          child: Center(
-            child: Text(
-              widget.text,
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.w700,
-                color: _isPressed ? context.heroInk : context.heroSurface,
-                letterSpacing: 0.3,
+        child: context.design.neumorphic
+            ? _neu(context)
+            : AnimatedContainer(
+                duration: const Duration(milliseconds: 120),
+                curve: Curves.easeInOut,
+                constraints: const BoxConstraints(minHeight: 72),
+                padding: const EdgeInsets.all(Dimensions.sixteen),
+                decoration: BoxDecoration(
+                  color: _isPressed ? context.heroSurface : context.heroInk,
+                  border: Border.all(
+                    color: _isPressed
+                        ? context.heroInk.withValues(alpha: 0.24)
+                        : Colors.transparent,
+                    width: 1.5,
+                  ),
+                  borderRadius: BorderRadius.circular(Dimensions.circular),
+                ),
+                child: Center(
+                  child: Text(
+                    widget.text,
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: _isPressed ? context.heroInk : context.heroSurface,
+                      letterSpacing: 0.3,
+                    ),
+                  ),
+                ),
               ),
-            ),
-          ),
+      ),
+    );
+  }
+
+  /// Neumorphic: a dark pill (board `t.inv`), raised; pressed, it sinks.
+  Widget _neu(BuildContext context) {
+    final Widget label = Center(
+      child: Text(
+        widget.text,
+        textAlign: TextAlign.center,
+        style: neuSosText(
+          context,
+          20,
+          weight: FontWeight.w700,
+          color: context.neuBg,
         ),
       ),
+    );
+    const EdgeInsets padding = EdgeInsets.symmetric(
+      horizontal: Dimensions.sixteen,
+      vertical: Dimensions.eight,
+    );
+    if (_isPressed) {
+      return NeuWell(
+        radius: Dimensions.circular,
+        depth: 4,
+        color: context.neuFg,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 72),
+          padding: padding,
+          child: label,
+        ),
+      );
+    }
+    return Container(
+      constraints: const BoxConstraints(minHeight: 72),
+      padding: padding,
+      decoration: BoxDecoration(
+        color: context.neuFg,
+        borderRadius: BorderRadius.circular(Dimensions.circular),
+        boxShadow: context.neuRaise(5, 10),
+      ),
+      child: label,
     );
   }
 }
@@ -636,6 +979,62 @@ class _HoldToCancelButtonState extends State<_HoldToCancelButton>
     super.dispose();
   }
 
+  /// Neumorphic: a raised pill that sinks while held, with the ink bar
+  /// filling along its bottom edge (board "Hold to cancel").
+  Widget _neu(BuildContext context) {
+    final bool held = _pointer != null;
+    final Widget content = ClipRRect(
+      borderRadius: BorderRadius.circular(Dimensions.circular),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 60),
+        child: Stack(
+          alignment: Alignment.center,
+          children: <Widget>[
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              height: Dimensions.eight,
+              child: AnimatedBuilder(
+                animation: _hold,
+                builder: (BuildContext context, Widget? _) => Align(
+                  alignment: Alignment.centerLeft,
+                  child: FractionallySizedBox(
+                    widthFactor: _hold.value,
+                    heightFactor: 1,
+                    child: ColoredBox(color: context.neuFg),
+                  ),
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: Dimensions.sixteen,
+                vertical: Dimensions.twelve,
+              ),
+              child: Text(
+                _letGoEarly ? 'Keep holding to cancel' : 'Hold to cancel',
+                textAlign: TextAlign.center,
+                style: neuSosText(context, 17, weight: FontWeight.w700),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (held) {
+      return NeuWell(radius: Dimensions.circular, depth: 4, child: content);
+    }
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: context.neuBg,
+        borderRadius: BorderRadius.circular(Dimensions.circular),
+        boxShadow: context.neuRaise(5, 10),
+      ),
+      child: content,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final Color ink = context.heroInk;
@@ -650,89 +1049,135 @@ class _HoldToCancelButtonState extends State<_HoldToCancelButton>
         onPointerDown: _down,
         onPointerUp: _up,
         onPointerCancel: _up,
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 60),
-          decoration: BoxDecoration(
-            border: Border.all(color: ink.withValues(alpha: 0.6), width: 1.5),
-            borderRadius: BorderRadius.circular(Dimensions.circular),
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: Stack(
-            alignment: Alignment.center,
-            children: <Widget>[
-              // A solid ink bar along the bottom fills left to right while
-              // held. A faint full-height tint was about 1.4:1 and hard to
-              // see, and it is the only sign the hold is working.
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: 0,
-                height: Dimensions.eight,
-                child: AnimatedBuilder(
-                  animation: _hold,
-                  builder: (BuildContext context, Widget? _) => Align(
-                    alignment: Alignment.centerLeft,
-                    child: FractionallySizedBox(
-                      widthFactor: _hold.value,
-                      heightFactor: 1,
-                      child: ColoredBox(color: ink),
+        child: context.design.neumorphic
+            ? _neu(context)
+            : Container(
+                constraints: const BoxConstraints(minHeight: 60),
+                decoration: BoxDecoration(
+                  border: Border.all(
+                    color: ink.withValues(alpha: 0.6),
+                    width: 1.5,
+                  ),
+                  borderRadius: BorderRadius.circular(Dimensions.circular),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: <Widget>[
+                    // A solid ink bar along the bottom fills left to right while
+                    // held. A faint full-height tint was about 1.4:1 and hard to
+                    // see, and it is the only sign the hold is working.
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: 0,
+                      height: Dimensions.eight,
+                      child: AnimatedBuilder(
+                        animation: _hold,
+                        builder: (BuildContext context, Widget? _) => Align(
+                          alignment: Alignment.centerLeft,
+                          child: FractionallySizedBox(
+                            widthFactor: _hold.value,
+                            heightFactor: 1,
+                            child: ColoredBox(color: ink),
+                          ),
+                        ),
+                      ),
                     ),
-                  ),
+                    Padding(
+                      padding: const EdgeInsets.all(Dimensions.twelve),
+                      child: Text(
+                        _letGoEarly
+                            ? 'Keep holding to cancel'
+                            : 'Hold to cancel',
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.titleMedium
+                            ?.copyWith(fontWeight: FontWeight.w600, color: ink),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              Padding(
-                padding: const EdgeInsets.all(Dimensions.twelve),
-                child: Text(
-                  _letGoEarly ? 'Keep holding to cancel' : 'Hold to cancel',
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w600,
-                    color: ink,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }
 }
 
-
-/// The neumorphic countdown ring: a faint track and a red arc that fills
-/// clockwise from the top as the seconds pass.
-class _ArcPainter extends CustomPainter {
-  _ArcPainter({
-    required this.progress,
-    required this.color,
-    required this.track,
-  });
+/// The neumorphic countdown ring (board: r 136 of 150, stroke 8, round
+/// caps): a red arc that fills clockwise from the top as the seconds pass.
+class _NeuRingPainter extends CustomPainter {
+  _NeuRingPainter({required this.progress, required this.color});
 
   final double progress;
   final Color color;
-  final Color track;
 
   @override
   void paint(Canvas canvas, Size size) {
-    const double stroke = 10;
-    final Rect rect = (Offset.zero & size).deflate(stroke * 1.6);
-    final Paint base = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = stroke
-      ..strokeCap = StrokeCap.round;
-    canvas.drawArc(rect, 0, math.pi * 2, false, base..color = track);
     if (progress <= 0) return;
+    final double scale = size.shortestSide / 300;
+    final Rect rect = Rect.fromCircle(
+      center: size.center(Offset.zero),
+      radius: 136 * scale,
+    );
     canvas.drawArc(
       rect,
       -math.pi / 2,
-      math.pi * 2 * progress,
+      math.pi * 2 * progress.clamp(0, 1),
       false,
-      base..color = color,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 8 * scale
+        ..strokeCap = StrokeCap.round
+        ..color = color,
     );
   }
 
   @override
-  bool shouldRepaint(_ArcPainter old) =>
-      old.progress != progress || old.color != color || old.track != track;
+  bool shouldRepaint(_NeuRingPainter old) =>
+      old.progress != progress || old.color != color;
+}
+
+/// Inner shadows on the neumorphic SOS disc (CSS `inset` shadows): a light
+/// gloss on the upper left and a darker edge on the lower right; pressed,
+/// the other way round, so the disc looks pushed in.
+class _DiscGlossPainter extends CustomPainter {
+  _DiscGlossPainter({required this.pressed});
+
+  final bool pressed;
+
+  // Colour, offset and CSS blur of each inset shadow, from the board.
+  static const List<(Color, Offset, double)> _rest = <(Color, Offset, double)>[
+    (Color(0x40FFFFFF), Offset(4, 4), 10),
+    (Color(0x2E000000), Offset(-6, -6), 14),
+  ];
+  static const List<(Color, Offset, double)> _pressed =
+      <(Color, Offset, double)>[
+        (Color(0x40000000), Offset(8, 8), 16),
+        (Color(0x2EFFFFFF), Offset(-6, -6), 14),
+      ];
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final Rect rect = Offset.zero & size;
+    canvas.save();
+    canvas.clipPath(Path()..addOval(rect));
+    for (final (Color color, Offset offset, double blur)
+        in pressed ? _pressed : _rest) {
+      final Path ring = Path.combine(
+        PathOperation.difference,
+        Path()..addRect(rect.inflate(blur * 2)),
+        Path()..addOval(rect.shift(offset)),
+      );
+      canvas.drawPath(
+        ring,
+        Paint()
+          ..color = color
+          ..maskFilter = MaskFilter.blur(BlurStyle.normal, blur / 2),
+      );
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_DiscGlossPainter old) => old.pressed != pressed;
 }

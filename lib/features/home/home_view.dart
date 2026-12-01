@@ -10,6 +10,7 @@ import 'package:seizure_app/features/home/widgets/greeting_widget.dart';
 import 'package:seizure_app/features/home/widgets/days_free_card.dart';
 import 'package:seizure_app/features/home/widgets/finish_setup_card.dart';
 import 'package:seizure_app/features/home/widgets/look_out_home.dart';
+import 'package:seizure_app/features/home/widgets/neu_home.dart';
 import 'package:seizure_app/core/services/app_mode_service.dart';
 import 'package:seizure_app/features/home/widgets/stat_chip.dart';
 
@@ -34,6 +35,7 @@ class HomeView extends GetView<HomeViewModel> {
 
   /// SOS on: the person's own seizure overview.
   Widget _ownHome(BuildContext context) {
+    if (context.design.neumorphic) return NeuOwnHome(controller: controller);
     return SingleChildScrollView(
       padding: const EdgeInsets.all(Dimensions.twentyFour),
       child: Column(

@@ -6,6 +6,7 @@ import 'package:seizure_app/core/routes/app_routes.dart';
 import 'package:seizure_app/core/themes/app_palette.dart';
 import 'package:seizure_app/features/login/view_models/login_view_model.dart';
 import 'package:seizure_app/features/login/widgets/forgot_password_sheet.dart';
+import 'package:seizure_app/features/login/widgets/neu_login_body.dart';
 import 'package:seizure_app/features/onboarding/view_models/onboarding_view_model.dart';
 import 'package:seizure_app/features/onboarding/widgets/onboarding_parts.dart';
 
@@ -16,6 +17,15 @@ class LoginView extends GetView<LoginViewModel> {
   @override
   Widget build(BuildContext context) {
     final bool canPop = Navigator.of(context).canPop();
+    if (context.design.neumorphic) {
+      return Scaffold(
+        body: NeuLoginBody(
+          controller: controller,
+          canPop: canPop,
+          onCreateAccount: () => _createAccount(canPop),
+        ),
+      );
+    }
     return Scaffold(
       body: OnboardingPage(
         header: canPop

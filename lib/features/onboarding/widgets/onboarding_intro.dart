@@ -5,6 +5,7 @@ import 'package:seizure_app/core/constants/dimensions.dart';
 import 'package:seizure_app/core/themes/app_palette.dart';
 import 'package:seizure_app/core/widgets/app_wordmark.dart';
 import 'package:seizure_app/features/onboarding/view_models/onboarding_view_model.dart';
+import 'package:seizure_app/features/onboarding/widgets/neu_onboarding_intro.dart';
 import 'package:seizure_app/features/onboarding/widgets/onboarding_parts.dart';
 import 'package:seizure_app/features/sos/widgets/dot_ring.dart';
 
@@ -35,6 +36,9 @@ class OnboardingIntro extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (context.design.neumorphic) {
+      return NeuOnboardingIntro(vm: vm, points: _points);
+    }
     final TextTheme text = Theme.of(context).textTheme;
     return OnboardingPage(
       header: const Align(

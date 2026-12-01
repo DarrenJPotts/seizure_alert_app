@@ -9,16 +9,20 @@ import '../../core/enums/generic_screen_states.dart';
 import '../../core/themes/app_palette.dart';
 import '../../core/widgets/bottom_sheet/app_bottom_sheet.dart';
 import '../../core/widgets/choice_segments.dart';
+import '../../core/widgets/neu/neu.dart';
 import '../cycle/view_models/cycle_view_model.dart';
 import '../cycle/widgets/cycle_entry_editor.dart';
 import '../seizure_log/view_models/seizure_log_view_model.dart';
 import '../seizure_log/widgets/add_seizure_log_bottom_sheet.dart';
 import '../seizure_log/widgets/clinical_report_action.dart';
+import '../seizure_log/widgets/neu_log_parts.dart';
 import '../seizure_log/widgets/seizure_log_row.dart';
 import 'view_models/daily_log_view_model.dart';
 import 'widgets/daily_check_in_card.dart';
 import 'widgets/daily_month_calendar.dart';
 import 'widgets/daily_week_selector.dart';
+
+part 'neu_daily_log_view.dart';
 
 /// Daily log: a Week or Month calendar, then the selected day's seizures and
 /// check-in. The Report button shares the clinical report.
@@ -51,27 +55,34 @@ class _DailyLogViewState extends State<DailyLogView> {
     if (state == null || !state.dirty) return true;
     if (await state.flush()) return true;
     if (!mounted) return false;
-    final bool discard =
-        await showDialog<bool>(
-          context: context,
-          builder: (ctx) => AlertDialog(
-            title: const Text('Discard daily changes?'),
-            content: const Text(
-              'Your check-in for this day could not be saved. Go to another day without it?',
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(ctx, false),
-                child: const Text('Cancel'),
-              ),
-              TextButton(
-                onPressed: () => Navigator.pop(ctx, true),
-                child: const Text('Discard'),
-              ),
-            ],
-          ),
-        ) ==
-        true;
+    final bool discard = context.design.neumorphic
+        ? await showNeuConfirm(
+            context,
+            title: 'Discard daily changes?',
+            message:
+                'Your check-in for this day could not be saved. Go to another day without it?',
+            confirmLabel: 'Discard',
+          )
+        : await showDialog<bool>(
+                context: context,
+                builder: (ctx) => AlertDialog(
+                  title: const Text('Discard daily changes?'),
+                  content: const Text(
+                    'Your check-in for this day could not be saved. Go to another day without it?',
+                  ),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(ctx, false),
+                      child: const Text('Cancel'),
+                    ),
+                    TextButton(
+                      onPressed: () => Navigator.pop(ctx, true),
+                      child: const Text('Discard'),
+                    ),
+                  ],
+                ),
+              ) ==
+              true;
     if (discard) card.currentState?.discard();
     return discard;
   }
@@ -138,12 +149,20 @@ class _DailyLogViewState extends State<DailyLogView> {
     final bool known = state == GenericScreenStates.loaded;
     final Set<DateTime> checkIns = daily.checkInDates.toSet();
     final Map<DateTime, int> counts = <DateTime, int>{};
+    final Map<DateTime, int> sosCounts = <DateTime, int>{};
     for (final SeizureLogDto log in logs) {
       counts.update(
         dailyDate(log.occurredAt.toLocal()),
         (n) => n + 1,
         ifAbsent: () => 1,
       );
+      if (log.alertFired) {
+        sosCounts.update(
+          dailyDate(log.occurredAt.toLocal()),
+          (n) => n + 1,
+          ifAbsent: () => 1,
+        );
+      }
     }
     // A logged seizure makes an earlier "No seizures this day" untrue.
     if (known &&
@@ -152,6 +171,19 @@ class _DailyLogViewState extends State<DailyLogView> {
         !daily.loading.value) {
       WidgetsBinding.instance.addPostFrameCallback(
         (_) => daily.clearNoSeizuresReport(day),
+      );
+    }
+    if (context.design.neumorphic) {
+      return _neuBody(
+        context,
+        day: day,
+        logs: logs,
+        events: events,
+        state: state,
+        known: known,
+        checkIns: checkIns,
+        counts: counts,
+        sosCounts: sosCounts,
       );
     }
     final TextTheme text = Theme.of(context).textTheme;

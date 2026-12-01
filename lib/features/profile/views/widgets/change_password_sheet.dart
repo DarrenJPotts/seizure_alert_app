@@ -5,6 +5,8 @@ import 'package:seizure_app/core/constants/dimensions.dart';
 import 'package:seizure_app/core/dtos/result_dto.dart';
 import 'package:seizure_app/core/helpers/password_rules.dart';
 import 'package:seizure_app/core/widgets/bottom_sheet/app_bottom_sheet.dart';
+import 'package:seizure_app/core/widgets/neu/neu.dart';
+import 'package:seizure_app/core/widgets/settings/neu_settings.dart';
 
 typedef ChangePasswordCallback =
     Future<ResultDto<void>> Function({
@@ -123,8 +125,96 @@ class _ChangePasswordSheetState extends State<ChangePasswordSheet> {
     );
   }
 
+  Widget _eye(bool obscure, VoidCallback onToggle) => IconButton(
+    onPressed: onToggle,
+    tooltip: obscure ? 'Show password' : 'Hide password',
+    icon: Icon(
+      obscure ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+      size: 20,
+    ),
+  );
+
+  void _clearError(String _) {
+    if (_error != null) setState(() => _error = null);
+  }
+
+  /// Neumorphic (board Change password sheet).
+  Widget _neu(BuildContext context) {
+    if (_done) {
+      return NeuSheetContent(
+        children: <Widget>[
+          const NeuSheetHeader(title: 'Password updated'),
+          const NeuBody('Your password has been changed.'),
+          NeuActionButton(
+            label: 'Done',
+            primary: true,
+            onPressed: () => Get.back(),
+          ),
+        ],
+      );
+    }
+    return NeuSheetContent(
+      children: <Widget>[
+        NeuSheetHeader(title: 'Change password', busy: _isBusy),
+        NeuTextField(
+          label: 'Current password',
+          controller: _currentPasswordController,
+          obscureText: _obscureCurrent,
+          enabled: !_isBusy,
+          autofillHints: const <String>[AutofillHints.password],
+          onChanged: _clearError,
+          suffixIcon: _eye(
+            _obscureCurrent,
+            () => setState(() => _obscureCurrent = !_obscureCurrent),
+          ),
+        ),
+        NeuTextField(
+          label: 'New password',
+          controller: _newPasswordController,
+          obscureText: _obscureNew,
+          enabled: !_isBusy,
+          autofillHints: const <String>[AutofillHints.newPassword],
+          onChanged: _clearError,
+          suffixIcon: _eye(
+            _obscureNew,
+            () => setState(() => _obscureNew = !_obscureNew),
+          ),
+        ),
+        NeuTextField(
+          label: 'Confirm new password',
+          controller: _confirmPasswordController,
+          obscureText: _obscureNew,
+          enabled: !_isBusy,
+          autofillHints: const <String>[AutofillHints.newPassword],
+          onChanged: _clearError,
+          suffixIcon: _eye(
+            _obscureNew,
+            () => setState(() => _obscureNew = !_obscureNew),
+          ),
+        ),
+        Semantics(
+          liveRegion: true,
+          child: Text(
+            _error ?? 'At least ${PasswordRules.minLength} characters.',
+            style: context.neuText(
+              13,
+              color: _error == null ? context.neuMuted : context.neuDanger,
+            ),
+          ),
+        ),
+        NeuActionButton(
+          label: 'Update password',
+          primary: true,
+          busy: _isBusy,
+          onPressed: _confirm,
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (context.design.neumorphic) return _neu(context);
     return AppBottomSheetContent(
       child: Column(
         mainAxisSize: MainAxisSize.min,

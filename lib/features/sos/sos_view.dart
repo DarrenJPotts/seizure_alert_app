@@ -13,8 +13,8 @@ import 'package:seizure_app/core/enums/generic_screen_states.dart';
 import 'package:seizure_app/core/routes/app_routes.dart';
 import 'package:seizure_app/core/services/call_service.dart';
 import 'package:seizure_app/core/widgets/alert_map_widget.dart';
-import 'package:seizure_app/core/widgets/neu_well.dart';
 import 'package:seizure_app/core/widgets/bottom_sheet/app_bottom_sheet.dart';
+import 'package:seizure_app/core/widgets/neu/neu.dart';
 import 'package:seizure_app/features/contacts/view_models/contacts_view_model.dart';
 import 'package:seizure_app/features/heads_up/view_models/heads_up_view_model.dart';
 import 'package:seizure_app/features/heads_up/heads_up/heads_up_bottom_sheet_widget.dart';
@@ -30,6 +30,7 @@ import 'package:seizure_app/features/sos/widgets/sos_off_state.dart';
 import 'package:seizure_app/features/sos/widgets/sos_on_phone_setting.dart';
 import 'package:seizure_app/features/sos/widgets/sos_status_board_header.dart';
 import 'package:seizure_app/features/sos/widgets/missed_check_in_card.dart';
+import 'package:seizure_app/features/sos/widgets/neu_sos.dart';
 
 class SosView extends StatelessWidget {
   const SosView({super.key, required this.viewModel});
@@ -175,6 +176,20 @@ class SosView extends StatelessWidget {
           sosVm.delivery.value == SosDelivery.delivered &&
           deliveries.any((AlertDeliveryDto d) => d.status == 'sent');
 
+      if (context.design.neumorphic) {
+        return _buildNeuActive(
+          context,
+          sosVm,
+          contacts: contacts,
+          recipients: recipients,
+          responses: responses,
+          deliveries: deliveries,
+          seenCount: seenCount,
+          located: located,
+          circleAlerted: circleAlerted,
+        );
+      }
+
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -227,30 +242,7 @@ class SosView extends StatelessWidget {
                     )
                   else
                     Column(
-                      children: recipients.map((ContactDto contact) {
-                        AlertResponseDto? response;
-                        AlertDeliveryDto? delivery;
-                        for (final AlertResponseDto r in responses) {
-                          if (r.contactId == contact.id) {
-                            response = r;
-                            break;
-                          }
-                        }
-                        for (final AlertDeliveryDto value in deliveries) {
-                          if (value.contactId == contact.id) {
-                            delivery = value;
-                            break;
-                          }
-                        }
-                        return ContactStatusRow(
-                          name: contact.name,
-                          phone: contact.phone,
-                          seen: response?.seen ?? false,
-                          responding: response?.responding ?? false,
-                          deliveryStatus: delivery?.status,
-                          escalationStage: delivery?.escalationStage ?? 0,
-                        );
-                      }).toList(),
+                      children: _statusRows(recipients, responses, deliveries),
                     ),
                   const SizedBox(height: Dimensions.twentyFour),
                   SizedBox(
@@ -284,6 +276,161 @@ class SosView extends StatelessWidget {
         ],
       );
     });
+  }
+
+  List<Widget> _statusRows(
+    List<ContactDto> recipients,
+    List<AlertResponseDto> responses,
+    List<AlertDeliveryDto> deliveries,
+  ) => recipients.map((ContactDto contact) {
+    AlertResponseDto? response;
+    AlertDeliveryDto? delivery;
+    for (final AlertResponseDto r in responses) {
+      if (r.contactId == contact.id) {
+        response = r;
+        break;
+      }
+    }
+    for (final AlertDeliveryDto value in deliveries) {
+      if (value.contactId == contact.id) {
+        delivery = value;
+        break;
+      }
+    }
+    return ContactStatusRow(
+      name: contact.name,
+      phone: contact.phone,
+      seen: response?.seen ?? false,
+      responding: response?.responding ?? false,
+      deliveryStatus: delivery?.status,
+      escalationStage: delivery?.escalationStage ?? 0,
+    );
+  }).toList();
+
+  /// Neumorphic (`NeuSOS.dc.html`, sent): everything on the page colour in
+  /// one scroll: the raised status bar with the timer, the bystander help,
+  /// who has seen it, the circle and the map, and "I'm OK — end alert".
+  Widget _buildNeuActive(
+    BuildContext context,
+    SosViewModel sosVm, {
+    required List<ContactDto> contacts,
+    required List<ContactDto> recipients,
+    required List<AlertResponseDto> responses,
+    required List<AlertDeliveryDto> deliveries,
+    required int seenCount,
+    required bool located,
+    required bool circleAlerted,
+  }) {
+    final AlertDto? alert = sosVm.activeSos.value;
+    final SosDelivery delivery = sosVm.delivery.value;
+    final bool undelivered =
+        delivery == SosDelivery.queued ||
+        delivery == SosDelivery.failed ||
+        delivery == SosDelivery.notNotified;
+    const SizedBox gap = SizedBox(height: Dimensions.eighteen);
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(
+        Dimensions.twenty,
+        Dimensions.twelve,
+        Dimensions.twenty,
+        Dimensions.twentyFour,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          SosStatusBoardHeader(
+            elapsedLabel: sosVm.clockElapsed(),
+            elapsedSemanticsLabel: sosVm.spokenElapsed(),
+            seenCount: seenCount,
+            totalCount: recipients.length,
+            onCancel: sosVm.cancelSos,
+            delivery: delivery,
+            onCallForHelp: () => _callForHelp(context, contacts),
+            onRetry: sosVm.retrySend,
+          ),
+          gap,
+          SosBystanderPanel(
+            circleAlerted: circleAlerted,
+            locationShared: located,
+            onShowMedicalCard: () => showSosMedicalCard(context),
+          ),
+          if (!undelivered) ...<Widget>[
+            gap,
+            Text(
+              recipients.isEmpty
+                  ? 'No contacts are set to receive alerts'
+                  : '$seenCount of ${recipients.length} contacts have seen '
+                        'this${located ? ' · location shared' : ''}',
+              textAlign: TextAlign.center,
+              style: neuSosText(context, 13, color: context.neuMuted),
+            ),
+          ],
+          gap,
+          NeuCard(
+            padding: const EdgeInsets.fromLTRB(
+              Dimensions.twenty,
+              Dimensions.sixteen,
+              Dimensions.sixteen,
+              Dimensions.ten,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                const NeuSosCaption('Your circle'),
+                const SizedBox(height: Dimensions.six),
+                if (recipients.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(
+                      top: Dimensions.four,
+                      bottom: Dimensions.eight,
+                    ),
+                    child: Text(
+                      contacts.isEmpty
+                          ? 'No contacts are set up to receive this SOS.'
+                          : 'No alert method is enabled for your contacts.',
+                      style: neuSosText(
+                        context,
+                        14,
+                        height: 1.45,
+                        color: context.neuMuted,
+                      ),
+                    ),
+                  )
+                else
+                  ..._statusRows(recipients, responses, deliveries),
+              ],
+            ),
+          ),
+          gap,
+          Container(
+            height: 150,
+            decoration: BoxDecoration(
+              color: context.neuBg,
+              borderRadius: BorderRadius.circular(Dimensions.twentyFour),
+              boxShadow: context.neuRaise(8, 18),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: Builder(
+              builder: (BuildContext _) {
+                final double? lat = alert?.latitude;
+                final double? lng = alert?.longitude;
+                if (lat == null || lng == null) {
+                  return const AlertMapPlaceholder();
+                }
+                return AlertMapWidget(latitude: lat, longitude: lng);
+              },
+            ),
+          ),
+          gap,
+          NeuSosPill(
+            label: 'I’m OK — end alert',
+            minHeight: 52,
+            fontSize: 15,
+            onPressed: () => confirmCancelSos(context, sosVm.cancelSos),
+          ),
+        ],
+      ),
+    );
   }
 
   /// Lets the person choose who to call. With one contact it dials
@@ -341,6 +488,7 @@ class SosView extends StatelessWidget {
   }
 
   Widget _buildIdleState(BuildContext context, SosViewModel sosVm) {
+    if (context.design.neumorphic) return _buildNeuIdle(context, sosVm);
     final ContactsViewModel contactsVm = Get.find<ContactsViewModel>();
 
     return SingleChildScrollView(
@@ -353,30 +501,14 @@ class SosView extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Neumorphic: a title row with the history button, and an inset
-          // status pill saying whether SOS will reach anyone.
-          if (context.design.neumorphic) ...<Widget>[
-            _neuHeader(context),
-            const SizedBox(height: Dimensions.sixteen),
-            Obx(() => _neuStatusPill(context, contactsVm)),
-            const SizedBox(height: Dimensions.twentyFour),
-          ],
           Obx(() {
             final bool hasRecipients = contactsVm.contacts.any(
               (c) => c.isPushReady,
             );
-            final bool neu = context.design.neumorphic;
             return Center(
               child: SOSButton(
                 hasRecipients: hasRecipients,
-                prompt: neu
-                    ? null
-                    : hasRecipients
-                    ? 'Tap to send SOS'
-                    : 'Tap to record SOS',
-                discCaption: neu
-                    ? (hasRecipients ? 'Tap for help' : 'Tap to record')
-                    : null,
+                prompt: hasRecipients ? 'Tap to send SOS' : 'Tap to record SOS',
                 shimmer: true,
                 onPressed: () =>
                     _handleSOS(context, sosVm, hasRecipients: hasRecipients),
@@ -443,44 +575,107 @@ class SosView extends StatelessWidget {
             );
           }),
           const SizedBox(height: Dimensions.eight),
-          // Sent and received alerts, each marked. Neumorphic has it in the
-          // title row instead.
-          if (!context.design.neumorphic)
-            TextButton.icon(
-              onPressed: () => Get.toNamed(AppRoutes.alertHistory),
-              icon: const Icon(Icons.history),
-              label: const Text('Alert history'),
-            ),
+          // Sent and received alerts, each marked.
+          TextButton.icon(
+            onPressed: () => Get.toNamed(AppRoutes.alertHistory),
+            icon: const Icon(Icons.history),
+            label: const Text('Alert history'),
+          ),
         ],
       ),
     );
   }
 
-  Widget _neuHeader(BuildContext context) => Row(
-    children: <Widget>[
-      Expanded(
-        child: Text(
-          'SOS',
-          style: Theme.of(context).textTheme.headlineSmall,
-        ),
+  /// Neumorphic (`NeuSOS.dc.html`, live): the title row with alert
+  /// history, an inset status pill, the red disc in its well, notices, one
+  /// line saying who is alerted, the safety setup card and the Heads Up
+  /// pill. The disc stays in the same place; notices come and go below it.
+  Widget _buildNeuIdle(BuildContext context, SosViewModel sosVm) {
+    final ContactsViewModel contactsVm = Get.find<ContactsViewModel>();
+    const SizedBox gap = SizedBox(height: Dimensions.eighteen);
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(
+        Dimensions.twenty,
+        Dimensions.eight,
+        Dimensions.twenty,
+        Dimensions.twentyFour,
       ),
-      Container(
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: context.paper,
-          boxShadow: AppDesign.neuRaised(Theme.of(context).brightness, depth: 6),
-        ),
-        child: IconButton(
-          tooltip: 'Alert history',
-          onPressed: () {
-            HapticFeedback.selectionClick();
-            Get.toNamed(AppRoutes.alertHistory);
-          },
-          icon: const Icon(Icons.history),
-        ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          NeuSosHeader(
+            onOpenHistory: () => Get.toNamed(AppRoutes.alertHistory),
+          ),
+          gap,
+          Obx(() => _neuStatusPill(context, contactsVm)),
+          gap,
+          Obx(() {
+            final bool hasRecipients = contactsVm.contacts.any(
+              (c) => c.isPushReady,
+            );
+            return Padding(
+              padding: const EdgeInsets.symmetric(vertical: Dimensions.ten),
+              child: Center(
+                child: SOSButton(
+                  hasRecipients: hasRecipients,
+                  discCaption: hasRecipients ? 'Tap for help' : 'Tap to record',
+                  onPressed: () =>
+                      _handleSOS(context, sosVm, hasRecipients: hasRecipients),
+                ),
+              ),
+            );
+          }),
+          Obx(
+            () => sosVm.countdownJustCancelled.value
+                ? Padding(
+                    padding: const EdgeInsets.only(top: Dimensions.eighteen),
+                    child: SosCancelledNotice(
+                      onSendNow: sosVm.startSos,
+                      onDismiss: sosVm.dismissCancelledNotice,
+                    ),
+                  )
+                : const SizedBox.shrink(),
+          ),
+          Obx(() {
+            final HeadsUpViewModel headsUpVm = HeadsUpViewModel.instance();
+            if (headsUpVm.missedCheckIns.isEmpty) {
+              return const SizedBox.shrink();
+            }
+            return Padding(
+              padding: const EdgeInsets.only(top: Dimensions.eighteen),
+              child: MissedCheckInCard(
+                vm: headsUpVm,
+                alert: headsUpVm.missedCheckIns.first,
+              ),
+            );
+          }),
+          gap,
+          Obx(() => _neuWhoLine(context, contactsVm)),
+          gap,
+          Obx(
+            () => SosContactsSummary(
+              contacts: contactsVm.contacts.toList(),
+              onAddContact: () => viewModel.changePage(AppTab.circle),
+              onOpenSetup: () => Get.toNamed(AppRoutes.safetyReadiness),
+            ),
+          ),
+          gap,
+          Obx(() {
+            final HeadsUpViewModel headsUpVm = HeadsUpViewModel.instance();
+            if (headsUpVm.activeHeadsUp.value != null) {
+              return ActiveHeadsUpCard(vm: headsUpVm);
+            }
+            return NeuSosPill(
+              label: 'Heads Up — I feel off',
+              icon: Icons.timer_outlined,
+              fontSize: 15,
+              onPressed: HeadsUpBottomSheet.show,
+            );
+          }),
+        ],
       ),
-    ],
-  );
+    );
+  }
 
   /// "Ready · 2 in your Circle" with a green dot, or a red dot when nobody
   /// would be told. The words carry the meaning; the dot only repeats it.
@@ -489,58 +684,108 @@ class SosView extends StatelessWidget {
     final int ready = contactsVm.contacts
         .where((ContactDto c) => c.isPushReady)
         .length;
-    final Brightness b = Theme.of(context).brightness;
     final (String text, Color dot) = switch (state) {
-      GenericScreenStates.initial ||
-      GenericScreenStates.loading => ('Checking your circle…', context.secondaryInk),
+      GenericScreenStates.initial || GenericScreenStates.loading => (
+        'Checking your circle…',
+        context.neuFaint,
+      ),
       GenericScreenStates.error when ready == 0 => (
         'Circle not loaded · SOS will still try',
-        context.design.accent ?? context.ink,
+        context.neuSos,
       ),
-      _ when ready == 0 => (
-        'Nobody to alert yet',
-        context.design.accent ?? context.ink,
-      ),
-      _ => ('Ready · $ready in your Circle', AppDesign.neuOk(b)),
+      _ when ready == 0 => ('Nobody to alert yet', context.neuSos),
+      _ => ('Ready · $ready in your Circle', context.neuOk),
     };
     return Align(
       alignment: Alignment.centerLeft,
-      child: NeuWell(
-        radius: Dimensions.circular,
-        depth: 4,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: Dimensions.sixteen,
-            vertical: Dimensions.ten,
+      child: NeuStatusPill(text: text, dot: dot),
+    );
+  }
+
+  /// Neumorphic: the faint line under the disc saying who is alerted; with
+  /// nobody to alert, that line and a raised warning card.
+  Widget _neuWhoLine(BuildContext context, ContactsViewModel contactsVm) {
+    Widget line(String text) => ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 37),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: Dimensions.twelve),
+        child: Text(
+          text,
+          textAlign: TextAlign.center,
+          style: neuSosText(context, 15, height: 1.45, color: context.neuFaint),
+        ),
+      ),
+    );
+    final GenericScreenStates state = contactsVm.screenState.value;
+    if (state == GenericScreenStates.initial ||
+        state == GenericScreenStates.loading) {
+      return line('Checking your circle…');
+    }
+    final List<ContactDto> recipients = contactsVm.contacts
+        .where((ContactDto c) => c.isPushReady)
+        .toList();
+    if (state == GenericScreenStates.error && recipients.isEmpty) {
+      return line(
+        'Your circle could not be loaded. SOS will still try to alert them. '
+        '10 seconds to cancel.',
+      );
+    }
+    if (recipients.isNotEmpty) {
+      return line(
+        'Alerts ${whoWillBeAlerted(recipients.map((c) => c.name).toList())}. '
+        '10 seconds to cancel.',
+      );
+    }
+    // Nobody would be told. That is a warning, not a hint.
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        line('No one will be notified. SOS will be recorded only.'),
+        const SizedBox(height: Dimensions.eighteen),
+        NeuCard(
+          padding: const EdgeInsets.fromLTRB(
+            Dimensions.twenty,
+            Dimensions.eighteen,
+            Dimensions.twenty,
+            Dimensions.twenty,
           ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              Container(
-                width: Dimensions.ten,
-                height: Dimensions.ten,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: dot,
-                  boxShadow: <BoxShadow>[
-                    BoxShadow(color: dot.withValues(alpha: 0.6), blurRadius: 8),
-                  ],
-                ),
-              ),
-              const SizedBox(width: Dimensions.ten),
-              Flexible(
-                child: Text(
-                  text,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: context.secondaryInk,
-                    fontWeight: FontWeight.w500,
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  const NeuSosBadge(ok: false),
+                  const SizedBox(width: Dimensions.twelve),
+                  Expanded(
+                    child: Text(
+                      'Nobody will be notified if you press SOS. Add a '
+                      'contact and turn on their alerts.',
+                      style: neuSosText(
+                        context,
+                        15,
+                        weight: FontWeight.w700,
+                        height: 1.4,
+                      ),
+                    ),
                   ),
+                ],
+              ),
+              const SizedBox(height: Dimensions.twelve),
+              Align(
+                alignment: Alignment.centerRight,
+                child: NeuSosPill(
+                  label: 'Add a contact',
+                  minHeight: Dimensions.fortyEight,
+                  fontSize: 15,
+                  horizontalPadding: Dimensions.twenty,
+                  onPressed: () => viewModel.changePage(AppTab.circle),
                 ),
               ),
             ],
           ),
         ),
-      ),
+      ],
     );
   }
 

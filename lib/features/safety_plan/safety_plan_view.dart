@@ -7,12 +7,20 @@ import 'package:seizure_app/core/routes/app_routes.dart';
 import 'package:seizure_app/core/widgets/settings/settings_group.dart';
 import 'package:seizure_app/core/widgets/settings/settings_screen_header.dart';
 import 'package:seizure_app/features/safety_plan/view_models/safety_plan_view_model.dart';
+import 'package:seizure_app/features/safety_plan/widgets/neu_safety_plan_view.dart';
 
 class SafetyPlanView extends GetView<SafetyPlanViewModel> {
   const SafetyPlanView({super.key});
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) {
+    if (context.design.neumorphic) {
+      return NeuSafetyPlanView(controller: controller, onSave: _save);
+    }
+    return _dotMatrix(context);
+  }
+
+  Widget _dotMatrix(BuildContext context) => Scaffold(
     backgroundColor: context.paper,
     body: SafeArea(
       bottom: false,

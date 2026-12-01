@@ -9,6 +9,8 @@ import 'package:seizure_app/core/dtos/contact_dto.dart';
 import 'package:seizure_app/core/dtos/result_dto.dart';
 import 'package:seizure_app/core/services/circle_invite_service.dart';
 import 'package:seizure_app/core/widgets/bottom_sheet/app_bottom_sheet.dart';
+import 'package:seizure_app/core/widgets/neu/neu.dart';
+import 'package:seizure_app/features/circle/widgets/neu_circle_parts.dart';
 import 'package:seizure_app/features/contacts/widgets/invite_picker_sheet.dart';
 
 typedef AddContactCallback =
@@ -158,8 +160,104 @@ class _AddContactBottomSheetState extends State<AddContactBottomSheet> {
     }
   }
 
+  /// Neumorphic (board "Add to your Circle"): a 22 bold title, labelled
+  /// inset fields, the two switches in inset panels and a raised pill.
+  Widget _buildNeu(BuildContext context) => AppBottomSheetContent(
+    child: Form(
+      key: _formKey,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: Dimensions.sixteen,
+        children: <Widget>[
+          NeuSheetTitle(_isEditing ? 'Edit contact' : 'Add to your Circle'),
+          NeuTextField(
+            controller: _nameController,
+            label: 'Name',
+            hintText: 'e.g. Sarah Johnson',
+            textCapitalization: TextCapitalization.words,
+            textInputAction: TextInputAction.next,
+            validator: (v) =>
+                (v == null || v.trim().isEmpty) ? 'Name is required' : null,
+          ),
+          NeuTextField(
+            controller: _phoneController,
+            label: 'Mobile number',
+            hintText: 'e.g. +27 82 123 4567',
+            keyboardType: TextInputType.phone,
+            inputFormatters: const <TextInputFormatter>[
+              SouthAfricanPhoneInputFormatter(),
+            ],
+            textInputAction: TextInputAction.next,
+            maxLength: SouthAfricanPhoneInputFormatter.maxLength,
+            validator: (v) => PhoneNumber.validationError(v, required: true),
+          ),
+          NeuTextField(
+            controller: _relationController,
+            label: 'Relationship (optional)',
+            hintText: 'e.g. Sister, Neurologist, Partner',
+            textCapitalization: TextCapitalization.words,
+            textInputAction: TextInputAction.done,
+          ),
+          const SizedBox(height: Dimensions.four),
+          const NeuSectionLabel('Emergency alerts'),
+          NeuPanel(
+            padding: const EdgeInsets.fromLTRB(
+              Dimensions.sixteen,
+              Dimensions.four,
+              Dimensions.eight,
+              Dimensions.four,
+            ),
+            child: NeuSwitchRow(
+              title: 'Alert them in the app',
+              value: _notifyViaPush,
+              onChanged: (v) => setState(() => _notifyViaPush = v),
+            ),
+          ),
+          if (!_isEditing) ...<Widget>[
+            const NeuSectionLabel('App invite'),
+            NeuPanel(
+              padding: const EdgeInsets.fromLTRB(
+                Dimensions.sixteen,
+                Dimensions.four,
+                Dimensions.eight,
+                Dimensions.four,
+              ),
+              child: NeuSwitchRow(
+                title: 'Invite to join your circle',
+                value: _sendInvite,
+                onChanged: (v) => setState(() => _sendInvite = v),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: Dimensions.four),
+              child: Text(
+                'Creates a one-time code to share by SMS or WhatsApp after '
+                'saving. They sign in and enter the code to accept.',
+                style: neuText(
+                  context,
+                  13,
+                  color: context.neuMuted,
+                  height: 1.45,
+                ),
+              ),
+            ),
+          ],
+          const SizedBox(height: Dimensions.four),
+          NeuActionPill(
+            label: _isEditing ? 'Save changes' : 'Add to Circle',
+            size: 17,
+            minHeight: 56,
+            busy: _isSaving,
+            onPressed: _save,
+          ),
+        ],
+      ),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
+    if (context.design.neumorphic) return _buildNeu(context);
     return AppBottomSheetContent(
       child: Form(
         key: _formKey,

@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import 'package:seizure_app/core/constants/dimensions.dart';
 import 'package:seizure_app/core/dtos/result_dto.dart';
 import 'package:seizure_app/core/widgets/bottom_sheet/app_bottom_sheet.dart';
+import 'package:seizure_app/core/widgets/settings/neu_settings.dart';
 
 typedef ChangeEmailCallback =
     Future<ResultDto<void>> Function({
@@ -93,8 +94,74 @@ class _ChangeEmailSheetState extends State<ChangeEmailSheet> {
     }
   }
 
+  void _clearError(String _) {
+    if (_error != null) setState(() => _error = null);
+  }
+
+  /// Neumorphic (board sheet language: inset fields, raised pills).
+  Widget _neu(BuildContext context) {
+    if (_sentToEmail != null) {
+      return NeuSheetContent(
+        children: <Widget>[
+          const NeuSheetHeader(title: 'Check your inbox'),
+          NeuBody(
+            'We sent a confirmation link to $_sentToEmail. Your email stays '
+            'the same until you confirm it there.',
+          ),
+          NeuActionButton(
+            label: 'Done',
+            primary: true,
+            onPressed: () => Get.back(),
+          ),
+        ],
+      );
+    }
+    return NeuSheetContent(
+      children: <Widget>[
+        NeuSheetHeader(title: 'Change email', busy: _isBusy),
+        NeuNote('Currently: ${widget.currentEmail}'),
+        NeuTextField(
+          label: 'New email address',
+          controller: _emailController,
+          hint: 'you@example.com',
+          enabled: !_isBusy,
+          keyboardType: TextInputType.emailAddress,
+          autofillHints: const <String>[AutofillHints.email],
+          onChanged: _clearError,
+        ),
+        NeuTextField(
+          label: 'Confirm your password',
+          controller: _passwordController,
+          hint: 'Enter your password',
+          obscureText: _obscure,
+          enabled: !_isBusy,
+          autofillHints: const <String>[AutofillHints.password],
+          onChanged: _clearError,
+          errorText: _error,
+          suffixIcon: IconButton(
+            onPressed: () => setState(() => _obscure = !_obscure),
+            tooltip: _obscure ? 'Show password' : 'Hide password',
+            icon: Icon(
+              _obscure
+                  ? Icons.visibility_off_outlined
+                  : Icons.visibility_outlined,
+              size: 20,
+            ),
+          ),
+        ),
+        NeuActionButton(
+          label: 'Send confirmation link',
+          primary: true,
+          busy: _isBusy,
+          onPressed: _confirm,
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (context.design.neumorphic) return _neu(context);
     return AppBottomSheetContent(
       child: Column(
         mainAxisSize: MainAxisSize.min,

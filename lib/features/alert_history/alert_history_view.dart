@@ -6,6 +6,9 @@ import 'package:seizure_app/core/enums/generic_screen_states.dart';
 import 'package:seizure_app/features/alert_history/view_models/alert_history_view_model.dart';
 import 'package:seizure_app/features/alert_history/widgets/alert_detail_sheet.dart';
 import 'package:seizure_app/features/alert_history/widgets/alert_history_card.dart';
+import 'package:seizure_app/features/alert_history/widgets/neu_alert_history_row.dart';
+import 'package:seizure_app/core/widgets/neu/neu.dart';
+import 'package:seizure_app/features/circle/widgets/neu_circle_parts.dart';
 import 'package:seizure_app/features/circle/widgets/watched_person_card.dart';
 
 /// Alert history, opened from the SOS tab (and from notifications that
@@ -16,7 +19,123 @@ class AlertHistoryView extends GetView<AlertHistoryViewModel> {
   const AlertHistoryView({super.key});
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) =>
+      context.design.neumorphic ? _buildNeu(context) : _buildDotMatrix(context);
+
+  void _open(AlertHistoryEntry entry) => entry.received
+      ? openIncomingAlert(entry.alert.id)
+      : AlertDetailSheet.show(entry.alert);
+
+  /// Neumorphic (board alert history): a round back button and the title,
+  /// then the alerts as flat rows in one raised card; empty and failed
+  /// states as raised message cards with a way forward.
+  Widget _buildNeu(BuildContext context) => Scaffold(
+    backgroundColor: context.neuBg,
+    body: SafeArea(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          const Padding(
+            padding: EdgeInsets.fromLTRB(
+              Dimensions.twenty,
+              Dimensions.eight,
+              Dimensions.twenty,
+              Dimensions.twelve,
+            ),
+            child: NeuBackHeader(title: 'Alert history'),
+          ),
+          Expanded(
+            child: Obx(() {
+              final GenericScreenStates state = controller.screenState.value;
+              if (state == GenericScreenStates.loading ||
+                  state == GenericScreenStates.initial) {
+                return const NeuLoading();
+              }
+              final List<AlertHistoryEntry> entries = controller.entries
+                  .toList();
+              final bool partial = controller.partial.value;
+              return RefreshIndicator(
+                onRefresh: controller.reload,
+                color: context.neuFg,
+                backgroundColor: context.neuBg,
+                child: ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(
+                    Dimensions.twenty,
+                    Dimensions.eight,
+                    Dimensions.twenty,
+                    Dimensions.twentyFour,
+                  ),
+                  children: <Widget>[
+                    if (state == GenericScreenStates.error)
+                      NeuMessageCard(
+                        title: 'Could not load alert history',
+                        detail: 'Check your connection and try again.',
+                        action: NeuActionPill(
+                          label: 'Try again',
+                          weight: FontWeight.w600,
+                          onPressed: controller.reload,
+                        ),
+                      )
+                    else if (state == GenericScreenStates.empty)
+                      NeuMessageCard(
+                        title: 'No alerts sent or received yet',
+                        detail: null,
+                        action: NeuActionPill(
+                          label: 'Refresh',
+                          weight: FontWeight.w600,
+                          onPressed: controller.reload,
+                        ),
+                      )
+                    else ...<Widget>[
+                      if (partial) ...<Widget>[
+                        Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: Dimensions.four,
+                          ),
+                          child: Text(
+                            'Some alerts could not be loaded. Pull down to '
+                            'try again.',
+                            style: neuText(
+                              context,
+                              13,
+                              color: context.neuMuted,
+                              height: 1.45,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: Dimensions.sixteen),
+                      ],
+                      NeuCard(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: Dimensions.sixteen,
+                          vertical: Dimensions.four,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: <Widget>[
+                            for (int i = 0; i < entries.length; i++)
+                              NeuAlertHistoryRow(
+                                alert: entries[i].alert,
+                                received: entries[i].received,
+                                separator: i < entries.length - 1,
+                                onTap: () => _open(entries[i]),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              );
+            }),
+          ),
+        ],
+      ),
+    ),
+  );
+
+  Widget _buildDotMatrix(BuildContext context) => Scaffold(
     backgroundColor: context.paper,
     appBar: AppBar(
       title: Text(

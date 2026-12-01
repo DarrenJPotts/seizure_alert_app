@@ -12,6 +12,7 @@ import 'package:seizure_app/core/widgets/settings/settings_screen_header.dart';
 import 'package:seizure_app/features/safety_readiness/view_models/safety_readiness_view_model.dart';
 import 'package:seizure_app/features/safety_readiness/widgets/pairing_code_sheet.dart';
 import 'package:seizure_app/features/root/root_view.dart';
+import 'package:seizure_app/features/safety_readiness/widgets/neu_safety_readiness_view.dart';
 
 /// Safety setup: everything alerts depend on, in one place. Phone
 /// permissions (notifications, location) are set from here only. With SOS
@@ -20,7 +21,14 @@ class SafetyReadinessView extends GetView<SafetyReadinessViewModel> {
   const SafetyReadinessView({super.key});
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) {
+    if (context.design.neumorphic) {
+      return NeuSafetyReadinessView(controller: controller);
+    }
+    return _dotMatrix(context);
+  }
+
+  Widget _dotMatrix(BuildContext context) => Scaffold(
     backgroundColor: context.paper,
     body: SafeArea(
       bottom: true,

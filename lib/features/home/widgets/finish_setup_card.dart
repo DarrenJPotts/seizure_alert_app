@@ -8,6 +8,7 @@ import 'package:seizure_app/features/home/models/setup_item.dart';
 import 'package:seizure_app/features/home/view_models/finish_setup_view_model.dart';
 import 'package:seizure_app/features/home/widgets/completed_setup_dismissible.dart';
 import 'package:seizure_app/features/home/widgets/finish_setup_sheets.dart';
+import 'package:seizure_app/features/home/widgets/neu_finish_setup_card.dart';
 
 /// "Finish setup": a count, one pip per item, and the items in any order.
 /// Each item opens a sheet; done items tick and stay tappable. When all are
@@ -26,6 +27,12 @@ class FinishSetupCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (context.design.neumorphic) {
+      return NeuFinishSetupCard(
+        spacingBefore: spacingBefore,
+        spacingAfter: spacingAfter,
+      );
+    }
     if (!Get.isRegistered<FinishSetupViewModel>()) {
       return const SizedBox.shrink();
     }
@@ -74,7 +81,11 @@ class FinishSetupCard extends StatelessWidget {
                       Dimensions.eighteen,
                     ),
                     child: Text(
-                      _allSetText(sosOff: sosOff, watched: watched),
+                      _allSetText(
+                        sosOff: sosOff,
+                        watched: watched,
+                        watchPaired: vm.watchPaired.value,
+                      ),
                       style: Theme.of(
                         context,
                       ).textTheme.bodyMedium?.copyWith(height: 1.45),
@@ -99,6 +110,7 @@ class FinishSetupCard extends StatelessWidget {
   static String _allSetText({
     required bool sosOff,
     required List<String> watched,
+    required bool watchPaired,
   }) {
     if (sosOff) {
       return watched.length == 1
@@ -106,8 +118,11 @@ class FinishSetupCard extends StatelessWidget {
           : 'If someone you look out for sends an SOS, this phone will get '
                 'the alert.';
     }
-    return 'Your SOS will reach your Circle with your location, and your '
-        'watch can send it for you.';
+    // Only mention the watch once one is paired; it is optional.
+    return watchPaired
+        ? 'Your SOS will reach your Circle with your location, and your '
+              'watch can send it for you.'
+        : 'Your SOS will reach your Circle with your location.';
   }
 }
 

@@ -5,6 +5,7 @@ import 'package:seizure_app/core/constants/dimensions.dart';
 import 'package:seizure_app/core/themes/app_palette.dart';
 import 'package:seizure_app/core/widgets/onboarding_progress.dart';
 import 'package:seizure_app/features/onboarding/view_models/onboarding_view_model.dart';
+import 'package:seizure_app/features/onboarding/widgets/neu_onboarding_step_invite.dart';
 import 'package:seizure_app/features/onboarding/widgets/onboarding_parts.dart';
 
 /// Step 1 of 2 for someone with an invite code: the code, their name, and
@@ -27,6 +28,9 @@ class OnboardingStepInvite extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (context.design.neumorphic) {
+      return NeuOnboardingStepInvite(vm: vm, gets: _gets);
+    }
     final TextTheme text = Theme.of(context).textTheme;
     return OnboardingPage(
       header: OnboardingProgress(

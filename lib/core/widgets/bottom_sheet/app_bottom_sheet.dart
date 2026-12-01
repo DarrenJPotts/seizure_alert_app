@@ -1,6 +1,7 @@
 import 'package:seizure_app/core/themes/app_palette.dart';
 import 'package:flutter/material.dart';
 import 'package:seizure_app/core/constants/dimensions.dart';
+import 'package:seizure_app/core/widgets/neu_well.dart';
 
 class AppBottomSheet {
   const AppBottomSheet._();
@@ -12,6 +13,8 @@ class AppBottomSheet {
   }) => showModalBottomSheet<T>(
     context: context,
     backgroundColor: context.paper,
+    // Neumorphic sheets cast a soft shadow upwards onto the page.
+    elevation: context.design.neumorphic ? 12 : null,
     useSafeArea: true,
     isScrollControlled: true,
     shape: RoundedRectangleBorder(
@@ -30,14 +33,21 @@ class AppBottomSheetHandle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Center(
-    child: Container(
-      width: Dimensions.thirtySix,
-      height: 4,
-      decoration: BoxDecoration(
-        color: context.ink.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(2),
-      ),
-    ),
+    // Neumorphic: a small inset pill, as on the design boards.
+    child: context.design.neumorphic
+        ? const SizedBox(
+            width: 44,
+            height: 6,
+            child: NeuWell(radius: 3, depth: 2, child: SizedBox.expand()),
+          )
+        : Container(
+            width: Dimensions.thirtySix,
+            height: 4,
+            decoration: BoxDecoration(
+              color: context.ink.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
   );
 }
 

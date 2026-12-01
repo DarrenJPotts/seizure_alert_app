@@ -5,9 +5,13 @@ import '../../../core/constants/dimensions.dart';
 import '../../../core/themes/app_palette.dart';
 import '../../../core/widgets/bottom_sheet/app_bottom_sheet.dart';
 import '../../../core/widgets/choice_segments.dart';
+import '../../../core/widgets/neu/neu.dart';
 import '../../analytics/models/analytics_summary.dart';
 import '../../cycle/view_models/cycle_view_model.dart';
 import '../view_models/seizure_log_view_model.dart';
+import 'neu_log_parts.dart';
+
+part 'neu_clinical_report_sheet.dart';
 
 /// Opens the clinical report sheet from Daily log's Report button.
 Future<void> shareClinicalReport(
@@ -69,8 +73,12 @@ class _ClinicalReportSheetState extends State<ClinicalReportSheet> {
     }
   }
 
+  /// setState for the Neumorphic build in `neu_clinical_report_sheet.dart`.
+  void _set(VoidCallback fn) => setState(fn);
+
   @override
   Widget build(BuildContext context) {
+    if (context.design.neumorphic) return _buildNeu(context);
     final TextTheme text = Theme.of(context).textTheme;
     return AppBottomSheetContent(
       child: Obx(() {

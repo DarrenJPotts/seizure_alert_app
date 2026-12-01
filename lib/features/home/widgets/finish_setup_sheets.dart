@@ -8,6 +8,8 @@ import 'package:seizure_app/core/routes/app_routes.dart';
 import 'package:seizure_app/core/services/wearable_service.dart';
 import 'package:seizure_app/core/themes/app_palette.dart';
 import 'package:seizure_app/core/widgets/bottom_sheet/app_bottom_sheet.dart';
+import 'package:seizure_app/core/widgets/neu/neu.dart';
+import 'package:seizure_app/features/home/widgets/neu_home_style.dart';
 import 'package:seizure_app/features/contacts/view_models/contacts_view_model.dart';
 import 'package:seizure_app/features/contacts/widgets/add_contact_bottom_sheet.dart';
 import 'package:seizure_app/features/contacts/widgets/test_alert.dart';
@@ -116,10 +118,66 @@ class _SheetTitle extends StatelessWidget {
     header: true,
     child: Text(
       text,
-      style: Theme.of(
-        context,
-      ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+      // Neumorphic: the board's 22px bold sheet title.
+      style: context.design.neumorphic
+          ? context.neuText(22, weight: FontWeight.w700)
+          : Theme.of(
+              context,
+            ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
     ),
+  );
+}
+
+/// Neumorphic sheet action (board): a raised pill, 56 high, 17px bold.
+/// Flat with faint text while disabled.
+class _NeuSheetButton extends StatelessWidget {
+  const _NeuSheetButton({required this.label, required this.onPressed});
+
+  final String label;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) => NeuPressable(
+    radius: Dimensions.circular,
+    minHeight: 56,
+    padding: const EdgeInsets.symmetric(
+      horizontal: Dimensions.twenty,
+      vertical: Dimensions.ten,
+    ),
+    semanticLabel: label,
+    onTap: onPressed,
+    child: Center(
+      child: ExcludeSemantics(
+        child: Text(
+          label,
+          textAlign: TextAlign.center,
+          style: context.neuText(
+            17,
+            weight: FontWeight.w700,
+            color: onPressed == null ? context.neuFaint : context.neuFg,
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// Neumorphic "Not now" (board): no surface, muted 15px semibold, 48 high.
+class _NeuSheetTextAction extends StatelessWidget {
+  const _NeuSheetTextAction({required this.label, required this.onPressed});
+
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => TextButton(
+    style: TextButton.styleFrom(
+      minimumSize: const Size.fromHeight(Dimensions.fortyEight),
+      foregroundColor: context.neuMuted,
+      textStyle: context.neuText(15, weight: FontWeight.w600),
+    ),
+    onPressed: onPressed,
+    child: Text(label),
   );
 }
 
@@ -156,6 +214,46 @@ class _CircleSheet extends StatelessWidget {
             : ready.length == 1
             ? '${ready.first.name} will get your SOS and Heads Ups.'
             : '${ready.length} people will get your SOS and Heads Ups.';
+        if (context.design.neumorphic) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: Dimensions.sixteen,
+            children: <Widget>[
+              const _SheetTitle('Your Circle'),
+              Text(
+                summary,
+                style: context.neuText(
+                  14,
+                  color: context.neuMuted,
+                  height: 1.45,
+                ),
+              ),
+              if (ready.isNotEmpty)
+                _NeuSheetButton(
+                  label: sending ? 'Sending test…' : 'Send a test alert',
+                  onPressed: sending
+                      ? null
+                      : () => confirmAndSendTestAlert(context, contacts),
+                ),
+              _NeuSheetButton(
+                label: 'Add someone',
+                onPressed: () {
+                  Get.back<void>();
+                  _openAddContact();
+                },
+              ),
+              _NeuSheetTextAction(
+                label: 'Open Circle',
+                onPressed: () {
+                  Get.back<void>();
+                  if (Get.isRegistered<RootViewModel>()) {
+                    Get.find<RootViewModel>().changePage(AppTab.circle);
+                  }
+                },
+              ),
+            ],
+          );
+        }
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
@@ -240,6 +338,73 @@ class _PermissionSheet extends StatelessWidget {
             ? vm.locationGranted.value
             : vm.notificationsOn;
         final bool busy = vm.requestingPermission.value;
+        Future<void> go() async {
+          if (on) {
+            Get.back<void>();
+            return;
+          }
+          HapticFeedback.selectionClick();
+          if (_location) {
+            await vm.requestLocation();
+          } else {
+            await vm.requestNotifications();
+          }
+        }
+
+        if (context.design.neumorphic) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: Dimensions.sixteen,
+            children: <Widget>[
+              _SheetTitle(_location ? 'Location for alerts' : 'Notifications'),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: ExcludeSemantics(
+                  child: NeuRingBadge(
+                    outer: 72,
+                    inner: 52,
+                    raise: 5,
+                    child: Icon(
+                      _location
+                          ? Icons.location_on_outlined
+                          : Icons.notifications_none_rounded,
+                      size: Dimensions.twentyFour,
+                      color: context.neuFg,
+                    ),
+                  ),
+                ),
+              ),
+              Text(
+                _body(vm.inputs.watchedNames),
+                style: context.neuText(
+                  15,
+                  weight: FontWeight.w500,
+                  height: 1.5,
+                ),
+              ),
+              Semantics(
+                liveRegion: true,
+                child: Text(
+                  on
+                      ? "It's on for this phone."
+                      : "Your phone will ask next. You can change this later "
+                            "in your phone's settings.",
+                  style: context.neuText(
+                    13,
+                    color: context.neuMuted,
+                    height: 1.45,
+                  ),
+                ),
+              ),
+              _NeuSheetButton(
+                label: on ? 'Done' : 'Continue',
+                onPressed: busy ? null : go,
+              ),
+              if (!on)
+                _NeuSheetTextAction(label: 'Not now', onPressed: Get.back<void>),
+            ],
+          );
+        }
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
@@ -283,20 +448,7 @@ class _PermissionSheet extends StatelessWidget {
             const SizedBox(height: Dimensions.twentyFour),
             ElevatedButton(
               style: _primary(),
-              onPressed: busy
-                  ? null
-                  : () async {
-                      if (on) {
-                        Get.back<void>();
-                        return;
-                      }
-                      HapticFeedback.selectionClick();
-                      if (_location) {
-                        await vm.requestLocation();
-                      } else {
-                        await vm.requestNotifications();
-                      }
-                    },
+              onPressed: busy ? null : go,
               child: Text(on ? 'Done' : 'Continue'),
             ),
             if (!on) ...<Widget>[
@@ -354,6 +506,7 @@ class _WatchPairingSheetState extends State<WatchPairingSheet> {
     return AppBottomSheetContent(
       child: Obx(() {
         final bool paired = widget.vm.watchPaired.value;
+        if (context.design.neumorphic) return _neu(context, paired);
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
@@ -395,4 +548,91 @@ class _WatchPairingSheetState extends State<WatchPairingSheet> {
       }),
     );
   }
+
+  /// Board "Pair your watch": a muted intro, an inset status well with the
+  /// raised watch face, the note, then the action.
+  Widget _neu(BuildContext context, bool paired) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: Dimensions.sixteen,
+    children: <Widget>[
+      const _SheetTitle('Pair your watch'),
+      Text(
+        paired
+            ? 'Your watch is paired. It can send an SOS and show your current '
+                  'safety state.'
+            : 'Optional. A paired Garmin watch can send an SOS and show your '
+                  'current safety state.',
+        style: context.neuText(14, color: context.neuMuted, height: 1.45),
+      ),
+      Semantics(
+        container: true,
+        label: paired ? 'Watch paired' : 'No watch paired',
+        excludeSemantics: true,
+        child: NeuInset(
+          radius: Dimensions.twentyFour,
+          padding: const EdgeInsets.all(Dimensions.sixteen),
+          child: Row(
+            children: <Widget>[
+              Container(
+                width: 52,
+                height: 62,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: context.neuBg,
+                  borderRadius: BorderRadius.circular(Dimensions.sixteen),
+                  boxShadow: context.neuRaise(5, 10),
+                ),
+                child: Text(
+                  'SOS',
+                  style: context.neuText(
+                    11,
+                    weight: FontWeight.w700,
+                    letterSpacing: 0.44,
+                  ),
+                ),
+              ),
+              const SizedBox(width: Dimensions.sixteen),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: Dimensions.two,
+                  children: <Widget>[
+                    Text(
+                      paired ? 'Watch paired' : 'No watch paired',
+                      style: context.neuText(16, weight: FontWeight.w700),
+                    ),
+                    Text(
+                      paired ? 'Garmin · ready' : 'Garmin watches',
+                      style: context.neuText(13, color: context.neuMuted),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+      if (!paired)
+        Text(
+          'Open Seizure Alert on the watch; you will get a six-digit code to '
+          'enter on it.',
+          style: context.neuText(13, color: context.neuMuted, height: 1.45),
+        ),
+      if (paired)
+        _NeuSheetButton(
+          label: 'Manage in Safety setup',
+          onPressed: () {
+            Get.back<void>();
+            Get.toNamed<void>(AppRoutes.safetyReadiness);
+          },
+        )
+      else ...<Widget>[
+        _NeuSheetButton(
+          label: _creating ? 'Getting code…' : 'Get pairing code',
+          onPressed: _creating ? null : _getCode,
+        ),
+        _NeuSheetTextAction(label: 'Not now', onPressed: Get.back<void>),
+      ],
+    ],
+  );
 }

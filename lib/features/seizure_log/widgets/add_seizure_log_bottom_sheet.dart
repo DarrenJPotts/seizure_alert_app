@@ -7,6 +7,11 @@ import 'package:seizure_app/core/themes/app_palette.dart';
 import 'package:seizure_app/core/widgets/bottom_sheet/app_bottom_sheet.dart';
 import 'package:seizure_app/core/widgets/choice_segments.dart';
 import 'package:seizure_app/core/widgets/duration_stepper_field.dart';
+import 'package:seizure_app/core/widgets/neu/neu.dart';
+import 'package:seizure_app/core/widgets/neu_well.dart';
+import 'package:seizure_app/features/seizure_log/widgets/neu_log_parts.dart';
+
+part 'neu_add_seizure_log_sheet.dart';
 
 typedef AddSeizureLogCallback =
     Future<bool> Function({
@@ -303,30 +308,39 @@ class _AddSeizureLogBottomSheetState extends State<AddSeizureLogBottomSheet> {
 
   Future<void> _delete() async {
     HapticFeedback.selectionClick();
-    final bool? confirmed = await showDialog<bool>(
-      context: context,
-      builder: (BuildContext ctx) => AlertDialog(
-        title: const Text('Remove this entry?'),
-        content: Text(
-          _fromSos
-              ? 'It will be permanently deleted from your seizure log. The SOS stays in your alert history.'
-              : 'It will be permanently deleted from your seizure log.',
-        ),
-        actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            style: TextButton.styleFrom(
-              foregroundColor: Theme.of(ctx).colorScheme.error,
+    final bool? confirmed = context.design.neumorphic
+        ? await showNeuConfirm(
+            context,
+            title: 'Remove this entry?',
+            message: _fromSos
+                ? 'It will be permanently deleted from your seizure log. The SOS stays in your alert history.'
+                : 'It will be permanently deleted from your seizure log.',
+            confirmLabel: 'Remove',
+          )
+        : await showDialog<bool>(
+            context: context,
+            builder: (BuildContext ctx) => AlertDialog(
+              title: const Text('Remove this entry?'),
+              content: Text(
+                _fromSos
+                    ? 'It will be permanently deleted from your seizure log. The SOS stays in your alert history.'
+                    : 'It will be permanently deleted from your seizure log.',
+              ),
+              actions: <Widget>[
+                TextButton(
+                  onPressed: () => Navigator.of(ctx).pop(false),
+                  child: const Text('Cancel'),
+                ),
+                TextButton(
+                  onPressed: () => Navigator.of(ctx).pop(true),
+                  style: TextButton.styleFrom(
+                    foregroundColor: Theme.of(ctx).colorScheme.error,
+                  ),
+                  child: const Text('Remove'),
+                ),
+              ],
             ),
-            child: const Text('Remove'),
-          ),
-        ],
-      ),
-    );
+          );
     if (confirmed != true || !mounted) return;
     setState(() => _isSaving = true);
     final bool removed = await widget.onDelete!();
@@ -340,6 +354,9 @@ class _AddSeizureLogBottomSheetState extends State<AddSeizureLogBottomSheet> {
       );
     }
   }
+
+  /// setState for the Neumorphic build in `neu_add_seizure_log_sheet.dart`.
+  void _set(VoidCallback fn) => setState(fn);
 
   String _startedText(BuildContext context) {
     final MaterialLocalizations l = MaterialLocalizations.of(context);
@@ -358,6 +375,7 @@ class _AddSeizureLogBottomSheetState extends State<AddSeizureLogBottomSheet> {
       if (_type != null && !AddSeizureLogBottomSheet.types.contains(_type))
         _type!,
     ];
+    if (context.design.neumorphic) return _buildNeu(context, typeOptions);
     return AppBottomSheetContent(
       child: Form(
         key: _formKey,
