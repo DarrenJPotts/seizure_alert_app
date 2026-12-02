@@ -257,7 +257,7 @@ extension _NeuLogSheet on _AddSeizureLogBottomSheetState {
               child: _isSaving
                   ? SizedBox.square(
                       dimension: 20,
-                      child: CircularProgressIndicator(
+                      child: AppLoader(
                         strokeWidth: 2,
                         color: context.neuFg,
                       ),

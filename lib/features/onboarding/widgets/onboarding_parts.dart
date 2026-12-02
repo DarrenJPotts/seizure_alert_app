@@ -1,3 +1,4 @@
+import 'package:seizure_app/core/widgets/app_loader.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:seizure_app/core/constants/dimensions.dart';
@@ -20,6 +21,9 @@ class OnboardingPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SafeArea(
+    minimum: EdgeInsets.only(
+      bottom: MediaQuery.paddingOf(context).bottom + Dimensions.twentyFour,
+    ),
     child: CustomScrollView(
       slivers: <Widget>[
         SliverPadding(
@@ -27,7 +31,7 @@ class OnboardingPage extends StatelessWidget {
             Dimensions.twentyFour,
             Dimensions.sixteen,
             Dimensions.twentyFour,
-            Dimensions.twentyFour,
+            0,
           ),
           sliver: SliverFillRemaining(
             hasScrollBody: false,
@@ -117,7 +121,7 @@ class OnboardingPrimaryButton extends StatelessWidget {
             label: '$label in progress',
             child: SizedBox.square(
               dimension: Dimensions.twenty,
-              child: CircularProgressIndicator(
+              child: AppLoader(
                 strokeWidth: 2,
                 color: Theme.of(context).colorScheme.onPrimary,
               ),

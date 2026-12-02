@@ -13,6 +13,7 @@ import 'package:seizure_app/core/services/caregiver_service.dart';
 import 'package:seizure_app/core/services/circle_invite_service.dart';
 import 'package:seizure_app/core/services/firebase_collections_service.dart';
 import 'package:seizure_app/core/themes/app_theme.dart';
+import 'package:seizure_app/core/themes/app_design.dart';
 import 'package:seizure_app/features/caregiver/view_models/caregiver_view_model.dart';
 import 'package:seizure_app/features/circle/circle_view.dart';
 import 'package:seizure_app/features/circle/models/circle_status.dart';
@@ -109,7 +110,9 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(
       GetMaterialApp(
-        theme: dark ? AppTheme.darkTheme : AppTheme.lightTheme,
+        theme: dark
+            ? AppTheme.darkFor(AppDesignStyle.nothing)
+            : AppTheme.lightFor(AppDesignStyle.nothing),
         home: MediaQuery(
           data: MediaQueryData(
             size: const Size(390, 844),

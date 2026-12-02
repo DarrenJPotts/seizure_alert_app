@@ -1,3 +1,4 @@
+import 'package:seizure_app/core/widgets/app_loader.dart';
 import 'package:flutter/material.dart';
 import 'package:seizure_app/core/constants/dimensions.dart';
 import 'package:seizure_app/core/themes/app_palette.dart';
@@ -92,10 +93,7 @@ class NeuSosPill extends StatelessWidget {
         child: busy
             ? SizedBox.square(
                 dimension: Dimensions.twenty,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: context.neuFg,
-                ),
+                child: AppLoader(strokeWidth: 2, color: context.neuFg),
               )
             : Row(
                 mainAxisSize: MainAxisSize.min,

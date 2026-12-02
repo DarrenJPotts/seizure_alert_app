@@ -1,3 +1,4 @@
+import 'package:seizure_app/core/routes/app_routes.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:seizure_app/core/constants/dimensions.dart';
@@ -13,18 +14,17 @@ import 'package:seizure_app/features/circle/widgets/watched_person_sheet.dart';
 import 'package:seizure_app/features/contacts/view_models/contacts_view_model.dart';
 import 'package:seizure_app/features/contacts/widgets/test_alert.dart';
 
-/// The Circle tab in the Neumorphic style (board `NeuCircle.dc.html`):
-/// a title block, "Your alerts go to" with an inset count and a raised card
-/// of person tiles, "You look out for" with inverted avatars, a raised pill
-/// for each way in, and the privacy line at the end.
+/// Circle with one primary add action and a secondary join action in the header.
 class NeuCircleView extends StatelessWidget {
   const NeuCircleView({
     super.key,
+    this.caregiverOnly = false,
     required this.onRefresh,
     required this.onAdd,
     required this.onEnterCode,
   });
 
+  final bool caregiverOnly;
   final Future<void> Function() onRefresh;
   final VoidCallback onAdd;
   final VoidCallback onEnterCode;
@@ -43,14 +43,53 @@ class NeuCircleView extends StatelessWidget {
         Dimensions.twentyFour,
       ),
       children: <Widget>[
-        const NeuPageTitle(
-          title: 'Circle',
-          subtitle: 'Who gets your alerts, and who you look out for.',
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            const Expanded(child: NeuPageTitle(title: 'Circle')),
+            const SizedBox(width: Dimensions.twelve),
+            NeuPressable(
+              onTap: onEnterCode,
+              radius: Dimensions.circular,
+              tooltip: 'Enter an invite code',
+              semanticLabel: 'Join a Circle, enter an invite code',
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Icon(
+                    Icons.confirmation_number_outlined,
+                    size: 20,
+                    color: context.neuFg,
+                  ),
+                  const SizedBox(width: Dimensions.eight),
+                  Text(
+                    'Join',
+                    style: neuText(context, 14, weight: FontWeight.w700),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        Text(
+          caregiverOnly
+              ? 'The people you look out for.'
+              : 'Who gets your alerts, and who you look out for.',
+          style: neuText(context, 14, color: context.neuMuted, height: 1.45),
         ),
         const SizedBox(height: Dimensions.twenty),
-        _YourAlerts(onAdd: onAdd),
-        const SizedBox(height: Dimensions.twenty),
-        _LookOutFor(onEnterCode: onEnterCode),
+        if (!caregiverOnly) ...[
+          _YourAlerts(onAdd: onAdd),
+          const SizedBox(height: Dimensions.twenty),
+        ],
+        const _LookOutFor(),
+        if (caregiverOnly)
+          NeuQuietAction(
+            label: 'Alert history',
+            icon: Icons.history,
+            onPressed: () => Get.toNamed<dynamic>(AppRoutes.alertHistory),
+          ),
         const SizedBox(height: Dimensions.twenty),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: Dimensions.four),
@@ -65,10 +104,9 @@ class NeuCircleView extends StatelessWidget {
   );
 }
 
-/// "YOUR ALERTS GO TO" with the count in an inset pill.
+/// Count stays with its section rather than competing with the actions.
 class _CountHeader extends StatelessWidget {
   const _CountHeader({required this.title, this.count});
-
   final String title;
   final int? count;
 
@@ -81,34 +119,9 @@ class _CountHeader extends StatelessWidget {
     excludeSemantics: true,
     child: Padding(
       padding: const EdgeInsets.symmetric(horizontal: Dimensions.four),
-      child: Row(
-        children: <Widget>[
-          Expanded(child: NeuSectionLabel(title, header: false)),
-          if (count != null)
-            ConstrainedBox(
-              constraints: const BoxConstraints(minWidth: Dimensions.thirtySix),
-              child: NeuInset(
-                radius: Dimensions.circular,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: Dimensions.twelve,
-                  vertical: Dimensions.six,
-                ),
-                child: Text(
-                  '$count',
-                  textAlign: TextAlign.center,
-                  textScaler: MediaQuery.textScalerOf(
-                    context,
-                  ).clamp(maxScaleFactor: 1.5),
-                  style: neuText(
-                    context,
-                    15,
-                    weight: FontWeight.w700,
-                    tabular: true,
-                  ),
-                ),
-              ),
-            ),
-        ],
+      child: NeuSectionLabel(
+        count == null ? title : '$title · $count',
+        header: false,
       ),
     ),
   );
@@ -145,10 +158,43 @@ class _YourAlerts extends StatelessWidget {
           ),
         );
       } else if (list.isEmpty) {
-        body = const NeuMessageCard(
-          title: 'No one yet',
-          detail:
-              'Until someone is here, an SOS is only recorded on this phone.',
+        body = NeuPanel(
+          padding: const EdgeInsets.all(Dimensions.twenty),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Text(
+                'Build your support Circle',
+                style: neuText(context, 18, weight: FontWeight.w700),
+              ),
+              const SizedBox(height: Dimensions.eight),
+              Text(
+                'Add someone to receive your SOS alerts.',
+                style: neuText(
+                  context,
+                  15,
+                  color: context.neuMuted,
+                  height: 1.45,
+                ),
+              ),
+              const SizedBox(height: Dimensions.twenty),
+              NeuActionPill(
+                label: 'Add someone',
+                icon: Icons.add,
+                onPressed: onAdd,
+              ),
+              const SizedBox(height: Dimensions.sixteen),
+              Text(
+                'Until someone joins, an SOS is only recorded on this phone.',
+                style: neuText(
+                  context,
+                  13,
+                  color: context.neuMuted,
+                  height: 1.45,
+                ),
+              ),
+            ],
+          ),
         );
       } else {
         body = NeuRowList(
@@ -185,7 +231,7 @@ class _YourAlerts extends StatelessWidget {
           ),
           const SizedBox(height: Dimensions.twelve),
           body,
-          if (!loading && !failed) ...<Widget>[
+          if (!loading && !failed && list.isNotEmpty) ...<Widget>[
             const SizedBox(height: Dimensions.twelve),
             NeuActionPill(label: '+ Add someone', onPressed: onAdd),
           ],
@@ -208,9 +254,7 @@ class _YourAlerts extends StatelessWidget {
 }
 
 class _LookOutFor extends StatelessWidget {
-  const _LookOutFor({required this.onEnterCode});
-
-  final VoidCallback onEnterCode;
+  const _LookOutFor();
 
   @override
   Widget build(BuildContext context) {
@@ -233,34 +277,66 @@ class _LookOutFor extends StatelessWidget {
               return const NeuCard(child: NeuLoading());
             }
             if (state == GenericScreenStates.error) {
-              return NeuMessageCard(
-                title: 'Could not load who you look out for',
-                detail:
-                    'Their alerts still reach this phone. Check your '
-                    'connection and try again.',
-                action: NeuActionPill(
-                  label: 'Try again',
-                  weight: FontWeight.w600,
-                  onPressed: () =>
-                      caregiver.loadPeopleIWatch(forceRefresh: true),
+              return NeuPanel(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      'Couldn’t load this list',
+                      style: neuText(context, 15, weight: FontWeight.w700),
+                    ),
+                    const SizedBox(height: Dimensions.four),
+                    Text(
+                      'Their alerts still reach this phone. Check your connection.',
+                      style: neuText(
+                        context,
+                        14,
+                        color: context.neuMuted,
+                        height: 1.45,
+                      ),
+                    ),
+                    TextButton.icon(
+                      onPressed: () =>
+                          caregiver.loadPeopleIWatch(forceRefresh: true),
+                      style: TextButton.styleFrom(
+                        foregroundColor: context.neuFg,
+                        minimumSize: const Size(48, 48),
+                      ),
+                      icon: const Icon(Icons.refresh, size: 18),
+                      label: const Text('Retry'),
+                    ),
+                  ],
                 ),
               );
             }
             final List<WatchedPersonDto> people = caregiver.sortedPeople;
             if (people.isEmpty) {
-              return Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: Dimensions.four,
-                ),
-                child: Text(
-                  'When someone adds you to their Circle, they send you a '
-                  'code. Enter it to get their alerts.',
-                  style: neuText(
-                    context,
-                    14,
-                    color: context.neuMuted,
-                    height: 1.45,
-                  ),
+              return NeuPanel(
+                padding: const EdgeInsets.all(Dimensions.twenty),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Icon(
+                      Icons.people_outline,
+                      size: 28,
+                      color: context.neuMuted,
+                    ),
+                    const SizedBox(height: Dimensions.twelve),
+                    Text(
+                      'No one here yet',
+                      style: neuText(context, 16, weight: FontWeight.w700),
+                    ),
+                    const SizedBox(height: Dimensions.six),
+                    Text(
+                      'When someone invites you to their Circle, tap Join and enter their code to receive their alerts.',
+                      style: neuText(
+                        context,
+                        14,
+                        color: context.neuMuted,
+                        height: 1.45,
+                      ),
+                    ),
+                  ],
                 ),
               );
             }
@@ -273,13 +349,7 @@ class _LookOutFor extends StatelessWidget {
               ),
             );
           }),
-          const SizedBox(height: Dimensions.twelve),
         ],
-        NeuActionPill(
-          label: 'Enter an invite code',
-          weight: FontWeight.w600,
-          onPressed: onEnterCode,
-        ),
       ],
     );
   }

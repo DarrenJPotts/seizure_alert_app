@@ -7,6 +7,7 @@ import 'package:seizure_app/core/dtos/result_dto.dart';
 import 'package:seizure_app/core/dtos/user_dto.dart';
 import 'package:seizure_app/core/helpers/app_snackbar.dart';
 import 'package:seizure_app/core/helpers/password_rules.dart';
+import 'package:seizure_app/core/helpers/phone_number.dart';
 import 'package:seizure_app/core/routes/app_routes.dart';
 import 'package:seizure_app/core/services/app_mode_service.dart';
 import 'package:seizure_app/core/services/firebase_collections_service.dart';
@@ -59,6 +60,7 @@ class OnboardingViewModel extends GetxController {
     // In the constructor, not onInit, so the state is live in unit tests that
     // build the view model without Get.put.
     nameController.addListener(() => _name.value = nameController.text);
+    phoneController.addListener(() => _phone.value = phoneController.text);
     emailController.addListener(() {
       _email.value = emailController.text;
       errorMessage.value = null;
@@ -77,6 +79,7 @@ class OnboardingViewModel extends GetxController {
       _authOverride ?? FirebaseAuthController.instance();
 
   final TextEditingController nameController = TextEditingController();
+  final TextEditingController phoneController = TextEditingController();
   final TextEditingController emailController = TextEditingController();
   final TextEditingController passwordController = TextEditingController();
   final TextEditingController inviteCodeController = TextEditingController();
@@ -99,6 +102,7 @@ class OnboardingViewModel extends GetxController {
 
   // Mirrors of the text fields, so Obx rebuilds as people type.
   final RxString _name = ''.obs;
+  final RxString _phone = ''.obs;
   final RxString _email = ''.obs;
   final RxString _password = ''.obs;
   final RxString _inviteCode = ''.obs;
@@ -109,6 +113,7 @@ class OnboardingViewModel extends GetxController {
   @override
   void onClose() {
     nameController.dispose();
+    phoneController.dispose();
     emailController.dispose();
     passwordController.dispose();
     inviteCodeController.dispose();
@@ -132,29 +137,36 @@ class OnboardingViewModel extends GetxController {
   bool get emailValid => GetUtils.isEmail(_email.value.trim());
   bool get passwordValid => PasswordRules.isLongEnough(_password.value);
   String get passwordHint => PasswordRules.hint(_password.value);
-  bool get hasInviteCode => _inviteCode.value.trim().isNotEmpty;
+  bool get hasInviteCode =>
+      RegExp(r'^\d{6}$').hasMatch(_inviteCode.value.trim());
 
   /// The name shown in the live alert preview.
   String get previewName => hasName ? name : 'your name';
 
-  bool get canContinueFromName => hasName;
+  String get phone => _phone.value.trim();
+  String? get phoneError => PhoneNumber.validationError(phone);
+
+  bool get canContinueFromName => hasName && phoneError == null;
 
   bool get canContinueFromInvite =>
-      hasInviteCode && hasName && needsSos.value != null;
+      hasInviteCode && hasName && phoneError == null && needsSos.value != null;
 
   /// What is still missing on the invite screen, for the line under the
   /// disabled button.
   List<String> get inviteMissing => <String>[
     if (!hasInviteCode) 'enter your invite code',
     if (!hasName) 'add your name',
+    if (phoneError != null) 'check your phone number',
     if (needsSos.value == null) 'answer the SOS question',
   ];
 
   bool get canCreateAccount =>
       privacyConsentGiven.value &&
+      phoneError == null &&
       (isCompletingProfile || (emailValid && passwordValid));
 
   List<String> get accountMissing => <String>[
+    if (phoneError != null) 'check your phone number',
     if (!privacyConsentGiven.value) 'agree to the privacy terms',
     if (!isCompletingProfile && !emailValid) 'add your email',
     if (!isCompletingProfile && !passwordValid)
@@ -252,7 +264,7 @@ class OnboardingViewModel extends GetxController {
   }
 
   /// Writes the profile and consent. The data contract is unchanged:
-  /// `users/{uid}` gets uid, email, displayName, privacyConsentAt and
+  /// `users/{uid}` gets uid, email, displayName, phone, privacyConsentAt and
   /// privacyConsentVersion, and nothing else.
   Future<bool> commitDraft() async {
     final String uid = _uid;
@@ -261,9 +273,9 @@ class OnboardingViewModel extends GetxController {
       return false;
     }
 
-    if (!privacyConsentGiven.value) {
+    if (!privacyConsentGiven.value || phoneError != null) {
       debugPrint(
-        '[OnboardingVM] commitDraft refused: no privacy consent recorded',
+        '[OnboardingVM] commitDraft refused: consent or phone validation missing',
       );
       return false;
     }
@@ -275,6 +287,7 @@ class OnboardingViewModel extends GetxController {
               uid: uid,
               email: _signedInEmail,
               displayName: name,
+              phone: phone.isEmpty ? null : phone,
               privacyConsentAt: DateTime.now(),
               privacyConsentVersion: PrivacyNotice.version,
             ),
@@ -340,6 +353,7 @@ class OnboardingViewModel extends GetxController {
   /// Clears every answer, including the password, and returns to the intro.
   void resetDraft() {
     nameController.clear();
+    phoneController.clear();
     emailController.clear();
     passwordController.clear();
     inviteCodeController.clear();

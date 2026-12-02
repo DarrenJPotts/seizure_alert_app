@@ -3,13 +3,13 @@ import '../constants/dimensions.dart';
 
 /// The app's visual styles, chosen in Profile › Appearance.
 ///
-/// [nothing] ("Dot matrix") is the default: flat black and white, hairline
+/// [nothing] ("Dot matrix") uses flat black and white, hairline
 /// outlines, a dot-matrix display face and one red accent. [neumorphic]
 /// ("Neumorphic") is soft UI on a cool grey: the page, cards and buttons
 /// share one colour and are shaped only by a light and a dark shadow, with
 /// inset wells for selected and pressed things; no outlines. It adds a
 /// green "ready" status dot and a blue focus ring. Red is for SOS only in
-/// both.
+/// both. [neumorphic] is the default for users without a saved preference.
 enum AppDesignStyle { neumorphic, nothing }
 
 /// Visual choices only. No alert timing, interaction or medical state belongs here.
@@ -17,7 +17,7 @@ enum AppDesignStyle { neumorphic, nothing }
 class AppDesign extends ThemeExtension<AppDesign> {
   const AppDesign(this.style);
 
-  static const defaultStyle = AppDesignStyle.nothing;
+  static const defaultStyle = AppDesignStyle.neumorphic;
   final AppDesignStyle style;
 
   bool get _nothing => style == AppDesignStyle.nothing;

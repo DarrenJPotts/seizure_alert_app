@@ -1,3 +1,4 @@
+import 'package:seizure_app/core/widgets/app_loader.dart';
 import 'package:seizure_app/core/themes/app_palette.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get_utils/src/extensions/context_extensions.dart';
@@ -132,7 +133,7 @@ class _AppDropdownFieldState<T> extends State<AppDropdownField<T>> {
             : context.textTheme.bodyMedium!.copyWith(
                 color: context.ink.withValues(alpha: 0.26),
               ),
-        suffixIcon: widget.loading ? const CircularProgressIndicator() : null,
+        suffixIcon: widget.loading ? const AppLoader() : null,
         enabled: widget.enabled,
       ),
       validator: widget.validatorCallback,

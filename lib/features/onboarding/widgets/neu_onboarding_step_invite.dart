@@ -1,5 +1,6 @@
+import 'package:seizure_app/core/widgets/invite_otp_field.dart';
+import 'package:seizure_app/features/onboarding/widgets/onboarding_phone_field.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:seizure_app/core/constants/dimensions.dart';
 import 'package:seizure_app/core/widgets/neu/neu.dart';
@@ -34,22 +35,7 @@ class NeuOnboardingStepInvite extends StatelessWidget {
         onBack: vm.back,
       ),
       _NeuInviteCard(gets: gets),
-      NeuTextField(
-        label: 'Invite code',
-        hint: '00000000',
-        controller: vm.inviteCodeController,
-        textCapitalization: TextCapitalization.characters,
-        textInputAction: TextInputAction.next,
-        autofillHints: const <String>[AutofillHints.oneTimeCode],
-        fontSize: 20,
-        fontWeight: FontWeight.w600,
-        inkWhenFilled: true,
-        // Same rule as the invite screen in the app.
-        inputFormatters: <TextInputFormatter>[
-          FilteringTextInputFormatter.allow(RegExp('[0-9A-Fa-f]')),
-          LengthLimitingTextInputFormatter(32),
-        ],
-      ),
+      InviteOtpField(controller: vm.inviteCodeController),
       NeuTextField(
         label: 'Your name',
         hint: 'e.g. Sam',
@@ -62,6 +48,7 @@ class NeuOnboardingStepInvite extends StatelessWidget {
         inkWhenFilled: true,
         helper: 'They see this when you respond to an alert.',
       ),
+      OnboardingPhoneField(vm: vm),
       Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: Dimensions.fourteen,

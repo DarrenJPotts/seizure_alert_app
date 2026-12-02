@@ -31,3 +31,26 @@ monkeyc -f monkey.jungle -d fenix7 -o bin/SeizureAlert.prg -y <developer-key>
 The target list in `manifest.xml` is intentionally small for the first device
 validation pass. Add devices only after checking screen layout, input controls,
 communications, and battery behaviour on that family.
+
+## Main watch face
+
+`watch-face/` builds **Seizure Alert Face**, a separate Connect IQ watch face.
+It targets epix (Gen 2), epix Pro (Gen 2) in all three sizes, Forerunner 965,
+and Venu 3. It shows the time, date, battery, and a recent safety snapshot.
+The dimmed display shows the time alone.
+
+From this directory, build both projects with the same Connect IQ developer
+key so that the face can read the companion's private complication:
+
+```powershell
+New-Item -ItemType Directory -Force bin
+monkeyc -f monkey.jungle -d epix2 -o bin/SeizureAlert.prg -y <developer-key>
+monkeyc -f watch-face/monkey.jungle -d epix2 -o bin/SeizureAlertFace.prg -y <developer-key>
+```
+
+Use `epix2pro42mm`, `epix2pro47mm`, or `epix2pro51mm` for an epix Pro.
+Install both PRGs, select **Seizure Alert Face** in the watch-face picker,
+and open the paired **Seizure Alert** companion to refresh safety status.
+The face labels fresh values **LAST SYNC** and prompts you to open the
+companion when the snapshot is missing or expires. The companion is where you
+send or cancel an SOS, start a Heads Up, or check in.

@@ -42,7 +42,9 @@ class WatchedPersonCard extends StatelessWidget {
             ? context.cardSurface
             : scheme.surface,
         boxShadow: context.designShadows,
-        border: inverted ? null : Border.all(color: scheme.outlineVariant),
+        border: inverted || context.design.neumorphic
+            ? null
+            : Border.all(color: scheme.outlineVariant),
         borderRadius: radius,
       ),
       child: Material(

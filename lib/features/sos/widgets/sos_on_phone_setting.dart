@@ -54,10 +54,10 @@ Future<void> changeSosOnThisPhone(
       : await showDialog<bool>(
           context: context,
           builder: (BuildContext ctx) => AlertDialog(
-            title: const Text('Turn off SOS on this phone?'),
+            title: const Text('Switch to Caregiver mode?'),
             content: const Text(
-              'The SOS button will be hidden on this phone, and so are Daily log '
-              'and your medical details in Profile. Nothing is deleted. Alerts '
+              'SOS will be off on this phone. Only caregiver screens will be shown. Daily log '
+              'and your medical details will be hidden. Nothing is deleted. Alerts '
               'from people you look out for still reach you.',
             ),
             actions: <Widget>[
@@ -68,7 +68,7 @@ Future<void> changeSosOnThisPhone(
               TextButton(
                 onPressed: () => Navigator.of(ctx).pop(true),
                 style: TextButton.styleFrom(foregroundColor: context.ink),
-                child: const Text('Turn off'),
+                child: const Text('Switch to Caregiver mode'),
               ),
             ],
           ),
@@ -77,8 +77,8 @@ Future<void> changeSosOnThisPhone(
   HapticFeedback.selectionClick();
   await root.setSosOnThisPhone(false);
   showAppSnackbar(
-    'SOS is off on this phone',
-    'Turn it back on from the SOS tab or Profile.',
+    'Caregiver mode is on',
+    'Your SOS is off. Switch back from Profile.',
   );
 }
 
@@ -97,13 +97,14 @@ class SosOnPhoneSettingRow extends StatelessWidget {
     return Obx(
       () => SettingsSwitchRow(
         icon: Icons.emergency_outlined,
-        title: 'SOS on this phone',
+        title: 'Switch to Caregiver mode',
         subtitle: root.sosOnThisPhone
-            ? 'On · tap SOS or let your watch send it'
-            : 'Off · you only get alerts from others',
-        value: root.sosOnThisPhone,
+            ? 'Turns off your SOS and shows only caregiver screens.'
+            : 'Caregiver mode is on. Turn off to restore your SOS and personal screens.',
+        value: !root.sosOnThisPhone,
         loading: root.switchingMode.value,
-        onChanged: (bool on) => changeSosOnThisPhone(context, root, on),
+        onChanged: (bool caregiver) =>
+            changeSosOnThisPhone(context, root, !caregiver),
       ),
     );
   }

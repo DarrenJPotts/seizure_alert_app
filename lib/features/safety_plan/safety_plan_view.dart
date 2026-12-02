@@ -1,3 +1,4 @@
+import 'package:seizure_app/core/widgets/app_loader.dart';
 import 'package:seizure_app/core/themes/app_palette.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -23,7 +24,6 @@ class SafetyPlanView extends GetView<SafetyPlanViewModel> {
   Widget _dotMatrix(BuildContext context) => Scaffold(
     backgroundColor: context.paper,
     body: SafeArea(
-      bottom: false,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
@@ -35,9 +35,7 @@ class SafetyPlanView extends GetView<SafetyPlanViewModel> {
           Expanded(
             child: Obx(() {
               if (controller.loading.value) {
-                return Center(
-                  child: CircularProgressIndicator(color: context.ink),
-                );
+                return Center(child: AppLoader());
               }
               if (controller.error.value != null && !controller.hasLoadedPlan) {
                 return SettingsScreenPlaceholder(
@@ -74,7 +72,7 @@ class SafetyPlanView extends GetView<SafetyPlanViewModel> {
                       child: controller.saving.value
                           ? SizedBox.square(
                               dimension: Dimensions.twenty,
-                              child: CircularProgressIndicator(
+                              child: AppLoader(
                                 color: context.paper,
                                 strokeWidth: 2,
                               ),

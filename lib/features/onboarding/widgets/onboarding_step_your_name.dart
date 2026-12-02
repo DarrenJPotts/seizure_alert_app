@@ -1,3 +1,4 @@
+import 'package:seizure_app/features/onboarding/widgets/onboarding_phone_field.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:seizure_app/core/constants/dimensions.dart';
@@ -40,6 +41,8 @@ class OnboardingStepYourName extends StatelessWidget {
               onSubmitted: (_) => vm.continueFromName(),
             ),
             const SizedBox(height: Dimensions.twentyFour),
+            OnboardingPhoneField(vm: vm),
+            const SizedBox(height: Dimensions.twentyFour),
             Obx(() => AlertPreview(name: vm.previewName)),
           ],
           footer: <Widget>[
@@ -51,7 +54,7 @@ class OnboardingStepYourName extends StatelessWidget {
             ),
             const SizedBox(height: Dimensions.twelve),
             Text(
-              'You can add a phone number later in Profile.',
+              'You can update these details later in Profile.',
               textAlign: TextAlign.center,
               style: Theme.of(
                 context,

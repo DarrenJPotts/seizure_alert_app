@@ -1,3 +1,4 @@
+import 'package:seizure_app/core/widgets/app_loader.dart';
 import 'package:seizure_app/core/themes/app_palette.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -47,10 +48,7 @@ class SafetyReadinessView extends GetView<SafetyReadinessViewModel> {
                 icon: controller.loading.value
                     ? SizedBox.square(
                         dimension: Dimensions.eighteen,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 1.5,
-                          color: context.ink,
-                        ),
+                        child: AppLoader(strokeWidth: 1.5, color: context.ink),
                       )
                     : const Icon(Icons.refresh),
               ),
@@ -332,10 +330,7 @@ class _WearableSection extends StatelessWidget {
             trailing: controller.removingDeviceId.value == device.id
                 ? SizedBox.square(
                     dimension: Dimensions.eighteen,
-                    child: CircularProgressIndicator(
-                      color: context.ink,
-                      strokeWidth: 1.5,
-                    ),
+                    child: AppLoader(strokeWidth: 1.5),
                   )
                 : Icon(Icons.delete_outline, color: context.secondaryInk),
             onTap: controller.removingDeviceId.value == null

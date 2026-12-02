@@ -62,13 +62,23 @@ struct SafetyProvider: TimelineProvider {
 }
 
 struct SeizureAlertWidgetView: View {
+    @Environment(\.colorScheme) private var colorScheme
     let entry: SafetyEntry
+
+    private var isDark: Bool { colorScheme == .dark }
+    private var surface: Color { isDark ? color(0x262B33) : color(0xE6EAF0) }
+    private var well: Color { isDark ? color(0x20242B) : color(0xDCE1E8) }
+    private var highlight: Color { isDark ? color(0x353C47) : color(0xF7F9FC) }
+    private var shadow: Color { isDark ? color(0x161A20) : color(0xBEC6D2) }
+    private var ink: Color { isDark ? color(0xE6EAF0) : color(0x232A35) }
+    private var muted: Color { isDark ? color(0xB4BCC9) : color(0x3E4654) }
+    private var isSosAction: Bool { entry.actionLabel == "SOS" }
 
     var body: some View {
         if #available(iOSApplicationExtension 17.0, *) {
-            content.containerBackground(Color.white, for: .widget)
+            content.containerBackground(surface, for: .widget)
         } else {
-            content.background(Color.white)
+            content.padding(12).background(surface)
         }
     }
 
@@ -76,34 +86,51 @@ struct SeizureAlertWidgetView: View {
         VStack(spacing: 8) {
             Text(entry.title.uppercased())
                 .font(.system(size: 12, weight: .semibold))
-                .foregroundColor(Color.black.opacity(0.55))
+                .foregroundColor(muted)
                 .lineLimit(1)
+                .minimumScaleFactor(0.8)
 
             ZStack {
                 Circle()
-                    .stroke(Color.black.opacity(0.10), lineWidth: 1)
+                    .fill(diagonalGradient([shadow, well, highlight]))
                 Circle()
-                    .inset(by: 13)
-                    .fill(Color.white)
-                    .overlay(
-                        Circle()
-                            .inset(by: 13)
-                            .stroke(Color.black, lineWidth: 3)
-                    )
+                    .inset(by: 8)
+                    .fill(diagonalGradient(isSosAction
+                        ? [color(0xE04550), color(0xD0303D), color(0xAE2430)]
+                        : [highlight, surface, well]))
+                    .shadow(color: shadow, radius: 3, x: 2, y: 2)
+                    .shadow(color: highlight.opacity(0.7), radius: 3, x: -2, y: -2)
                 Text(entry.actionLabel)
-                    .font(.system(size: entry.actionLabel == "SOS" ? 31 : 23, weight: .bold))
-                    .tracking(entry.actionLabel == "SOS" ? 5 : 1)
-                    .foregroundColor(Color.black)
+                    .font(.system(size: entry.actionLabel == "SOS" ? 31 : 20, weight: .bold))
+                    .tracking(entry.actionLabel == "SOS" ? 2 : 0)
+                    .foregroundColor(isSosAction ? .white : ink)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.55)
+                    .padding(.horizontal, 15)
             }
+            .aspectRatio(1, contentMode: .fit)
+            .accessibilityElement(children: .ignore)
             .accessibilityLabel("\(entry.actionLabel). \(entry.title). \(entry.detail)")
 
             Text(entry.updated)
                 .font(.system(size: 10))
-                .foregroundColor(Color.black.opacity(0.45))
+                .foregroundColor(muted)
                 .lineLimit(1)
         }
-        .padding(12)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .widgetURL(entry.actionURL)
+    }
+
+    private func diagonalGradient(_ colors: [Color]) -> LinearGradient {
+        LinearGradient(gradient: Gradient(colors: colors), startPoint: .topLeading, endPoint: .bottomTrailing)
+    }
+
+    private func color(_ hex: UInt32) -> Color {
+        Color(
+            red: Double((hex >> 16) & 0xFF) / 255,
+            green: Double((hex >> 8) & 0xFF) / 255,
+            blue: Double(hex & 0xFF) / 255
+        )
     }
 }
 

@@ -1,3 +1,4 @@
+import 'package:seizure_app/core/widgets/app_loader.dart';
 import 'package:seizure_app/core/themes/app_palette.dart';
 import 'dart:async';
 
@@ -136,7 +137,7 @@ class SosView extends StatelessWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  CircularProgressIndicator(color: context.ink),
+                  AppLoader(),
                   const SizedBox(height: Dimensions.sixteen),
                   Text(
                     'Checking your circle…',

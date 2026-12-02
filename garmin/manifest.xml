@@ -8,6 +8,10 @@
       launcherIcon="@Drawables.LauncherIcon"
       minApiLevel="3.2.0">
     <iq:products>
+      <iq:product id="epix2"/>
+      <iq:product id="epix2pro42mm"/>
+      <iq:product id="epix2pro47mm"/>
+      <iq:product id="epix2pro51mm"/>
       <iq:product id="fenix7"/>
       <iq:product id="fenix7pro"/>
       <iq:product id="fr965"/>
@@ -16,6 +20,7 @@
     </iq:products>
     <iq:permissions>
       <iq:uses-permission id="Communications"/>
+      <iq:uses-permission id="ComplicationPublisher"/>
     </iq:permissions>
     <iq:languages>
       <iq:language>eng</iq:language>

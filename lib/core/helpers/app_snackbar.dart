@@ -1,41 +1,97 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:seizure_app/core/constants/dimensions.dart';
-import 'package:seizure_app/core/constants/snackbar_margin.dart';
+import 'package:seizure_app/core/themes/app_design.dart';
 
-/// A short message at the bottom of the screen, readable in both themes.
-///
-/// `Get.snackbar` with no colours draws black text on a translucent grey
-/// panel. On the black caregiver alert screen and anywhere in dark mode that
-/// text was close to invisible, including "Could not respond" when a
-/// caregiver's response failed. This uses the theme's inverse surface, the
-/// same pair Material uses for its own snackbars.
+OverlayEntry? _toast;
+Timer? _dismissToast;
+
+/// Informational feedback never captures taps, blocks navigation or queues up.
+/// A new message replaces the previous toast.
 void showAppSnackbar(
   String title,
   String message, {
   Duration duration = const Duration(seconds: 4),
+  Color? backgroundColor,
+  Color? foregroundColor,
 }) {
-  final ColorScheme scheme = Get.theme.colorScheme;
-
-  Get.snackbar(
-    '',
-    '',
-    titleText: Text(
-      title,
-      style: TextStyle(
-        color: scheme.onInverseSurface,
-        fontWeight: FontWeight.bold,
-        fontSize: 16,
+  final context = Get.overlayContext;
+  if (context == null) return;
+  final overlay = Get.key.currentState?.overlay;
+  if (overlay == null) return;
+  final theme = Theme.of(context);
+  final media = MediaQuery.of(context);
+  final ink = theme.brightness == Brightness.dark
+      ? AppDesign.neuInkDark
+      : AppDesign.neuInkLight;
+  final surface = theme.brightness == Brightness.dark
+      ? AppDesign.neuDark
+      : AppDesign.neuLight;
+  final accent = backgroundColor == Colors.red.shade700
+      ? theme.colorScheme.error
+      : ink;
+  _dismissToast?.cancel();
+  _toast?.remove();
+  final entry = OverlayEntry(
+    builder: (_) => Positioned(
+      left: 16 + media.padding.left,
+      right: 16 + media.padding.right,
+      top: media.viewPadding.top + 12,
+      child: IgnorePointer(
+        child: Semantics(
+          liveRegion: true,
+          child: TweenAnimationBuilder<double>(
+            tween: Tween(begin: -12, end: 0),
+            duration: media.disableAnimations
+                ? Duration.zero
+                : const Duration(milliseconds: 180),
+            curve: Curves.easeOut,
+            builder: (_, offset, child) =>
+                Transform.translate(offset: Offset(0, offset), child: child),
+            child: Container(
+              decoration: BoxDecoration(
+                color: surface,
+                borderRadius: BorderRadius.circular(20),
+                boxShadow: AppDesign.neuRaised(theme.brightness, depth: 5),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: DefaultTextStyle(
+                  style: theme.textTheme.bodyMedium!.copyWith(color: ink),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          color: accent,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(message),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
       ),
     ),
-    messageText: Text(
-      message,
-      style: TextStyle(color: scheme.onInverseSurface),
-    ),
-    snackPosition: SnackPosition.BOTTOM,
-    margin: snackbarMargin,
-    backgroundColor: scheme.inverseSurface,
-    borderRadius: Dimensions.eight,
-    duration: duration,
   );
+  _toast = entry;
+  overlay.insert(entry);
+  final timer = Timer(duration, () {
+    if (_toast == entry) {
+      entry.remove();
+      _toast = null;
+    }
+  });
+  _dismissToast = timer;
+  entry.addListener(() {
+    if (!entry.mounted) timer.cancel();
+  });
 }

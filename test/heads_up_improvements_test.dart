@@ -1,3 +1,4 @@
+import 'package:seizure_app/core/themes/app_design.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:seizure_app/features/heads_up/heads_up/heads_up_bottom_sheet_widget.dart';
@@ -17,7 +18,7 @@ void main() {
     final vm = HeadsUpViewModel();
     await tester.pumpWidget(
       MaterialApp(
-        theme: AppTheme.lightTheme,
+        theme: AppTheme.lightFor(AppDesignStyle.nothing),
         home: Scaffold(
           body: HeadsUpBottomSheet(customDuration: true, viewModel: vm),
         ),
@@ -58,7 +59,7 @@ void main() {
         var opens = 0;
         await tester.pumpWidget(
           MaterialApp(
-            theme: AppTheme.lightTheme,
+            theme: AppTheme.lightFor(AppDesignStyle.nothing),
             home: MediaQuery(
               data: MediaQueryData(
                 padding: const EdgeInsets.only(bottom: 48),
@@ -140,6 +141,7 @@ void main() {
       final vm = HeadsUpViewModel()..selectedMinutes.value = 90;
       await tester.pumpWidget(
         MaterialApp(
+          theme: AppTheme.lightFor(AppDesignStyle.nothing),
           home: Scaffold(
             body: HeadsUpBottomSheet(customDuration: true, viewModel: vm),
           ),

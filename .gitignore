@@ -122,3 +122,5 @@ app.*.symbols
 # Node / Firebase generated files
 **/node_modules/
 **/.firebase/
+# Local development credentials passed through --dart-define-from-file.
+.local/

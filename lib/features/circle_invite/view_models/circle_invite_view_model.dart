@@ -28,6 +28,10 @@ class CircleInviteViewModel extends GetxController {
 
   Future<void> lookUpCode() async {
     if (isLoading.value) return;
+    if (!RegExp(r'^\d{6}$').hasMatch(codeController.text.trim())) {
+      errorMessage.value = 'Enter the 6-digit invite code.';
+      return;
+    }
     isLoading.value = true;
     errorMessage.value = null;
     preview.value = null;

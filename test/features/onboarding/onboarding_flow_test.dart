@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:seizure_app/core/helpers/password_rules.dart';
 import 'package:seizure_app/core/themes/app_theme.dart';
+import 'package:seizure_app/core/themes/app_design.dart';
 import 'package:seizure_app/core/widgets/onboarding_progress.dart';
 import 'package:seizure_app/features/onboarding/view_models/onboarding_view_model.dart';
 import 'package:seizure_app/features/onboarding/widgets/onboarding_step_account.dart';
@@ -75,7 +76,7 @@ void main() {
       expect(vm.screen.value, OnboardingScreen.name);
 
       vm.startInvited();
-      vm.inviteCodeController.text = 'ABCD1234';
+      vm.inviteCodeController.text = '012345';
       vm.nameController.text = 'Sam';
       vm.chooseNeedsSos(false);
       vm.continueFromInvite();
@@ -105,7 +106,7 @@ void main() {
           'answer the SOS question',
         ]);
 
-        vm.inviteCodeController.text = 'ABCD1234';
+        vm.inviteCodeController.text = '012345';
         vm.nameController.text = 'Sam';
         expect(vm.canContinueFromInvite, isFalse);
         expect(vm.inviteMissing, <String>['answer the SOS question']);
@@ -117,7 +118,7 @@ void main() {
 
       test('Continue without a code drops the invite answers', () {
         vm.startInvited();
-        vm.inviteCodeController.text = 'ABCD1234';
+        vm.inviteCodeController.text = '012345';
         vm.chooseNeedsSos(false);
         vm.startStandard();
         expect(vm.invited.value, isFalse);
@@ -184,12 +185,36 @@ void main() {
       });
     });
 
+    test(
+      'phone is optional, validates in both paths and clears with the draft',
+      () {
+        vm.nameController.text = 'Alex';
+        expect(vm.canContinueFromName, isTrue);
+        vm.phoneController.text = '123';
+        expect(vm.phoneError, isNotNull);
+        expect(vm.canContinueFromName, isFalse);
+        vm.inviteCodeController.text = '012345';
+        vm.chooseNeedsSos(true);
+        expect(vm.canContinueFromInvite, isFalse);
+        vm.phoneController.text = '082 123 4567';
+        expect(vm.phoneError, isNull);
+        expect(vm.canContinueFromName, isTrue);
+        expect(vm.canContinueFromInvite, isTrue);
+        vm.continueFromName();
+        vm.back();
+        expect(vm.phone, '082 123 4567');
+        vm.resetDraft();
+        expect(vm.phoneController.text, isEmpty);
+        expect(vm.phone, isEmpty);
+      },
+    );
+
     test('resetDraft clears every answer, including the password', () {
       vm.startInvited();
       vm.nameController.text = 'Sam';
       vm.emailController.text = 'sam@example.com';
       vm.passwordController.text = 'secret-password';
-      vm.inviteCodeController.text = 'ABCD1234';
+      vm.inviteCodeController.text = '012345';
       vm.chooseNeedsSos(false);
       vm.setPrivacyConsent(true);
 
@@ -232,7 +257,7 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
       await tester.pumpWidget(
         GetMaterialApp(
-          theme: AppTheme.lightTheme,
+          theme: AppTheme.lightFor(AppDesignStyle.nothing),
           home: MediaQuery(
             data: MediaQueryData(
               size: const Size(390, 844),
@@ -267,7 +292,7 @@ void main() {
         findsOneWidget,
       );
 
-      await tester.enterText(find.byType(TextField), 'Thandi');
+      await tester.enterText(find.byType(TextField).first, 'Thandi');
       await tester.pump();
 
       expect(button(tester, 'Continue').onPressed, isNotNull);
@@ -370,8 +395,8 @@ void main() {
       );
 
       await tester.enterText(
-        find.widgetWithText(TextField, 'Invite code'),
-        'ABCD1234',
+        find.widgetWithText(TextField, '6-digit invite code'),
+        '012345',
       );
       await tester.enterText(
         find.widgetWithText(TextField, 'Your name'),

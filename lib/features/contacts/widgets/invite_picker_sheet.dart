@@ -1,3 +1,4 @@
+import 'package:seizure_app/core/widgets/app_loader.dart';
 import 'package:seizure_app/core/themes/app_palette.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -178,10 +179,7 @@ class _InvitePickerSheetState extends State<InvitePickerSheet> {
               ? Center(
                   child: SizedBox.square(
                     dimension: Dimensions.twentyFour,
-                    child: CircularProgressIndicator(
-                      color: context.neuFg,
-                      strokeWidth: 2,
-                    ),
+                    child: AppLoader(strokeWidth: 2),
                   ),
                 )
               : _loadError != null
@@ -297,10 +295,7 @@ class _InvitePickerSheetState extends State<InvitePickerSheet> {
                     child: SizedBox(
                       width: Dimensions.twentyFour,
                       height: Dimensions.twentyFour,
-                      child: CircularProgressIndicator(
-                        color: context.ink,
-                        strokeWidth: 2,
-                      ),
+                      child: AppLoader(strokeWidth: 2),
                     ),
                   )
                 : _loadError != null
@@ -380,7 +375,7 @@ class _InvitePickerSheetState extends State<InvitePickerSheet> {
                     ? const SizedBox(
                         width: 16,
                         height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2),
+                        child: AppLoader(strokeWidth: 2),
                       )
                     : const Icon(Icons.refresh, size: 18),
                 label: Text(

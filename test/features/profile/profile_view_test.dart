@@ -11,6 +11,7 @@ import 'package:seizure_app/core/enums/generic_screen_states.dart';
 import 'package:seizure_app/core/services/app_mode_service.dart';
 import 'package:seizure_app/core/services/firebase_collections_service.dart';
 import 'package:seizure_app/core/themes/app_theme.dart';
+import 'package:seizure_app/core/themes/app_design.dart';
 import 'package:seizure_app/features/cycle/view_models/cycle_view_model.dart';
 import 'package:seizure_app/features/home/view_models/finish_setup_view_model.dart';
 import 'package:seizure_app/features/profile/view_models/profile_view_model.dart';
@@ -92,7 +93,9 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(
       GetMaterialApp(
-        theme: dark ? AppTheme.darkTheme : AppTheme.lightTheme,
+        theme: dark
+            ? AppTheme.darkFor(AppDesignStyle.nothing)
+            : AppTheme.lightFor(AppDesignStyle.nothing),
         home: MediaQuery(
           data: MediaQueryData(
             size: Size(390, height),
@@ -126,7 +129,7 @@ void main() {
       'Medications',
       'Seizure plan',
       'SAFETY',
-      'SOS on this phone',
+      'Switch to Caregiver mode',
       'Safety setup',
       'Watch',
       'APP',
@@ -172,7 +175,7 @@ void main() {
     }
     // What receiving alerts needs is still here.
     expect(find.text('Safety setup'), findsOneWidget);
-    expect(find.text('SOS on this phone'), findsOneWidget);
+    expect(find.text('Switch to Caregiver mode'), findsOneWidget);
     expect(find.text('Appearance'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });

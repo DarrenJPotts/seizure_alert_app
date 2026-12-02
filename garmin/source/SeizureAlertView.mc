@@ -1,8 +1,10 @@
 using Toybox.Attention;
+using Toybox.Complications;
 using Toybox.Graphics;
 using Toybox.Lang;
 using Toybox.Math;
 using Toybox.System;
+using Toybox.Time;
 using Toybox.Timer;
 using Toybox.WatchUi;
 
@@ -40,6 +42,7 @@ class SeizureAlertView extends WatchUi.View {
     }
 
     function onShow() {
+        publishFaceStatus(0);
         if (!SeizureAlertApi.isPaired()) {
             state = "pairing";
             detail = "Enter the phone code";
@@ -194,7 +197,9 @@ class SeizureAlertView extends WatchUi.View {
 
     function pairingCode() {
         var value = "";
-        foreach (var digit in pairingDigits) { value += digit.format("%d"); }
+        for (var i = 0; i < pairingDigits.size(); i += 1) {
+            value += pairingDigits[i].format("%d");
+        }
         return value;
     }
 
@@ -241,6 +246,7 @@ class SeizureAlertView extends WatchUi.View {
     }
 
     function onStatus(code, data) {
+        var faceStatus = 0;
         if (code == 200 && data != null) {
             var next = field(data, "state", :state);
             state = next != null ? next : "offline";
@@ -248,12 +254,30 @@ class SeizureAlertView extends WatchUi.View {
             headsUpId = field(data, "headsUpId", :headsUpId);
             // Only an explicit false turns SOS off.
             sosEnabled = field(data, "sosEnabled", :sosEnabled) != false;
+            switch (state) {
+                case "ready": faceStatus = sosEnabled ? 1 : 4; break;
+                case "headsUp": faceStatus = 2; break;
+                case "sos": faceStatus = 3; break;
+            }
             detail = state.equals("ready") ? "Alerts available" : "Tap SELECT for actions";
         } else {
             state = "offline";
             detail = "Phone service unavailable";
         }
+        publishFaceStatus(faceStatus);
         WatchUi.requestUpdate();
+    }
+
+    function publishFaceStatus(status) {
+        if (Toybox has :Complications && Complications has :updateComplication) {
+            // Keep the snapshot timestamp and status in a single private value.
+            var snapshot = (Time.now().value() / 60) * 10 + status;
+            try {
+                Complications.updateComplication(0, { :value => snapshot });
+            } catch (e instanceof Lang.OperationNotAllowedException) {
+                // The companion still works when the watch cannot publish.
+            }
+        }
     }
 
     // SELECT goes straight to the countdown from the ready or offline face.
@@ -288,7 +312,7 @@ class SeizureAlertView extends WatchUi.View {
         WatchUi.requestUpdate();
     }
 
-    function countdownTick() {
+    function countdownTick() as Void {
         countdown -= 1;
         if (countdown <= 0) { sendSos(); }
         WatchUi.requestUpdate();
@@ -303,6 +327,7 @@ class SeizureAlertView extends WatchUi.View {
         if (countdownTimer != null) { countdownTimer.stop(); }
         state = "loading";
         detail = "Sending SOS";
+        publishFaceStatus(0);
         WatchUi.requestUpdate();
         SeizureAlertApi.action("sos", {}, method(:onAction));
     }
@@ -310,6 +335,7 @@ class SeizureAlertView extends WatchUi.View {
     function performAction(name, values) {
         state = "loading";
         detail = "Updating";
+        publishFaceStatus(0);
         WatchUi.requestUpdate();
         SeizureAlertApi.action(name, values, method(:onAction));
     }

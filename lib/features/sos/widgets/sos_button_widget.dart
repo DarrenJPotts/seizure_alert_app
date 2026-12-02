@@ -1,3 +1,4 @@
+import 'package:seizure_app/core/widgets/neu/neu_glow.dart';
 import 'package:seizure_app/core/themes/app_palette.dart';
 import 'dart:async';
 import 'dart:math' as math;
@@ -203,31 +204,17 @@ class _SOSButtonState extends State<SOSButton>
   /// Board `.glow`: a 220 red circle blurred by 22, breathing between
   /// 25% and 55% opacity.
   Widget _neuGlow(BuildContext context, double size) {
-    // A shadow-only circle: the same soft red blob as CSS `blur(22px)`.
-    final Widget blob = Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        boxShadow: <BoxShadow>[
-          BoxShadow(
-            color: context.neuSos,
-            blurRadius: 44,
-            blurStyle: BlurStyle.normal,
-          ),
-        ],
-      ),
-    );
     final AnimationController? glow = _glow;
-    if (glow == null) return Opacity(opacity: 0.3, child: blob);
+    if (glow == null) return NeuGlow(size: size, color: context.neuSos);
     return AnimatedBuilder(
       animation: glow,
-      child: blob,
       builder: (BuildContext context, Widget? child) {
         final double t = Curves.easeInOut.transform(glow.value);
-        return Opacity(
+        return NeuGlow(
+          size: size,
+          color: context.neuSos,
           opacity: 0.25 + 0.3 * t,
-          child: Transform.scale(scale: 1 + 0.06 * t, child: child),
+          scale: 1 + 0.06 * t,
         );
       },
     );

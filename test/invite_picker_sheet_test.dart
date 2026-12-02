@@ -1,3 +1,6 @@
+import 'package:seizure_app/core/themes/app_theme.dart';
+import 'package:seizure_app/core/themes/app_design.dart';
+import 'package:seizure_app/core/widgets/app_loader.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -11,6 +14,7 @@ void main() {
       final pending = Completer<ResultDto<String>>();
       await tester.pumpWidget(
         MaterialApp(
+          theme: AppTheme.lightFor(AppDesignStyle.nothing),
           home: Scaffold(
             body: InvitePickerSheet(
               phone: '+27821234567',
@@ -22,7 +26,7 @@ void main() {
       );
       expect(find.text('Invite Test contact'), findsOneWidget);
       expect(find.text('Via SMS'), findsOneWidget);
-      final loader = find.byType(CircularProgressIndicator);
+      final loader = find.byType(AppLoader);
       expect(loader, findsOneWidget);
       expect(
         tester.getCenter(loader).dx,
@@ -48,6 +52,7 @@ void main() {
     var attempts = 0;
     await tester.pumpWidget(
       MaterialApp(
+        theme: AppTheme.lightFor(AppDesignStyle.nothing),
         home: Scaffold(
           body: InvitePickerSheet(
             phone: '',

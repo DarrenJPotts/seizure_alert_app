@@ -1,3 +1,5 @@
+import 'package:seizure_app/core/widgets/invite_otp_field.dart';
+import 'package:seizure_app/features/onboarding/widgets/onboarding_phone_field.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
@@ -94,19 +96,7 @@ class OnboardingStepInvite extends StatelessWidget {
           ),
         ),
         const SizedBox(height: Dimensions.twentyFour),
-        OnboardingTextField(
-          label: 'Invite code',
-          hint: '00000000',
-          controller: vm.inviteCodeController,
-          textCapitalization: TextCapitalization.characters,
-          textInputAction: TextInputAction.next,
-          autofillHints: const <String>[AutofillHints.oneTimeCode],
-          // Same rule as the invite screen in the app.
-          inputFormatters: <TextInputFormatter>[
-            FilteringTextInputFormatter.allow(RegExp('[0-9A-Fa-f]')),
-            LengthLimitingTextInputFormatter(32),
-          ],
-        ),
+        InviteOtpField(controller: vm.inviteCodeController),
         const SizedBox(height: Dimensions.twenty),
         OnboardingTextField(
           label: 'Your name',
@@ -118,6 +108,8 @@ class OnboardingStepInvite extends StatelessWidget {
           helper: 'They see this when you respond to an alert.',
         ),
         const SizedBox(height: Dimensions.twentyFour),
+        OnboardingPhoneField(vm: vm),
+        const SizedBox(height: Dimensions.sixteen),
         Semantics(
           header: true,
           child: Text(

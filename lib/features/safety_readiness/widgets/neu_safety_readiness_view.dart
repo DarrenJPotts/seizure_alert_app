@@ -1,3 +1,4 @@
+import 'package:seizure_app/core/widgets/app_loader.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
@@ -44,7 +45,7 @@ class NeuSafetyReadinessView extends StatelessWidget {
                       child: Center(
                         child: SizedBox.square(
                           dimension: Dimensions.twenty,
-                          child: CircularProgressIndicator(
+                          child: AppLoader(
                             strokeWidth: 1.5,
                             color: context.neuFg,
                           ),
@@ -243,10 +244,7 @@ class _Overall extends StatelessWidget {
                 dimension: 28,
                 child: Padding(
                   padding: const EdgeInsets.all(Dimensions.four),
-                  child: CircularProgressIndicator(
-                    strokeWidth: 1.5,
-                    color: context.neuFg,
-                  ),
+                  child: AppLoader(strokeWidth: 1.5, color: context.neuFg),
                 ),
               )
             else
@@ -455,7 +453,7 @@ class _Wearables extends StatelessWidget {
                       if (controller.removingDeviceId.value == device.id)
                         SizedBox.square(
                           dimension: Dimensions.twenty,
-                          child: CircularProgressIndicator(
+                          child: AppLoader(
                             strokeWidth: 1.5,
                             color: context.neuFg,
                           ),

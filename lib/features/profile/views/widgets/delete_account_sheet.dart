@@ -1,3 +1,4 @@
+import 'package:seizure_app/core/widgets/app_loader.dart';
 import 'package:seizure_app/core/themes/app_palette.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -205,10 +206,7 @@ class _DeleteAccountSheetState extends State<DeleteAccountSheet> {
                   ? SizedBox(
                       height: 20,
                       width: 20,
-                      child: CircularProgressIndicator(
-                        color: context.paper,
-                        strokeWidth: 2,
-                      ),
+                      child: AppLoader(color: context.paper, strokeWidth: 2),
                     )
                   : const Text('Delete permanently'),
             ),

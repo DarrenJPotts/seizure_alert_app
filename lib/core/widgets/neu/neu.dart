@@ -34,6 +34,21 @@ extension NeuTokens on BuildContext {
   Color get neuOk => AppDesign.neuOk(_b);
   Color get neuSos => design.accent ?? neuFg;
 
+  /// A modal sits over a dim scrim, so its highlight needs less intensity
+  /// than a card on the page to avoid a luminous halo.
+  List<BoxShadow> get neuDialogShadows => <BoxShadow>[
+    BoxShadow(
+      color: AppDesign.neuShadowDark(_b).withValues(alpha: 0.45),
+      offset: const Offset(4, 4),
+      blurRadius: 10,
+    ),
+    BoxShadow(
+      color: AppDesign.neuShadowLight(_b).withValues(alpha: 0.2),
+      offset: const Offset(-3, -3),
+      blurRadius: 8,
+    ),
+  ];
+
   /// `sh(offset, blur)` from the boards.
   List<BoxShadow> neuRaise(double offset, double blur) => <BoxShadow>[
     BoxShadow(

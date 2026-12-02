@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:seizure_app/core/constants/shared_pref_keys.dart';
 import 'package:seizure_app/core/services/app_mode_service.dart';
 import 'package:seizure_app/core/themes/app_theme.dart';
+import 'package:seizure_app/core/themes/app_design.dart';
 import 'package:seizure_app/features/root/root_view.dart';
 import 'package:seizure_app/features/root/widgets/floating_bottom_nav_widget.dart';
 
@@ -21,7 +22,11 @@ void main() {
   setUp(() => Get.testMode = true);
   tearDown(Get.reset);
 
-  Future<_Root> pumpNav(WidgetTester tester, {required bool sosOff}) async {
+  Future<_Root> pumpNav(
+    WidgetTester tester, {
+    required bool sosOff,
+    AppDesignStyle style = AppDesignStyle.nothing,
+  }) async {
     SharedPreferences.setMockInitialValues(<String, Object>{
       SharedPrefKeys.caregiverMode: sosOff,
     });
@@ -29,7 +34,7 @@ void main() {
     final _Root root = _Root()..currentIndex.value = AppTab.home;
     await tester.pumpWidget(
       MaterialApp(
-        theme: AppTheme.lightTheme,
+        theme: AppTheme.lightFor(style),
         home: Scaffold(
           bottomNavigationBar: FloatingBottomNavWidget(controller: root),
         ),
@@ -68,11 +73,13 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('SOS off: four tabs, no Daily log', (WidgetTester tester) async {
+  testWidgets('caregiver mode: Home, Circle and Profile only', (
+    WidgetTester tester,
+  ) async {
     final SemanticsHandle handle = tester.ensureSemantics();
     final _Root root = await pumpNav(tester, sosOff: true);
 
-    for (final String label in <String>['Home', 'SOS', 'Circle', 'Profile']) {
+    for (final String label in <String>['Home', 'Circle', 'Profile']) {
       expect(tab(label), findsOneWidget, reason: label);
     }
     expect(find.text('Daily log'), findsNothing);
@@ -81,9 +88,9 @@ void main() {
     await tester.tap(find.text('Circle'));
     await tester.pump();
     expect(root.currentIndex.value, AppTab.circle);
-    await tester.tap(find.text('SOS'));
-    await tester.pump();
-    expect(root.currentIndex.value, AppTab.sos);
+    expect(tab('SOS'), findsNothing);
+    root.changePage(AppTab.sos);
+    expect(root.currentIndex.value, AppTab.home);
 
     // A link to Daily log lands on Home while it is hidden.
     root.changePage(AppTab.dailyLog);
@@ -104,6 +111,24 @@ void main() {
     expect(find.text('Circle'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'neumorphic caregiver navigation hides personal tabs and restores them',
+    (tester) async {
+      final handle = tester.ensureSemantics();
+      await pumpNav(tester, sosOff: true, style: AppDesignStyle.neumorphic);
+      expect(tab('SOS'), findsNothing);
+      expect(tab('Daily log'), findsNothing);
+      for (final label in ['Home', 'Circle', 'Profile']) {
+        expect(tab(label), findsOneWidget);
+      }
+      await Get.find<AppModeService>().setCaregiverMode(false);
+      await tester.pump();
+      expect(tab('SOS'), findsOneWidget);
+      expect(tab('Daily log'), findsOneWidget);
+      handle.dispose();
+    },
+  );
 
   testWidgets('the navigation has no sign-out action', (
     WidgetTester tester,

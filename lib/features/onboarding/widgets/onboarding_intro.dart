@@ -121,49 +121,54 @@ class _IntroMark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
-    child: LayoutBuilder(
-      builder: (BuildContext context, BoxConstraints constraints) {
-        final double size = math.min(_size, constraints.maxWidth);
-        return SizedBox.square(
-          dimension: size,
-          child: Stack(
-            alignment: Alignment.center,
-            children: <Widget>[
-              const Positioned.fill(
-                child: DotRing(
-                  count: 32,
-                  dotSize: Dimensions.six,
-                  shimmer: true,
+    // SliverFillRemaining measures intrinsic height; bound the responsive
+    // illustration before it reaches LayoutBuilder.
+    child: SizedBox.square(
+      dimension: _size,
+      child: LayoutBuilder(
+        builder: (BuildContext context, BoxConstraints constraints) {
+          final double size = math.min(_size, constraints.maxWidth);
+          return SizedBox.square(
+            dimension: size,
+            child: Stack(
+              alignment: Alignment.center,
+              children: <Widget>[
+                const Positioned.fill(
+                  child: DotRing(
+                    count: 32,
+                    dotSize: Dimensions.six,
+                    shimmer: true,
+                  ),
                 ),
-              ),
-              Container(
-                width: size * 0.62,
-                height: size * 0.62,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: context.design.accent ?? context.heroSurface,
-                ),
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    'SOS',
-                    textScaler: TextScaler.noScaling,
-                    style: context.design.displayFace(
-                      TextStyle(
-                        fontSize: 44,
-                        fontWeight: FontWeight.w700,
-                        height: 1,
-                        color: context.design.onAccent,
+                Container(
+                  width: size * 0.62,
+                  height: size * 0.62,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: context.design.accent ?? context.heroSurface,
+                  ),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      'SOS',
+                      textScaler: TextScaler.noScaling,
+                      style: context.design.displayFace(
+                        TextStyle(
+                          fontSize: 44,
+                          fontWeight: FontWeight.w700,
+                          height: 1,
+                          color: context.design.onAccent,
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ),
-            ],
-          ),
-        );
-      },
+              ],
+            ),
+          );
+        },
+      ),
     ),
   );
 }

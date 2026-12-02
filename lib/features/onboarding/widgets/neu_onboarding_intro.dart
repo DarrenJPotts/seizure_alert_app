@@ -1,4 +1,4 @@
-import 'dart:ui' as ui;
+import 'package:seizure_app/core/widgets/neu/neu_glow.dart';
 
 import 'package:flutter/material.dart';
 import 'package:seizure_app/core/constants/dimensions.dart';
@@ -183,22 +183,14 @@ class _NeuSosMarkState extends State<_NeuSosMark>
                   final double t = still
                       ? 0
                       : Curves.easeInOut.transform(_glow.value);
-                  return Opacity(
+                  return NeuGlow(
+                    size: 156,
+                    color: sos,
                     opacity: still ? 0.3 : 0.25 + 0.3 * t,
-                    child: Transform.scale(scale: 1 + 0.06 * t, child: child),
+                    scale: 1 + 0.06 * t,
+                    blurRadius: 36,
                   );
                 },
-                child: ImageFiltered(
-                  imageFilter: ui.ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-                  child: Container(
-                    width: 156,
-                    height: 156,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: sos,
-                    ),
-                  ),
-                ),
               ),
               CustomPaint(
                 foregroundPainter: _DiscHighlightPainter(),

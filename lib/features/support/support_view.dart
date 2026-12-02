@@ -27,7 +27,6 @@ class _SupportViewState extends State<SupportView> {
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: context.paper,
     body: SafeArea(
-      bottom: false,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[

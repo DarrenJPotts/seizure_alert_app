@@ -1,3 +1,4 @@
+import 'package:seizure_app/core/widgets/app_loader.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:seizure_app/core/constants/dimensions.dart';
@@ -60,7 +61,11 @@ class NeuOnboardingPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SafeArea(
-    minimum: const EdgeInsets.only(bottom: Dimensions.twentyEight),
+    // Add breathing room beyond the system bar instead of using the larger
+    // of the two paddings, which can leave the final action against the bar.
+    minimum: EdgeInsets.only(
+      bottom: MediaQuery.paddingOf(context).bottom + Dimensions.twentyEight,
+    ),
     child: CustomScrollView(
       slivers: <Widget>[
         SliverPadding(
@@ -307,10 +312,7 @@ class NeuOnboardingButton extends StatelessWidget {
         child: loading
             ? SizedBox.square(
                 dimension: Dimensions.twenty,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: context.neuFg,
-                ),
+                child: AppLoader(strokeWidth: 2, color: context.neuFg),
               )
             : Text(
                 label,

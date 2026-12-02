@@ -1,3 +1,4 @@
+import 'package:seizure_app/core/widgets/app_loader.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -236,7 +237,7 @@ class SosOffState extends StatelessWidget {
                   child: busy
                       ? SizedBox.square(
                           dimension: Dimensions.twenty,
-                          child: CircularProgressIndicator(
+                          child: AppLoader(
                             strokeWidth: 2,
                             color: Theme.of(context).colorScheme.onPrimary,
                           ),

@@ -11,6 +11,7 @@ import 'package:seizure_app/dependency_injection.dart';
 import 'package:seizure_app/firebase_options.dart';
 
 import 'core/controllers/theme_controller/theme_controller.dart';
+import 'core/constants/app_check_config.dart';
 import 'core/routes/app_routes.dart';
 import 'core/themes/app_theme.dart';
 
@@ -22,10 +23,10 @@ Future<void> _setUpFirebase() async {
   try {
     await FirebaseAppCheck.instance.activate(
       providerAndroid: kDebugMode
-          ? const AndroidDebugProvider()
+          ? const AndroidDebugProvider(debugToken: AppCheckConfig.debugToken)
           : const AndroidPlayIntegrityProvider(),
       providerApple: kDebugMode
-          ? const AppleDebugProvider()
+          ? const AppleDebugProvider(debugToken: AppCheckConfig.debugToken)
           : const AppleAppAttestWithDeviceCheckFallbackProvider(),
     );
   } catch (error) {

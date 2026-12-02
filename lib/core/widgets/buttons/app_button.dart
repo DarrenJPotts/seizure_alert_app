@@ -1,3 +1,4 @@
+import 'package:seizure_app/core/widgets/app_loader.dart';
 import 'package:flutter/material.dart';
 
 import 'button_styles/base_button_style.dart';
@@ -112,12 +113,10 @@ class _AppButtonState extends State<AppButton> {
     child: SizedBox(
       width: widget.buttonStyle.loaderHeight,
       height: widget.buttonStyle.loaderWidth,
-      child: CircularProgressIndicator(
-        valueColor: AlwaysStoppedAnimation<Color>(
-          widget.enabled == true
-              ? widget.buttonStyle.loaderColor
-              : widget.buttonStyle.disabledLoaderColor,
-        ),
+      child: AppLoader(
+        color: widget.enabled == true
+            ? widget.buttonStyle.loaderColor
+            : widget.buttonStyle.disabledLoaderColor,
         backgroundColor: widget.enabled == true
             ? widget.buttonStyle.loaderBackgroundColor
             : widget.buttonStyle.disabledLoaderBackgroundColor,

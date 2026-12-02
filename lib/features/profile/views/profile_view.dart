@@ -1,3 +1,4 @@
+import 'package:seizure_app/core/widgets/app_loader.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
@@ -59,7 +60,7 @@ class ProfileView extends GetView<ProfileViewModel> {
     if (state == GenericScreenStates.loading ||
         state == GenericScreenStates.initial) {
       if (neu) return const NeuProfileState();
-      return Center(child: CircularProgressIndicator(color: context.ink));
+      return Center(child: AppLoader());
     }
 
     if (state == GenericScreenStates.error || controller.user.value == null) {

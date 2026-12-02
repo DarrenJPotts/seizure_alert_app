@@ -1,3 +1,4 @@
+import 'package:seizure_app/core/widgets/app_loader.dart';
 import 'package:seizure_app/core/themes/app_palette.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -102,7 +103,7 @@ class _ForgotPasswordSheetState extends State<ForgotPasswordSheet> {
                   child: _sending
                       ? SizedBox.square(
                           dimension: Dimensions.twenty,
-                          child: CircularProgressIndicator(
+                          child: AppLoader(
                             color: Theme.of(context).colorScheme.onPrimary,
                             strokeWidth: 2,
                           ),
@@ -197,10 +198,7 @@ class _ForgotPasswordSheetState extends State<ForgotPasswordSheet> {
       child: loading
           ? SizedBox.square(
               dimension: Dimensions.twenty,
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-                color: context.neuFg,
-              ),
+              child: AppLoader(strokeWidth: 2, color: context.neuFg),
             )
           : Text(
               label,

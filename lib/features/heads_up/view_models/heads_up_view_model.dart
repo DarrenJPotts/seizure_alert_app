@@ -1,11 +1,10 @@
+import 'package:seizure_app/core/helpers/app_snackbar.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:get/get.dart';
-import 'package:seizure_app/core/constants/dimensions.dart';
-import 'package:seizure_app/core/constants/snackbar_margin.dart';
 import 'package:seizure_app/core/dtos/alert_dto.dart';
 import 'package:seizure_app/core/dtos/result_dto.dart';
 import 'package:seizure_app/core/services/firebase_collections_service.dart';
@@ -485,45 +484,17 @@ class HeadsUpViewModel extends GetxController {
 
   void _showSnackbar(String title, String message) {
     if (!_sessionActive) return;
-    Get.snackbar(
-      '',
-      '',
-      titleText: Text(
-        title,
-        style: const TextStyle(
-          color: Colors.white,
-          fontWeight: FontWeight.bold,
-          fontSize: 16,
-        ),
-      ),
-      messageText: Text(message, style: const TextStyle(color: Colors.white)),
-      snackPosition: SnackPosition.BOTTOM,
-      margin: snackbarMargin,
-      backgroundColor: Colors.black,
-      borderRadius: Dimensions.eight,
-      duration: const Duration(seconds: 3),
-    );
+    showAppSnackbar(title, message, duration: const Duration(seconds: 3));
   }
 
   void _showErrorSnackbar(String title, String message) {
     if (!_sessionActive) return;
-    Get.snackbar(
-      '',
-      '',
-      titleText: Text(
-        title,
-        style: const TextStyle(
-          color: Colors.white,
-          fontWeight: FontWeight.bold,
-          fontSize: 16,
-        ),
-      ),
-      messageText: Text(message, style: const TextStyle(color: Colors.white)),
-      snackPosition: SnackPosition.BOTTOM,
-      margin: snackbarMargin,
-      backgroundColor: Colors.red.shade700,
-      borderRadius: Dimensions.eight,
+    showAppSnackbar(
+      title,
+      message,
       duration: const Duration(seconds: 4),
+      backgroundColor: Colors.red.shade700,
+      foregroundColor: Colors.white,
     );
   }
 }

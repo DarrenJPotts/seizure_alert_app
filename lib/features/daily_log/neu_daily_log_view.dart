@@ -116,7 +116,7 @@ extension _NeuDailyLog on _DailyLogViewState {
             child: SizedBox(
               height: Dimensions.fortyEight,
               child: Center(
-                child: CircularProgressIndicator(color: context.neuFg),
+                child: AppLoader(),
               ),
             ),
           )

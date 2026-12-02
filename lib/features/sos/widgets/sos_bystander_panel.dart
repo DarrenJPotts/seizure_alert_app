@@ -1,3 +1,4 @@
+import 'package:seizure_app/core/widgets/app_loader.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -326,7 +327,7 @@ class _MedicalCardSheetState extends State<_MedicalCardSheet> {
           ] else
             const Padding(
               padding: EdgeInsets.all(Dimensions.twentyFour),
-              child: Center(child: CircularProgressIndicator()),
+              child: Center(child: AppLoader()),
             ),
           const SizedBox(height: Dimensions.sixteen),
           if (neu)

@@ -1,11 +1,9 @@
+import 'package:seizure_app/core/helpers/app_snackbar.dart';
 import 'dart:async';
 
 import 'package:firebase_messaging/firebase_messaging.dart';
-import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:get/get.dart';
-import 'package:seizure_app/core/constants/dimensions.dart';
-import 'package:seizure_app/core/constants/snackbar_margin.dart';
 import 'package:seizure_app/core/dtos/alert_dto.dart';
 import 'package:seizure_app/core/dtos/alert_detail_dto.dart';
 import 'package:seizure_app/core/enums/generic_screen_states.dart';
@@ -280,29 +278,7 @@ class RespondingViewModel extends GetxController {
   /// an inverted surface in Material 3 — the same pair `snackBarTheme` uses for
   /// the framework's own snackbars, which `Get.snackbar` bypasses.
   void _notify(String title, String message) {
-    final ColorScheme scheme = Get.theme.colorScheme;
-
-    Get.snackbar(
-      '',
-      '',
-      titleText: Text(
-        title,
-        style: TextStyle(
-          color: scheme.onInverseSurface,
-          fontWeight: FontWeight.bold,
-          fontSize: 16,
-        ),
-      ),
-      messageText: Text(
-        message,
-        style: TextStyle(color: scheme.onInverseSurface),
-      ),
-      snackPosition: SnackPosition.BOTTOM,
-      margin: snackbarMargin,
-      backgroundColor: scheme.inverseSurface,
-      borderRadius: Dimensions.eight,
-      duration: const Duration(seconds: 4),
-    );
+    showAppSnackbar(title, message, duration: const Duration(seconds: 4));
   }
 }
 

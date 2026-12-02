@@ -17,10 +17,10 @@ void main() {
   tearDown(Get.reset);
 
   test(
-    'Dot matrix is the fresh-install default; Soft moves to Neumorphic',
+    'Neumorphic is the fresh-install default; Soft moves to Neumorphic',
     () async {
       final prefs = await SharedPreferences.getInstance();
-      expect(ThemeController(prefs).resolvedDesign, AppDesignStyle.nothing);
+      expect(ThemeController(prefs).resolvedDesign, AppDesignStyle.neumorphic);
 
       // Someone who chose the old Soft style gets its replacement.
       await prefs.setString(SharedPrefKeys.designStyle, 'softEditorial');

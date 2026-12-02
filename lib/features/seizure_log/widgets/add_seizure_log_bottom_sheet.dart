@@ -1,3 +1,4 @@
+import 'package:seizure_app/core/widgets/app_loader.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
@@ -526,7 +527,7 @@ class _AddSeizureLogBottomSheetState extends State<AddSeizureLogBottomSheet> {
                     ? const SizedBox(
                         height: 20,
                         width: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
+                        child: AppLoader(strokeWidth: 2),
                       )
                     : Text(_isEditing ? 'Save changes' : 'Save seizure'),
               ),

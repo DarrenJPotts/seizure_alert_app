@@ -18,16 +18,20 @@ class FloatingBottomNavWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SafeArea(
     top: false,
-    minimum: const EdgeInsets.only(bottom: Dimensions.twenty),
-    child: Obx(
-      () => context.design.neumorphic
-          ? _buildNeuNav(context)
-          : controller.sosOnThisPhone
-          ? Padding(
-              padding: const EdgeInsets.only(top: Dimensions.thirtyTwo),
-              child: _buildPatientNav(context),
-            )
-          : _buildSosOffNav(context),
+    // Padding belongs inside SafeArea so it is added to the native bottom
+    // inset, rather than competing with it as a minimum.
+    child: Padding(
+      padding: const EdgeInsets.only(bottom: Dimensions.twenty),
+      child: Obx(
+        () => context.design.neumorphic
+            ? _buildNeuNav(context)
+            : controller.sosOnThisPhone
+            ? Padding(
+                padding: const EdgeInsets.only(top: Dimensions.thirtyTwo),
+                child: _buildPatientNav(context),
+              )
+            : _buildSosOffNav(context),
+      ),
     ),
   );
 
@@ -36,20 +40,15 @@ class FloatingBottomNavWidget extends StatelessWidget {
   /// a tooltip and a spoken label.
   Widget _buildNeuNav(BuildContext context) {
     final bool sosOn = controller.sosOnThisPhone;
-    final List<(int, String, IconData, IconData)> tabs =
-        <(int, String, IconData, IconData)>[
-          (AppTab.home, 'Home', Icons.home_outlined, Icons.home_rounded),
-          if (sosOn)
-            (
-              AppTab.dailyLog,
-              'Daily log',
-              Icons.book_outlined,
-              Icons.book_rounded,
-            ),
-          (AppTab.sos, 'SOS', Icons.emergency_outlined, Icons.emergency),
-          (AppTab.circle, 'Circle', Icons.people_outline, Icons.people),
-          (AppTab.profile, 'Profile', Icons.person_outline, Icons.person),
-        ];
+    final List<(int, String, IconData, IconData)>
+    tabs = <(int, String, IconData, IconData)>[
+      (AppTab.home, 'Home', Icons.home_outlined, Icons.home_rounded),
+      if (sosOn)
+        (AppTab.dailyLog, 'Daily log', Icons.book_outlined, Icons.book_rounded),
+      if (sosOn) (AppTab.sos, 'SOS', Icons.emergency_outlined, Icons.emergency),
+      (AppTab.circle, 'Circle', Icons.people_outline, Icons.people),
+      (AppTab.profile, 'Profile', Icons.person_outline, Icons.person),
+    ];
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: Dimensions.twentyFour),
       child: Container(
@@ -125,13 +124,6 @@ class FloatingBottomNavWidget extends StatelessWidget {
           () => Row(
             children: [
               _item(AppTab.home, 'Home', Icons.home_outlined, Icons.home),
-              // SOS is off on this phone; the tab says so and turns it on.
-              _item(
-                AppTab.sos,
-                'SOS',
-                Icons.emergency_outlined,
-                Icons.emergency,
-              ),
               _item(
                 AppTab.circle,
                 'Circle',
@@ -355,7 +347,6 @@ class _FloatingNavItem extends StatelessWidget {
     );
   }
 }
-
 
 class _NeuNavItem extends StatelessWidget {
   const _NeuNavItem({

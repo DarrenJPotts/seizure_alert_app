@@ -6,6 +6,7 @@ import 'package:seizure_app/core/dtos/contact_dto.dart';
 import 'package:seizure_app/core/helpers/app_snackbar.dart';
 import 'package:seizure_app/core/themes/app_palette.dart';
 import 'package:seizure_app/core/widgets/bottom_sheet/app_bottom_sheet.dart';
+import 'package:seizure_app/core/widgets/neu/neu.dart';
 import 'package:seizure_app/core/widgets/settings/settings_group.dart';
 import 'package:seizure_app/features/circle/models/circle_status.dart';
 import 'package:seizure_app/features/circle/widgets/circle_sheet_parts.dart';
@@ -147,7 +148,7 @@ class _CirclePersonSheetState extends State<CirclePersonSheet> {
 
   /// Neumorphic (board person sheet): the name, an inset panel with the
   /// number and status, the invite panel while they have not joined, the
-  /// alerts switch, then Done, edit and remove as raised pills.
+  /// alerts switch, one primary invite action, and quiet management actions.
   Widget _buildNeu(BuildContext context) => Obx(() {
     final ContactDto? contact = _contact;
     if (contact == null) {
@@ -161,7 +162,23 @@ class _CirclePersonSheetState extends State<CirclePersonSheet> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: Dimensions.sixteen,
       children: <Widget>[
-        NeuSheetTitle(contact.name),
+        Row(
+          children: [
+            Expanded(child: NeuSheetTitle(contact.name)),
+            const SizedBox(width: Dimensions.twelve),
+            NeuPressable(
+              radius: Dimensions.circular,
+              offset: 3,
+              blur: 6,
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+              onTap: () => Navigator.of(context).pop(),
+              child: Text(
+                'Done',
+                style: neuText(context, 14, weight: FontWeight.w600),
+              ),
+            ),
+          ],
+        ),
         NeuPanel(
           child: Wrap(
             alignment: WrapAlignment.spaceBetween,
@@ -194,9 +211,11 @@ class _CirclePersonSheetState extends State<CirclePersonSheet> {
                 Text(state.detail, style: neuText(context, 14, height: 1.45)),
                 NeuActionPill(
                   label: invite,
-                  size: 15,
-                  weight: FontWeight.w600,
-                  onPressed: widget.contacts.invitingContactId.value != null
+                  size: 17,
+                  minHeight: 56,
+                  icon: Icons.send_outlined,
+                  onPressed:
+                      widget.contacts.invitingContactId.value == contact.id
                       ? null
                       : () => _shareInvite(contact),
                 ),
@@ -222,22 +241,15 @@ class _CirclePersonSheetState extends State<CirclePersonSheet> {
             onChanged: (bool on) => _setAlerts(contact, on),
           ),
         ),
-        NeuActionPill(
-          label: 'Done',
-          size: 17,
-          minHeight: 56,
-          onPressed: () => Navigator.of(context).pop(),
-        ),
-        NeuActionPill(
+        NeuQuietAction(
           label: 'Edit name or number',
-          size: 15,
-          weight: FontWeight.w600,
+          icon: Icons.edit_outlined,
           onPressed: () => _edit(contact),
         ),
-        NeuActionPill(
+        NeuQuietAction(
           label: 'Remove from Circle',
-          size: 15,
-          weight: FontWeight.w600,
+          icon: Icons.person_remove_outlined,
+          color: context.neuSos,
           onPressed: () => _remove(contact),
         ),
       ],
@@ -272,7 +284,7 @@ class _CirclePersonSheetState extends State<CirclePersonSheet> {
           const SizedBox(height: Dimensions.sixteen),
           ElevatedButton(
             style: circlePrimaryButton(),
-            onPressed: widget.contacts.invitingContactId.value != null
+            onPressed: widget.contacts.invitingContactId.value == contact.id
                 ? null
                 : () => _shareInvite(contact),
             child: Text(state.inviteAction!),

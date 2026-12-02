@@ -1,3 +1,4 @@
+import 'package:seizure_app/core/widgets/app_loader.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:seizure_app/core/constants/dimensions.dart';
@@ -25,7 +26,6 @@ class NeuSafetyPlanView extends StatelessWidget {
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: context.neuBg,
     body: SafeArea(
-      bottom: false,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
@@ -45,9 +45,7 @@ class NeuSafetyPlanView extends StatelessWidget {
           Expanded(
             child: Obx(() {
               if (controller.loading.value) {
-                return Center(
-                  child: CircularProgressIndicator(color: context.neuFg),
-                );
+                return Center(child: AppLoader());
               }
               if (controller.error.value != null && !controller.hasLoadedPlan) {
                 return Center(

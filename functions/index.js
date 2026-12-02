@@ -10,6 +10,7 @@ const { getRemoteConfig } = require("firebase-admin/remote-config");
 const { getFunctions } = require("firebase-admin/functions");
 const { getMessaging } = require("firebase-admin/messaging");
 const crypto = require("node:crypto");
+const { generateInviteCode, normalizeInviteCode } = require("./invite-codes");
 const { daysSince, isEscalationStale } = require("./time");
 const { functionsEnabled } = require("./killswitch");
 const { safetyFunctionsEnabled, remoteConfigFlagLoader } = require("./safety-flag");
@@ -121,12 +122,6 @@ exports.disableFunctionsAtBudget = onMessagePublished(
     );
   }
 );
-
-function normalizeInviteCode(value) {
-  if (typeof value !== "string") return null;
-  const code = value.replace(/[\s-]/g, "").toUpperCase();
-  return /^(?:[0-9]{8}|[0-9A-F]{32})$/.test(code) ? code : null;
-}
 
 function hashInviteCode(code) {
   return crypto.createHash("sha256").update(code).digest("hex");
@@ -1556,7 +1551,7 @@ exports.createCircleInvite = onCall(CALLABLE_OPTIONS, async (request) => {
   const senderName = callerDoc.exists ? (callerDoc.data().displayName || "Someone") : "Someone";
 
   for (let attempt = 0; attempt < 5; attempt += 1) {
-    const inviteCode = String(crypto.randomInt(0, 100000000)).padStart(8, "0");
+    const inviteCode = generateInviteCode();
     const inviteRef = db.collection("invites").doc(hashInviteCode(inviteCode));
     const expiresAt = Date.now() + 24 * 60 * 60 * 1000;
     try {
@@ -1578,7 +1573,7 @@ exports.createCircleInvite = onCall(CALLABLE_OPTIONS, async (request) => {
           .filter((doc) => {
             const data = doc.data();
             const expiry = data.expiresAt?.toMillis?.() ?? 0;
-            return expiry > now && /^[0-9]{8}$/.test(data.code || "");
+            return expiry > now && /^[0-9]{6}$/.test(data.code || "");
           })
           .sort((a, b) => b.data().expiresAt.toMillis() - a.data().expiresAt.toMillis())[0];
 

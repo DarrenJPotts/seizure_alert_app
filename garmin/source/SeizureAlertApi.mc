@@ -1,5 +1,7 @@
 using Toybox.Application.Storage;
 using Toybox.Communications;
+using Toybox.Lang;
+using Toybox.PersistedContent;
 using Toybox.System;
 
 module SeizureAlertApi {
@@ -21,14 +23,17 @@ module SeizureAlertApi {
             BASE_URL + "wearablePair",
             { :code => code, :deviceName => "Garmin watch" },
             options,
-            method(:onPairResponse)
+            new Lang.Method(SeizureAlertApi, :onPairResponse)
         );
     }
 
-    function onPairResponse(code, data) {
-        if (code == 200 && data != null && data[:token] != null) {
-            Storage.setValue("token", data[:token]);
-            Storage.setValue("deviceId", data[:deviceId]);
+    function onPairResponse(code as Lang.Number, data as Null or Lang.ByteArray or Lang.Dictionary or Lang.String or PersistedContent.Iterator) as Void {
+        if (code == 200 && data instanceof Lang.Dictionary) {
+            var token = data["token"] != null ? data["token"] : data[:token];
+            if (token != null) {
+                Storage.setValue("token", token);
+                Storage.setValue("deviceId", data["deviceId"] != null ? data["deviceId"] : data[:deviceId]);
+            }
         }
         if (pairCallback != null) { pairCallback.invoke(code, data); }
         pairCallback = null;
@@ -41,7 +46,9 @@ module SeizureAlertApi {
     function action(actionName, values, callback) {
         var body = { :action => actionName };
         if (values != null) {
-            foreach (var key in values.keys()) {
+            var keys = values.keys();
+            for (var i = 0; i < keys.size(); i += 1) {
+                var key = keys[i];
                 body[key] = values[key];
             }
         }

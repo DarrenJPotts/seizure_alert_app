@@ -144,7 +144,7 @@ void main() {
 
       testWidgets('invite, answered', (WidgetTester tester) async {
         vm.startInvited();
-        vm.inviteCodeController.text = 'AB12CD34';
+        vm.inviteCodeController.text = '012345';
         vm.nameController.text = 'Sam';
         vm.chooseNeedsSos(false);
         await neuShot(

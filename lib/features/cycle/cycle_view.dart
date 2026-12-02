@@ -1,3 +1,4 @@
+import 'package:seizure_app/core/widgets/app_loader.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
@@ -118,7 +119,7 @@ class _CycleViewState extends State<CycleView> {
       top: false,
       child: Obx(() {
         if (controller.loading.value) {
-          return const Center(child: CircularProgressIndicator());
+          return const Center(child: AppLoader());
         }
         final data = controller.data.value;
         return RefreshIndicator(

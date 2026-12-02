@@ -26,6 +26,7 @@ class ContactsViewModel extends GetxController {
   final RxList<ContactDto> contacts = <ContactDto>[].obs;
   final Rx<GenericScreenStates> screenState = GenericScreenStates.initial.obs;
   final RxnString invitingContactId = RxnString();
+  final Map<String, Future<ResultDto<String>>> _pendingInvites = {};
   final RxBool sendingTestAlert = false.obs;
   final RxnString lastTestSummary = RxnString();
 
@@ -106,21 +107,27 @@ class ContactsViewModel extends GetxController {
   Future<ResultDto<String>> createCircleInvite({
     required String contactId,
     bool regenerate = false,
-  }) async {
-    if (invitingContactId.value != null) {
-      return ResultDto.failure(
-        'An invite is already being created. Please wait.',
-      );
-    }
+  }) {
+    final pending = _pendingInvites[contactId];
+    if (pending != null) return pending;
+
+    // Reopening a sheet or tapping twice should await the existing request,
+    // not fail or generate another code. Other contacts remain independent.
+    final request =
+        Future<ResultDto<String>>.sync(
+          () => _circleInviteService.createCircleInvite(
+            contactId: contactId,
+            regenerate: regenerate,
+          ),
+        ).whenComplete(() {
+          _pendingInvites.remove(contactId);
+          if (!isClosed) {
+            invitingContactId.value = _pendingInvites.keys.firstOrNull;
+          }
+        });
+    _pendingInvites[contactId] = request;
     invitingContactId.value = contactId;
-    try {
-      return await _circleInviteService.createCircleInvite(
-        contactId: contactId,
-        regenerate: regenerate,
-      );
-    } finally {
-      invitingContactId.value = null;
-    }
+    return request;
   }
 
   Future<ResultDto<AlertDrillResult>> sendTestAlert() async {

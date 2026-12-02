@@ -1,3 +1,4 @@
+import 'package:seizure_app/core/widgets/app_loader.dart';
 import 'package:seizure_app/features/home/widgets/upcoming_reminder_card.dart';
 import 'package:seizure_app/core/themes/app_palette.dart';
 import 'package:flutter/material.dart';
@@ -59,12 +60,7 @@ class HomeView extends GetView<HomeViewModel> {
                   state == GenericScreenStates.initial;
 
               if (loading) {
-                return SizedBox(
-                  height: 200,
-                  child: Center(
-                    child: CircularProgressIndicator(color: context.ink),
-                  ),
-                );
+                return SizedBox(height: 200, child: Center(child: AppLoader()));
               }
 
               if (state == GenericScreenStates.error) {

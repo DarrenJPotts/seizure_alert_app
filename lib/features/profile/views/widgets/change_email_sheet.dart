@@ -1,3 +1,4 @@
+import 'package:seizure_app/core/widgets/app_loader.dart';
 import 'package:seizure_app/core/themes/app_palette.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -298,10 +299,7 @@ class _ChangeEmailSheetState extends State<ChangeEmailSheet> {
                     ? SizedBox(
                         height: 20,
                         width: 20,
-                        child: CircularProgressIndicator(
-                          color: context.paper,
-                          strokeWidth: 2,
-                        ),
+                        child: AppLoader(color: context.paper, strokeWidth: 2),
                       )
                     : const Text('Send confirmation link'),
               ),

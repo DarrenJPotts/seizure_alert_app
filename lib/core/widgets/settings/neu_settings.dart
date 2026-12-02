@@ -1,3 +1,4 @@
+import 'package:seizure_app/core/widgets/app_loader.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:seizure_app/core/constants/dimensions.dart';
@@ -411,10 +412,7 @@ class NeuNavRow extends StatelessWidget {
             if (loading)
               SizedBox.square(
                 dimension: Dimensions.sixteen,
-                child: CircularProgressIndicator(
-                  strokeWidth: 1.5,
-                  color: context.neuFg,
-                ),
+                child: AppLoader(strokeWidth: 1.5, color: context.neuFg),
               )
             else if ((value != null && value!.isNotEmpty) || ok != null)
               Row(
@@ -444,10 +442,7 @@ class NeuNavRow extends StatelessWidget {
         const SizedBox(width: Dimensions.ten),
         SizedBox.square(
           dimension: Dimensions.sixteen,
-          child: CircularProgressIndicator(
-            strokeWidth: 1.5,
-            color: context.neuFg,
-          ),
+          child: AppLoader(strokeWidth: 1.5, color: context.neuFg),
         ),
       ] else if ((value != null && value!.isNotEmpty) ||
           ok != null) ...<Widget>[
@@ -563,10 +558,7 @@ class NeuSwitchRow extends StatelessWidget {
               child: Center(
                 child: SizedBox.square(
                   dimension: Dimensions.twenty,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 1.5,
-                    color: context.neuFg,
-                  ),
+                  child: AppLoader(strokeWidth: 1.5, color: context.neuFg),
                 ),
               ),
             )
@@ -813,7 +805,7 @@ class NeuActionButton extends StatelessWidget {
         child: busy
             ? SizedBox.square(
                 dimension: Dimensions.twenty,
-                child: CircularProgressIndicator(strokeWidth: 2, color: color),
+                child: AppLoader(strokeWidth: 2, color: color),
               )
             : Row(
                 mainAxisSize: MainAxisSize.min,

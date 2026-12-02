@@ -1,3 +1,4 @@
+import 'package:seizure_app/core/widgets/app_loader.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:seizure_app/core/constants/dimensions.dart';
@@ -347,8 +348,8 @@ class _NeuRowButtonState extends State<NeuRowButton> {
   }
 }
 
-/// A raised card holding rows: tiles with 12 between them for up to four,
-/// flat rows with lines between them for more (board `row()`).
+/// Individual raised rows for short lists; one surface with flat, separated
+/// rows for longer lists. Each person has only one surrounding surface.
 class NeuRowList extends StatelessWidget {
   const NeuRowList({super.key, required this.count, required this.builder});
 
@@ -360,21 +361,21 @@ class NeuRowList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bool tiles = count <= 4;
+    final rows = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: tiles ? Dimensions.twelve : 0,
+      children: <Widget>[
+        for (int i = 0; i < count; i++)
+          builder(i, tiles, !tiles && i < count - 1),
+      ],
+    );
+    if (tiles) return rows;
     return NeuCard(
-      padding: tiles
-          ? const EdgeInsets.all(Dimensions.sixteen)
-          : const EdgeInsets.symmetric(
-              horizontal: Dimensions.sixteen,
-              vertical: Dimensions.four,
-            ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: tiles ? Dimensions.twelve : 0,
-        children: <Widget>[
-          for (int i = 0; i < count; i++)
-            builder(i, tiles, !tiles && i < count - 1),
-        ],
+      padding: const EdgeInsets.symmetric(
+        horizontal: Dimensions.sixteen,
+        vertical: Dimensions.four,
       ),
+      child: rows,
     );
   }
 }
@@ -509,10 +510,7 @@ class NeuActionPill extends StatelessWidget {
         child: busy
             ? SizedBox.square(
                 dimension: Dimensions.twenty,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: context.neuFg,
-                ),
+                child: AppLoader(strokeWidth: 2, color: context.neuFg),
               )
             : Row(
                 mainAxisSize: MainAxisSize.min,
@@ -596,15 +594,19 @@ class NeuQuietAction extends StatelessWidget {
     required this.label,
     required this.onPressed,
     this.icon,
+    this.color,
   });
 
   final String label;
   final VoidCallback? onPressed;
   final IconData? icon;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
-    final Color ink = onPressed == null ? context.neuFaint : context.neuMuted;
+    final Color ink = onPressed == null
+        ? context.neuFaint
+        : color ?? context.neuMuted;
     return Semantics(
       button: true,
       enabled: onPressed != null,
@@ -708,7 +710,7 @@ class NeuLoading extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.all(Dimensions.twentyFour),
-    child: Center(child: CircularProgressIndicator(color: context.neuFg)),
+    child: Center(child: AppLoader()),
   );
 }
 
@@ -917,10 +919,7 @@ class NeuSwitchRow extends StatelessWidget {
             child: Center(
               child: SizedBox.square(
                 dimension: Dimensions.twenty,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: context.neuFg,
-                ),
+                child: AppLoader(strokeWidth: 2, color: context.neuFg),
               ),
             ),
           )
@@ -985,7 +984,7 @@ class NeuConfirmDialog extends StatelessWidget {
       decoration: BoxDecoration(
         color: context.neuBg,
         borderRadius: BorderRadius.circular(Dimensions.thirtyTwo),
-        boxShadow: context.neuRaise(8, 18),
+        boxShadow: context.neuDialogShadows,
       ),
       child: SingleChildScrollView(
         child: Column(

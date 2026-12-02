@@ -1,3 +1,4 @@
+import 'package:seizure_app/core/widgets/app_loader.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
@@ -68,12 +69,7 @@ class NeuOwnHome extends StatelessWidget {
             final GenericScreenStates state = controller.screenState.value;
             if (state == GenericScreenStates.loading ||
                 state == GenericScreenStates.initial) {
-              return SizedBox(
-                height: 200,
-                child: Center(
-                  child: CircularProgressIndicator(color: context.neuFg),
-                ),
-              );
+              return SizedBox(height: 200, child: Center(child: AppLoader()));
             }
             if (state == GenericScreenStates.error) {
               return NeuCard(
@@ -322,7 +318,9 @@ class NeuLastSeizureCard extends StatelessWidget {
     }
     return Semantics(
       container: true,
-      label: days == null ? 'Last seizure. $sub' : 'Last seizure. $headline $sub',
+      label: days == null
+          ? 'Last seizure. $sub'
+          : 'Last seizure. $headline $sub',
       excludeSemantics: true,
       child: NeuCard(
         padding: const EdgeInsets.all(Dimensions.twenty),
@@ -411,7 +409,10 @@ class NeuActivityCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: Dimensions.fourteen,
           children: <Widget>[
-            Text('Activity', style: context.neuText(18, weight: FontWeight.w700)),
+            Text(
+              'Activity',
+              style: context.neuText(18, weight: FontWeight.w700),
+            ),
             Column(
               spacing: Dimensions.six,
               children: <Widget>[
@@ -478,10 +479,7 @@ class NeuActivityCard extends StatelessWidget {
                       Flexible(
                         child: Text(
                           seizure ? 'Seizure' : 'No seizure logged',
-                          style: context.neuText(
-                            13,
-                            color: context.neuMuted,
-                          ),
+                          style: context.neuText(13, color: context.neuMuted),
                         ),
                       ),
                     ],

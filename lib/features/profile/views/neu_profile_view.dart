@@ -1,3 +1,4 @@
+import 'package:seizure_app/core/widgets/app_loader.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
@@ -150,7 +151,7 @@ class NeuProfileState extends StatelessWidget {
     color: context.neuBg,
     child: Center(
       child: message == null
-          ? CircularProgressIndicator(color: context.neuFg)
+          ? AppLoader()
           : SingleChildScrollView(
               padding: const EdgeInsets.all(Dimensions.twentyFour),
               child: Column(
@@ -400,16 +401,16 @@ class _NeuSosOnPhoneRow extends StatelessWidget {
     }
     final bool? off = await showNeuChoiceSheet<bool>(
       context,
-      title: 'Turn off SOS on this phone?',
+      title: 'Switch to Caregiver mode?',
       bullets: const <String>[
-        'The SOS button will be hidden on this phone.',
-        'Daily log and your medical details in Profile are hidden too. '
+        'SOS will be off on this phone. You cannot send your own SOS alerts.',
+        'Only caregiver screens will be shown. Daily log and your medical details are hidden. '
             'Nothing is deleted.',
         'Alerts from people you look out for still reach you.',
       ],
       actions: const <NeuSheetAction<bool>>[
         NeuSheetAction<bool>('Keep SOS on', false, primary: true),
-        NeuSheetAction<bool>('Turn off', true, bold: true),
+        NeuSheetAction<bool>('Switch to Caregiver mode', true, bold: true),
       ],
     );
     if (off != true || !context.mounted) return;
@@ -421,13 +422,13 @@ class _NeuSosOnPhoneRow extends StatelessWidget {
     final RootViewModel root = Get.find<RootViewModel>();
     return Obx(
       () => NeuSwitchRow(
-        label: 'SOS on this phone',
+        label: 'Switch to Caregiver mode',
         sub: root.sosOnThisPhone
-            ? 'On · tap SOS or let your watch send it'
-            : 'Off · you only get alerts from others',
-        value: root.sosOnThisPhone,
+            ? 'Turns off your SOS and shows only caregiver screens.'
+            : 'Caregiver mode is on. Turn off to restore your SOS and personal screens.',
+        value: !root.sosOnThisPhone,
         loading: root.switchingMode.value,
-        onChanged: (bool on) => _change(context, root, on),
+        onChanged: (bool caregiver) => _change(context, root, !caregiver),
       ),
     );
   }

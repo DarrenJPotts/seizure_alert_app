@@ -1,3 +1,4 @@
+import 'package:seizure_app/core/widgets/app_loader.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -30,8 +31,12 @@ import 'package:seizure_app/features/sos/widgets/sos_on_phone_setting.dart';
 /// Circle was joined, or null if no invite was accepted.
 typedef RedeemInviteCode = Future<String?> Function();
 
-Future<String?> _openInviteCodeScreen() =>
-    Get.toNamed<String>(AppRoutes.circleInvite) ?? Future<String?>.value();
+Future<String?> _openInviteCodeScreen() async {
+  // Named GetX routes are created as dynamic routes. Validate the result
+  // after navigation rather than casting the route itself to Route<String?>.
+  final dynamic result = await Get.toNamed<dynamic>(AppRoutes.circleInvite);
+  return result is String ? result : null;
+}
 
 /// The Circle tab, the same for everyone. Two directions:
 /// "Your alerts go to" (this user's contacts) and "You look out for" (the
@@ -62,6 +67,9 @@ class CircleView extends StatelessWidget {
   Widget build(BuildContext context) {
     if (context.design.neumorphic) {
       return NeuCircleView(
+        caregiverOnly:
+            Get.isRegistered<AppModeService>() &&
+            Get.find<AppModeService>().caregiverMode.value,
         onRefresh: _refresh,
         onAdd: () => _addToCircle(Get.find<ContactsViewModel>()),
         onEnterCode: () => enterInviteCode(
@@ -96,14 +104,24 @@ class CircleView extends StatelessWidget {
                 ).textTheme.bodyMedium?.copyWith(color: context.secondaryInk),
               ),
               SizedBox(height: context.design.sectionGap),
-              const _YourAlertsSection(),
-              SizedBox(height: context.design.sectionGap),
+              if (!Get.isRegistered<AppModeService>() ||
+                  !Get.find<AppModeService>().caregiverMode.value) ...[
+                const _YourAlertsSection(),
+                SizedBox(height: context.design.sectionGap),
+              ],
               _LookOutForSection(
                 onEnterCode: () => enterInviteCode(
                   context,
                   redeem: redeemInviteCode ?? _openInviteCodeScreen,
                 ),
               ),
+              if (Get.isRegistered<AppModeService>() &&
+                  Get.find<AppModeService>().caregiverMode.value)
+                TextButton.icon(
+                  onPressed: () => Get.toNamed<dynamic>(AppRoutes.alertHistory),
+                  icon: const Icon(Icons.history),
+                  label: const Text('Alert history'),
+                ),
               const SizedBox(height: Dimensions.twentyFour),
               Text(
                 'People in your Circle see your location only when you send '
@@ -224,7 +242,7 @@ class _YourAlertsSection extends StatelessWidget {
       if (loading) {
         body = Padding(
           padding: const EdgeInsets.all(Dimensions.twentyFour),
-          child: Center(child: CircularProgressIndicator(color: context.ink)),
+          child: Center(child: AppLoader()),
         );
       } else if (failed) {
         body = _Message(
@@ -329,9 +347,7 @@ class _LookOutForSection extends StatelessWidget {
                 state == GenericScreenStates.initial) {
               return Padding(
                 padding: const EdgeInsets.all(Dimensions.twentyFour),
-                child: Center(
-                  child: CircularProgressIndicator(color: context.ink),
-                ),
+                child: Center(child: AppLoader()),
               );
             }
             if (state == GenericScreenStates.error) {

@@ -26,6 +26,9 @@ import 'package:seizure_app/features/circle_invite/view_models/circle_invite_vie
 import 'package:seizure_app/features/contacts/view_models/contacts_view_model.dart';
 import 'package:seizure_app/features/contacts/widgets/invite_picker_sheet.dart';
 
+import 'package:seizure_app/features/circle/widgets/neu_circle_view.dart';
+import 'package:seizure_app/core/themes/app_design.dart';
+import 'package:seizure_app/core/themes/app_theme.dart';
 import '../support/neu_shot.dart';
 
 class _Firestore extends Fake implements FirestoreService {
@@ -160,6 +163,51 @@ Future<void> Function(WidgetTester) _sheet(WidgetBuilder builder) =>
 void main() {
   tearDown(Get.reset);
 
+  for (final scale in [1.0, 2.0]) {
+    testWidgets('Circle hierarchy actions at text scale $scale', (
+      tester,
+    ) async {
+      _setUp();
+      Get.find<CaregiverViewModel>().screenState.value =
+          GenericScreenStates.error;
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      var joins = 0;
+      var adds = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightFor(AppDesignStyle.neumorphic),
+          home: MediaQuery(
+            data: MediaQueryData(
+              size: const Size(390, 844),
+              textScaler: TextScaler.linear(scale),
+            ),
+            child: Scaffold(
+              body: NeuCircleView(
+                onRefresh: () async {},
+                onAdd: () => adds++,
+                onEnterCode: () => joins++,
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(find.text('Enter an invite code'), findsNothing);
+      await tester.tap(find.text('Join'));
+      expect(joins, 1);
+      await tester.ensureVisible(find.text('Add someone'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Add someone'));
+      expect(adds, 1);
+      await tester.ensureVisible(find.text('Retry'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Retry'));
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   for (final bool dark in <bool>[false, true]) {
     final String d = 'dark=$dark';
 
@@ -174,6 +222,13 @@ void main() {
     testWidgets('circle empty $d', (WidgetTester tester) async {
       _setUp();
       await neuShot(tester, 'circle-empty', _circle(), dark: dark);
+    });
+
+    testWidgets('circle connection error $d', (tester) async {
+      _setUp();
+      Get.find<CaregiverViewModel>().screenState.value =
+          GenericScreenStates.error;
+      await neuShot(tester, 'circle-connection-error', _circle(), dark: dark);
     });
 
     testWidgets('circle many $d', (WidgetTester tester) async {
@@ -318,7 +373,7 @@ void main() {
       final CircleInviteViewModel vm = Get.put<CircleInviteViewModel>(
         _InviteVm(),
       );
-      vm.codeController.text = '1234ABCD';
+      vm.codeController.text = '012345';
       vm.errorMessage.value = 'Code is invalid, expired, or already used.';
       await neuShot(
         tester,
@@ -333,7 +388,7 @@ void main() {
       final CircleInviteViewModel vm = Get.put<CircleInviteViewModel>(
         _InviteVm(),
       );
-      vm.codeController.text = '1234ABCD';
+      vm.codeController.text = '012345';
       vm.preview.value = const CircleInvitePreview(
         senderName: 'Thandi Mokoena',
         contactName: 'Sam',

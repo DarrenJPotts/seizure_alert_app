@@ -175,6 +175,9 @@ abstract class AppTheme {
     );
 
     return ThemeData(
+      // Keep popup menus within the field edges instead of extending into
+      // the page's horizontal padding.
+      buttonTheme: const ButtonThemeData(alignedDropdown: true),
       useMaterial3: true,
       focusColor: design.neumorphic
           ? AppDesign.neuFocus(colorScheme.brightness).withValues(alpha: 0.24)

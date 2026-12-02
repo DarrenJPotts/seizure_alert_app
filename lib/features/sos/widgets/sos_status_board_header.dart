@@ -1,3 +1,4 @@
+import 'package:seizure_app/core/widgets/app_loader.dart';
 import 'package:seizure_app/core/themes/app_palette.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -205,10 +206,7 @@ class _NeuStatusLabel extends StatelessWidget {
       SosDelivery.sending => (
         SizedBox.square(
           dimension: Dimensions.twelve,
-          child: CircularProgressIndicator(
-            strokeWidth: 2,
-            color: context.neuFg,
-          ),
+          child: AppLoader(strokeWidth: 2, color: context.neuFg),
         ),
         'SENDING…',
       ),
@@ -335,7 +333,7 @@ class _NeuConfirmCancelDialog extends StatelessWidget {
       decoration: BoxDecoration(
         color: context.neuBg,
         borderRadius: BorderRadius.circular(Dimensions.thirtyTwo),
-        boxShadow: context.neuRaise(8, 18),
+        boxShadow: context.neuDialogShadows,
       ),
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(
@@ -415,10 +413,7 @@ class _StatusLabel extends StatelessWidget {
           SizedBox(
             width: 12,
             height: 12,
-            child: CircularProgressIndicator(
-              strokeWidth: 2,
-              color: context.heroInk,
-            ),
+            child: AppLoader(strokeWidth: 2, color: context.heroInk),
           ),
           const SizedBox(width: Dimensions.eight),
           Expanded(child: Text('SENDING…', style: style)),

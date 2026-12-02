@@ -1,3 +1,4 @@
+import 'package:seizure_app/core/widgets/app_loader.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
@@ -57,9 +58,7 @@ class _RemindersViewState extends State<RemindersView> {
             ),
             Expanded(
               child: controller.loading.value
-                  ? Center(
-                      child: CircularProgressIndicator(color: context.neuFg),
-                    )
+                  ? Center(child: AppLoader())
                   : RefreshIndicator(
                       color: context.neuFg,
                       backgroundColor: context.neuBg,
@@ -348,7 +347,7 @@ class _RemindersViewState extends State<RemindersView> {
       top: false,
       child: Obx(() {
         if (controller.loading.value) {
-          return const Center(child: CircularProgressIndicator());
+          return const Center(child: AppLoader());
         }
         return RefreshIndicator(
           onRefresh: controller.load,

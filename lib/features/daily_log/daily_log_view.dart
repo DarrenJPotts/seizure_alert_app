@@ -1,3 +1,4 @@
+import 'package:seizure_app/core/widgets/app_loader.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
@@ -282,7 +283,7 @@ class _DailyLogViewState extends State<DailyLogView> {
         ),
         const SizedBox(height: Dimensions.sixteen),
         if (daily.loading.value)
-          const Center(child: CircularProgressIndicator())
+          const Center(child: AppLoader())
         else if (daily.loadFailed.value)
           _Panel(
             children: [

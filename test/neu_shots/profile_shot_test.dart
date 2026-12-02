@@ -168,7 +168,7 @@ void main() {
       ('edit', 'Edit'),
       ('medical-card', 'Medical card'),
       ('medications', 'Medications'),
-      ('sos-off', 'SOS on this phone'),
+      ('sos-off', 'Switch to Caregiver mode'),
       ('email', 'Email'),
       ('password', 'Password'),
       ('sign-out', 'Sign out'),

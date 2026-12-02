@@ -1,3 +1,5 @@
+import 'package:seizure_app/core/widgets/neu/neu.dart';
+import 'package:seizure_app/core/widgets/app_loader.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
@@ -20,15 +22,16 @@ class RespondingView extends GetView<RespondingViewModel> {
     final ColorScheme scheme = Theme.of(context).colorScheme;
 
     return Scaffold(
-      backgroundColor: scheme.surfaceDim,
+      backgroundColor: context.design.neumorphic
+          ? context.neuBg
+          : scheme.surfaceDim,
       body: SafeArea(
-        bottom: false,
         child: Obx(() {
           final GenericScreenStates state = controller.screenState.value;
 
           if (state == GenericScreenStates.loading ||
               state == GenericScreenStates.initial) {
-            return const Center(child: CircularProgressIndicator());
+            return const Center(child: AppLoader());
           }
 
           if (state == GenericScreenStates.error ||
@@ -168,7 +171,9 @@ class _Header extends GetView<RespondingViewModel> {
               vertical: Dimensions.six,
             ),
             decoration: BoxDecoration(
-              color: scheme.inverseSurface,
+              color: context.design.neumorphic
+                  ? context.heroSurface
+                  : scheme.inverseSurface,
               borderRadius: BorderRadius.circular(Dimensions.circular),
             ),
             child: Obx(() {
@@ -176,7 +181,9 @@ class _Header extends GetView<RespondingViewModel> {
                   ?.copyWith(
                     fontWeight: FontWeight.w600,
                     letterSpacing: 0.4,
-                    color: scheme.onInverseSurface,
+                    color: context.design.neumorphic
+                        ? context.neuFg
+                        : scheme.onInverseSurface,
                   );
 
               if (!controller.isAlertActive) {
@@ -185,7 +192,9 @@ class _Header extends GetView<RespondingViewModel> {
 
               return LiveStatusLabel(
                 label: controller.alertStatusLabel,
-                color: scheme.onInverseSurface,
+                color: context.design.neumorphic
+                    ? context.neuFg
+                    : scheme.onInverseSurface,
                 indicatorSize: 10,
                 gap: Dimensions.six,
                 textStyle: style,
@@ -315,10 +324,13 @@ class _ResponderRow extends GetView<RespondingViewModel> {
       context,
     ).textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant);
 
-    return SizedBox(
-      height: 68,
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 68),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: Dimensions.sixteen),
+        padding: const EdgeInsets.symmetric(
+          horizontal: Dimensions.sixteen,
+          vertical: Dimensions.twelve,
+        ),
         child: Row(
           children: <Widget>[
             CaregiverAvatar(
@@ -328,6 +340,7 @@ class _ResponderRow extends GetView<RespondingViewModel> {
             const SizedBox(width: Dimensions.twelve),
             Expanded(
               child: Column(
+                mainAxisSize: MainAxisSize.min,
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
@@ -363,7 +376,9 @@ class _ResponderRow extends GetView<RespondingViewModel> {
                 return OutlinedButton(
                   onPressed: busy ? null : () => controller.nudge(responder),
                   style: OutlinedButton.styleFrom(
-                    side: BorderSide(color: scheme.onSurface),
+                    side: context.design.neumorphic
+                        ? BorderSide.none
+                        : BorderSide(color: scheme.onSurface),
                     padding: const EdgeInsets.symmetric(
                       horizontal: Dimensions.fourteen,
                       vertical: Dimensions.six,
@@ -485,7 +500,9 @@ class _ActionBar extends GetView<RespondingViewModel> {
     final String firstName = controller.ownerName.split(' ').first;
     final ButtonStyle secondary = OutlinedButton.styleFrom(
       minimumSize: const Size.fromHeight(56),
-      side: BorderSide(color: scheme.onSurface, width: 1.5),
+      side: context.design.neumorphic
+          ? BorderSide.none
+          : BorderSide(color: scheme.onSurface, width: 1.5),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(context.design.cardRadius),
       ),
@@ -512,7 +529,9 @@ class _ActionBar extends GetView<RespondingViewModel> {
               firstName.isEmpty ? 'Call' : 'Call $firstName',
               style: Theme.of(context).textTheme.titleMedium?.copyWith(
                 fontWeight: FontWeight.w700,
-                color: scheme.onPrimary,
+                color: context.design.neumorphic
+                    ? context.neuFg
+                    : scheme.onPrimary,
               ),
             ),
             style: ElevatedButton.styleFrom(
@@ -669,15 +688,23 @@ class _Card extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: scheme.surfaceBright,
-        border: Border.all(color: scheme.outlineVariant),
+        color: context.design.neumorphic ? context.neuBg : scheme.surfaceBright,
+        border: context.design.neumorphic
+            ? null
+            : Border.all(color: scheme.outlineVariant),
+        boxShadow: context.design.neumorphic ? context.neuRaise(5, 10) : null,
         borderRadius: BorderRadius.circular(context.design.cardRadius),
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
         children: <Widget>[
           for (int i = 0; i < children.length; i++) ...<Widget>[
-            if (i > 0) const Divider(height: 1, thickness: 1),
+            if (i > 0)
+              Divider(
+                height: 1,
+                thickness: 1,
+                color: context.design.neumorphic ? context.neuTrack : null,
+              ),
             children[i],
           ],
         ],

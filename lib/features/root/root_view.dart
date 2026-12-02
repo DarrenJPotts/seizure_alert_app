@@ -118,7 +118,9 @@ class RootViewModel extends GetxController with WidgetsBindingObserver {
 
     // Daily log is hidden with SOS off; never leave the shell on it.
     _modeWorker = ever<bool>(caregiverMode, (bool sosOff) {
-      if (sosOff && currentIndex.value == AppTab.dailyLog) {
+      if (sosOff &&
+          (currentIndex.value == AppTab.dailyLog ||
+              currentIndex.value == AppTab.sos)) {
         currentIndex.value = AppTab.home;
       }
     });
@@ -213,7 +215,9 @@ class RootViewModel extends GetxController with WidgetsBindingObserver {
   }
 
   void changePage(int index) {
-    if (index == AppTab.dailyLog && !sosOnThisPhone) index = AppTab.home;
+    if (!sosOnThisPhone && (index == AppTab.dailyLog || index == AppTab.sos)) {
+      index = AppTab.home;
+    }
     currentIndex.value = index;
   }
 
@@ -238,6 +242,11 @@ class RootViewModel extends GetxController with WidgetsBindingObserver {
 
     try {
       await _appMode.setCaregiverMode(enableCaregiverMode);
+      if (enableCaregiverMode &&
+          (currentIndex.value == AppTab.sos ||
+              currentIndex.value == AppTab.dailyLog)) {
+        currentIndex.value = AppTab.home;
+      }
       if (isClosed) return;
       if (enableCaregiverMode && Get.isRegistered<CaregiverViewModel>()) {
         final CaregiverViewModel caregiverController =
@@ -275,7 +284,7 @@ class RootViewModel extends GetxController with WidgetsBindingObserver {
     if (caregiverMode.value) {
       // SOS is off on this phone: never start one from the widget. Show the
       // SOS tab, which says so and turns it back on in one tap.
-      if (action != HomeWidgetAction.openApp) currentIndex.value = AppTab.sos;
+      if (action != HomeWidgetAction.openApp) currentIndex.value = AppTab.home;
       return;
     }
 
@@ -337,7 +346,7 @@ class RootView extends GetView<RootViewModel> {
                     onOpenContacts: () => controller.changePage(AppTab.circle),
                   ),
                   sosOn ? const SeizureLogView() : const SizedBox.shrink(),
-                  _sosTab(),
+                  sosOn ? _sosTab() : const SizedBox.shrink(),
                   const CircleView(),
                   const ProfileView(),
                 ],

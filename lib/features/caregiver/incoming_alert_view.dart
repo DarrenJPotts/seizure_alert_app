@@ -1,3 +1,5 @@
+import 'package:seizure_app/core/widgets/neu/neu.dart';
+import 'package:seizure_app/core/widgets/app_loader.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
@@ -14,8 +16,10 @@ import 'package:seizure_app/features/caregiver/view_models/incoming_alert_view_m
 import 'package:seizure_app/core/themes/app_palette.dart';
 import 'package:seizure_app/core/themes/app_theme.dart';
 
-const Color _alertSurface = Colors.black;
-const Color _alertInk = Colors.white;
+Color _alertSurface(BuildContext context) =>
+    context.design.neumorphic ? context.neuBg : Colors.black;
+Color _alertInk(BuildContext context) =>
+    context.design.neumorphic ? context.neuFg : Colors.white;
 
 String _clock(BuildContext context, DateTime time) => MaterialLocalizations.of(
   context,
@@ -24,25 +28,24 @@ String _clock(BuildContext context, DateTime time) => MaterialLocalizations.of(
 class IncomingAlertView extends GetView<IncomingAlertViewModel> {
   const IncomingAlertView({super.key});
 
-  // Always the flat dark theme: this screen is black in every style, and
-  // neumorphic soft buttons would glow on it.
   @override
-  Widget build(BuildContext context) => Theme(
-    data: AppTheme.darkFor(AppDesignStyle.nothing),
-    child: _scaffold(context),
-  );
+  Widget build(BuildContext context) {
+    if (context.design.neumorphic) return _scaffold(context);
+    return Theme(
+      data: AppTheme.darkFor(AppDesignStyle.nothing),
+      child: Builder(builder: _scaffold),
+    );
+  }
 
   Widget _scaffold(BuildContext context) => Scaffold(
-    backgroundColor: _alertSurface,
+    backgroundColor: _alertSurface(context),
     body: SafeArea(
       child: Obx(() {
         final GenericScreenStates state = controller.screenState.value;
 
         if (state == GenericScreenStates.loading ||
             state == GenericScreenStates.initial) {
-          return const Center(
-            child: CircularProgressIndicator(color: _alertInk),
-          );
+          return Center(child: AppLoader(color: _alertInk(context)));
         }
 
         if (state == GenericScreenStates.error ||
@@ -82,7 +85,7 @@ class _Loaded extends GetView<IncomingAlertViewModel> {
                 ?.copyWith(
                   fontWeight: FontWeight.w500,
                   letterSpacing: 0.5,
-                  color: _alertInk.withValues(alpha: 0.6),
+                  color: _alertInk(context).withValues(alpha: 0.6),
                 );
 
             if (!controller.isAlertActive) {
@@ -94,7 +97,7 @@ class _Loaded extends GetView<IncomingAlertViewModel> {
               semanticsLabel: controller.startedSemantics(
                 (DateTime t) => _clock(context, t),
               ),
-              color: _alertInk,
+              color: _alertInk(context),
               indicatorSize: 12,
               gap: Dimensions.eight,
               textStyle: style,
@@ -118,13 +121,19 @@ class _Loaded extends GetView<IncomingAlertViewModel> {
                     vertical: Dimensions.four,
                   ),
                   decoration: BoxDecoration(
-                    border: Border.all(color: _alertInk),
+                    border: context.design.neumorphic
+                        ? null
+                        : Border.all(color: _alertInk(context)),
+                    boxShadow: context.design.neumorphic
+                        ? context.neuRaise(4, 9)
+                        : null,
+                    color: context.design.neumorphic ? context.neuBg : null,
                     borderRadius: BorderRadius.circular(Dimensions.circular),
                   ),
                   child: Text(
                     controller.typeLabel,
                     style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      color: _alertInk,
+                      color: _alertInk(context),
                       fontWeight: FontWeight.w700,
                       letterSpacing: 1.4,
                     ),
@@ -134,7 +143,7 @@ class _Loaded extends GetView<IncomingAlertViewModel> {
                 Text(
                   controller.heading,
                   style: Theme.of(context).textTheme.headlineLarge?.copyWith(
-                    color: _alertInk,
+                    color: _alertInk(context),
                     fontSize: 32,
                     fontWeight: FontWeight.w700,
                     letterSpacing: -0.6,
@@ -146,7 +155,7 @@ class _Loaded extends GetView<IncomingAlertViewModel> {
                   controller.summaryLine,
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     height: 1.5,
-                    color: _alertInk.withValues(alpha: 0.6),
+                    color: _alertInk(context).withValues(alpha: 0.6),
                   ),
                 ),
                 const SizedBox(height: Dimensions.twenty),
@@ -192,7 +201,11 @@ class _LocationCard extends GetView<IncomingAlertViewModel> {
 
     return Container(
       decoration: BoxDecoration(
-        border: Border.all(color: _alertInk.withValues(alpha: 0.15)),
+        border: context.design.neumorphic
+            ? null
+            : Border.all(color: _alertInk(context).withValues(alpha: 0.15)),
+        boxShadow: context.design.neumorphic ? context.neuRaise(4, 9) : null,
+        color: context.design.neumorphic ? context.neuBg : null,
         borderRadius: BorderRadius.circular(context.design.cardRadius),
       ),
       clipBehavior: Clip.antiAlias,
@@ -215,7 +228,9 @@ class _LocationCard extends GetView<IncomingAlertViewModel> {
             ),
             decoration: BoxDecoration(
               border: Border(
-                top: BorderSide(color: _alertInk.withValues(alpha: 0.12)),
+                top: BorderSide(
+                  color: _alertInk(context).withValues(alpha: 0.12),
+                ),
               ),
             ),
             child: Row(
@@ -223,7 +238,7 @@ class _LocationCard extends GetView<IncomingAlertViewModel> {
                 Icon(
                   Icons.location_on_outlined,
                   size: 20,
-                  color: _alertInk.withValues(alpha: 0.7),
+                  color: _alertInk(context).withValues(alpha: 0.7),
                 ),
                 const SizedBox(width: Dimensions.ten),
                 Expanded(
@@ -238,7 +253,7 @@ class _LocationCard extends GetView<IncomingAlertViewModel> {
                         overflow: TextOverflow.ellipsis,
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                           fontWeight: FontWeight.w500,
-                          color: _alertInk,
+                          color: _alertInk(context),
                         ),
                       ),
                       Obx(() {
@@ -250,7 +265,9 @@ class _LocationCard extends GetView<IncomingAlertViewModel> {
                             distance,
                             style: Theme.of(context).textTheme.bodySmall
                                 ?.copyWith(
-                                  color: _alertInk.withValues(alpha: 0.5),
+                                  color: _alertInk(
+                                    context,
+                                  ).withValues(alpha: 0.5),
                                 ),
                           ),
                         );
@@ -279,9 +296,13 @@ class _LocationCard extends GetView<IncomingAlertViewModel> {
                   icon: const Icon(Icons.directions_outlined),
                   label: const Text('Directions'),
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: _alertInk,
+                    foregroundColor: _alertInk(context),
                     minimumSize: const Size.fromHeight(52),
-                    side: BorderSide(color: _alertInk.withValues(alpha: 0.5)),
+                    side: context.design.neumorphic
+                        ? BorderSide.none
+                        : BorderSide(
+                            color: _alertInk(context).withValues(alpha: 0.5),
+                          ),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(
                         context.design.cardRadius,
@@ -302,7 +323,7 @@ class _NoLocation extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ColoredBox(
-    color: _alertInk.withValues(alpha: 0.03),
+    color: _alertInk(context).withValues(alpha: 0.03),
     child: Center(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -310,13 +331,13 @@ class _NoLocation extends StatelessWidget {
         children: <Widget>[
           Icon(
             Icons.location_off_outlined,
-            color: _alertInk.withValues(alpha: 0.38),
+            color: _alertInk(context).withValues(alpha: 0.38),
             size: 28,
           ),
           Text(
             'Location unavailable',
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: _alertInk.withValues(alpha: 0.7),
+              color: _alertInk(context).withValues(alpha: 0.7),
             ),
           ),
         ],
@@ -387,7 +408,11 @@ class _StatCard extends StatelessWidget {
         vertical: Dimensions.twelve,
       ),
       decoration: BoxDecoration(
-        border: Border.all(color: _alertInk.withValues(alpha: 0.15)),
+        border: context.design.neumorphic
+            ? null
+            : Border.all(color: _alertInk(context).withValues(alpha: 0.15)),
+        boxShadow: context.design.neumorphic ? context.neuRaise(4, 9) : null,
+        color: context.design.neumorphic ? context.neuBg : null,
         borderRadius: BorderRadius.circular(context.design.cardRadius),
       ),
       child: Column(
@@ -396,7 +421,7 @@ class _StatCard extends StatelessWidget {
           Text(
             label,
             style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              color: _alertInk.withValues(alpha: 0.5),
+              color: _alertInk(context).withValues(alpha: 0.5),
             ),
           ),
           FittedBox(
@@ -406,7 +431,7 @@ class _StatCard extends StatelessWidget {
               value,
               style: Theme.of(context).textTheme.titleMedium?.copyWith(
                 fontWeight: FontWeight.w600,
-                color: _alertInk,
+                color: _alertInk(context),
               ),
             ),
           ),
@@ -432,7 +457,11 @@ class _EmergencyNote extends StatelessWidget {
     width: double.infinity,
     padding: const EdgeInsets.all(Dimensions.sixteen),
     decoration: BoxDecoration(
-      border: Border.all(color: _alertInk.withValues(alpha: 0.15)),
+      border: context.design.neumorphic
+          ? null
+          : Border.all(color: _alertInk(context).withValues(alpha: 0.15)),
+      boxShadow: context.design.neumorphic ? context.neuRaise(4, 9) : null,
+      color: context.design.neumorphic ? context.neuBg : null,
       borderRadius: BorderRadius.circular(context.design.cardRadius),
     ),
     child: Column(
@@ -441,7 +470,7 @@ class _EmergencyNote extends StatelessWidget {
         Text(
           'SEIZURE ACTION PLAN',
           style: Theme.of(context).textTheme.labelSmall?.copyWith(
-            color: _alertInk.withValues(alpha: 0.5),
+            color: _alertInk(context).withValues(alpha: 0.5),
             fontWeight: FontWeight.w600,
             letterSpacing: 1.4,
           ),
@@ -454,7 +483,7 @@ class _EmergencyNote extends StatelessWidget {
           Text(
             'Emergency note',
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: _alertInk,
+              color: _alertInk(context),
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -463,23 +492,24 @@ class _EmergencyNote extends StatelessWidget {
             emergencyNote!.trim(),
             style: Theme.of(
               context,
-            ).textTheme.bodyMedium?.copyWith(color: _alertInk),
+            ).textTheme.bodyMedium?.copyWith(color: _alertInk(context)),
           ),
           const SizedBox(height: Dimensions.twelve),
         ],
         if (note.isNotEmpty)
           Text(
             note,
-            style: Theme.of(
-              context,
-            ).textTheme.bodyMedium?.copyWith(height: 1.5, color: _alertInk),
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              height: 1.5,
+              color: _alertInk(context),
+            ),
           ),
         if (rescueMedication.isNotNullOrEmpty) ...<Widget>[
           const SizedBox(height: Dimensions.twelve),
           Text(
             'Rescue medication: $rescueMedication',
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: _alertInk,
+              color: _alertInk(context),
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -498,7 +528,11 @@ class _EmergencyServicesCard extends GetView<IncomingAlertViewModel> {
     width: double.infinity,
     padding: const EdgeInsets.all(Dimensions.sixteen),
     decoration: BoxDecoration(
-      border: Border.all(color: _alertInk.withValues(alpha: 0.15)),
+      border: context.design.neumorphic
+          ? null
+          : Border.all(color: _alertInk(context).withValues(alpha: 0.15)),
+      boxShadow: context.design.neumorphic ? context.neuRaise(4, 9) : null,
+      color: context.design.neumorphic ? context.neuBg : null,
       borderRadius: BorderRadius.circular(context.design.cardRadius),
     ),
     child: Obx(() {
@@ -515,8 +549,12 @@ class _EmergencyServicesCard extends GetView<IncomingAlertViewModel> {
           );
       final ButtonStyle style = overdue
           ? ElevatedButton.styleFrom(
-              backgroundColor: _alertInk,
-              foregroundColor: _alertSurface,
+              backgroundColor: context.design.neumorphic
+                  ? context.neuBg
+                  : _alertInk(context),
+              foregroundColor: context.design.neumorphic
+                  ? context.neuFg
+                  : _alertSurface(context),
               minimumSize: const Size.fromHeight(52),
               elevation: 0,
               shape: RoundedRectangleBorder(
@@ -524,9 +562,13 @@ class _EmergencyServicesCard extends GetView<IncomingAlertViewModel> {
               ),
             )
           : OutlinedButton.styleFrom(
-              foregroundColor: _alertInk,
+              foregroundColor: _alertInk(context),
               minimumSize: const Size.fromHeight(52),
-              side: BorderSide(color: _alertInk.withValues(alpha: 0.5)),
+              side: context.design.neumorphic
+                  ? BorderSide.none
+                  : BorderSide(
+                      color: _alertInk(context).withValues(alpha: 0.5),
+                    ),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(context.design.cardRadius),
               ),
@@ -553,7 +595,7 @@ class _EmergencyServicesCard extends GetView<IncomingAlertViewModel> {
                 formatTime: (DateTime t) => _clock(context, t),
               ),
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: _alertInk,
+                color: _alertInk(context),
                 fontWeight: overdue ? FontWeight.w700 : FontWeight.w500,
                 height: 1.5,
               ),
@@ -609,12 +651,18 @@ class _ActionBar extends GetView<IncomingAlertViewModel> {
               'Call ${controller.detail.value?.ownerProfile.displayName.split(' ').first ?? ''}',
               style: Theme.of(context).textTheme.titleMedium?.copyWith(
                 fontWeight: FontWeight.w700,
-                color: _alertSurface,
+                color: context.design.neumorphic
+                    ? context.neuFg
+                    : _alertSurface(context),
               ),
             ),
             style: ElevatedButton.styleFrom(
-              backgroundColor: _alertInk,
-              foregroundColor: _alertSurface,
+              backgroundColor: context.design.neumorphic
+                  ? context.neuBg
+                  : _alertInk(context),
+              foregroundColor: context.design.neumorphic
+                  ? context.neuFg
+                  : _alertSurface(context),
               elevation: 0,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(context.design.cardRadius),
@@ -632,8 +680,12 @@ class _ActionBar extends GetView<IncomingAlertViewModel> {
             child: OutlinedButton(
               onPressed: Get.back<void>,
               style: OutlinedButton.styleFrom(
-                foregroundColor: _alertInk,
-                side: BorderSide(color: _alertInk.withValues(alpha: 0.35)),
+                foregroundColor: _alertInk(context),
+                side: context.design.neumorphic
+                    ? BorderSide.none
+                    : BorderSide(
+                        color: _alertInk(context).withValues(alpha: 0.35),
+                      ),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(
                     context.design.cardRadius,
@@ -659,13 +711,17 @@ class _ActionBar extends GetView<IncomingAlertViewModel> {
                               controller.respond();
                             },
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: _alertInk,
-                        disabledForegroundColor: _alertInk.withValues(
-                          alpha: 0.38,
-                        ),
-                        side: BorderSide(
-                          color: _alertInk.withValues(alpha: 0.35),
-                        ),
+                        foregroundColor: _alertInk(context),
+                        disabledForegroundColor: _alertInk(
+                          context,
+                        ).withValues(alpha: 0.38),
+                        side: context.design.neumorphic
+                            ? BorderSide.none
+                            : BorderSide(
+                                color: _alertInk(
+                                  context,
+                                ).withValues(alpha: 0.35),
+                              ),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(
                             context.design.cardRadius,
@@ -673,17 +729,17 @@ class _ActionBar extends GetView<IncomingAlertViewModel> {
                         ),
                       ),
                       child: controller.isResponding.value
-                          ? const SizedBox.square(
+                          ? SizedBox.square(
                               dimension: Dimensions.twenty,
-                              child: CircularProgressIndicator(
-                                color: _alertInk,
+                              child: AppLoader(
+                                color: _alertInk(context),
                                 strokeWidth: 2,
                               ),
                             )
                           : Text(
                               "I'm on my way",
                               style: Theme.of(context).textTheme.titleMedium
-                                  ?.copyWith(color: _alertInk),
+                                  ?.copyWith(color: _alertInk(context)),
                             ),
                     ),
                   ),
@@ -694,8 +750,12 @@ class _ActionBar extends GetView<IncomingAlertViewModel> {
                 child: OutlinedButton(
                   onPressed: () => _showMoreActions(context),
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: _alertInk,
-                    side: BorderSide(color: _alertInk.withValues(alpha: 0.35)),
+                    foregroundColor: _alertInk(context),
+                    side: context.design.neumorphic
+                        ? BorderSide.none
+                        : BorderSide(
+                            color: _alertInk(context).withValues(alpha: 0.35),
+                          ),
                     padding: EdgeInsets.zero,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(
@@ -782,14 +842,14 @@ class _LoadFailedState extends GetView<IncomingAlertViewModel> {
           Icon(
             Icons.cloud_off_outlined,
             size: 48,
-            color: _alertInk.withValues(alpha: 0.7),
+            color: _alertInk(context).withValues(alpha: 0.7),
           ),
           const SizedBox(height: Dimensions.sixteen),
           Text(
             "Couldn't load this alert",
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.titleMedium?.copyWith(
-              color: _alertInk,
+              color: _alertInk(context),
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -798,9 +858,10 @@ class _LoadFailedState extends GetView<IncomingAlertViewModel> {
             'The alert may still be active. Check your connection and try '
             'again, or call for help now.',
             textAlign: TextAlign.center,
-            style: Theme.of(
-              context,
-            ).textTheme.bodyMedium?.copyWith(color: _alertInk, height: 1.5),
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color: _alertInk(context),
+              height: 1.5,
+            ),
           ),
           const SizedBox(height: Dimensions.twentyFour),
           ElevatedButton(
@@ -809,8 +870,12 @@ class _LoadFailedState extends GetView<IncomingAlertViewModel> {
               controller.retry();
             },
             style: ElevatedButton.styleFrom(
-              backgroundColor: _alertInk,
-              foregroundColor: _alertSurface,
+              backgroundColor: context.design.neumorphic
+                  ? context.neuBg
+                  : _alertInk(context),
+              foregroundColor: context.design.neumorphic
+                  ? context.neuFg
+                  : _alertSurface(context),
               minimumSize: const Size.fromHeight(56),
               elevation: 0,
               shape: RoundedRectangleBorder(
@@ -830,9 +895,13 @@ class _LoadFailedState extends GetView<IncomingAlertViewModel> {
               'Call emergency services (${CallService.emergencyNumber})',
             ),
             style: OutlinedButton.styleFrom(
-              foregroundColor: _alertInk,
+              foregroundColor: _alertInk(context),
               minimumSize: const Size.fromHeight(52),
-              side: BorderSide(color: _alertInk.withValues(alpha: 0.5)),
+              side: context.design.neumorphic
+                  ? BorderSide.none
+                  : BorderSide(
+                      color: _alertInk(context).withValues(alpha: 0.5),
+                    ),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(context.design.cardRadius),
               ),
@@ -841,7 +910,7 @@ class _LoadFailedState extends GetView<IncomingAlertViewModel> {
           const SizedBox(height: Dimensions.eight),
           TextButton(
             onPressed: Get.back<void>,
-            style: TextButton.styleFrom(foregroundColor: _alertInk),
+            style: TextButton.styleFrom(foregroundColor: _alertInk(context)),
             child: const Text('Go back'),
           ),
         ],
@@ -862,18 +931,18 @@ class _UnavailableState extends StatelessWidget {
           Icon(
             Icons.error_outline,
             size: 48,
-            color: _alertInk.withValues(alpha: 0.38),
+            color: _alertInk(context).withValues(alpha: 0.38),
           ),
           Text(
             'This alert is no longer available',
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: _alertInk.withValues(alpha: 0.7),
+              color: _alertInk(context).withValues(alpha: 0.7),
             ),
           ),
           TextButton(
             onPressed: Get.back<void>,
-            style: TextButton.styleFrom(foregroundColor: _alertInk),
+            style: TextButton.styleFrom(foregroundColor: _alertInk(context)),
             child: const Text('Go back'),
           ),
         ],
