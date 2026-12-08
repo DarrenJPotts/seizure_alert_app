@@ -60,11 +60,6 @@ flutter:
      - assets/
      - assets/images/
   fonts:
-    # Dot-matrix display face for the Nothing style (SIL OFL 1.1,
-    # assets/fonts/Doto-OFL.txt). Variable font: weight and roundness axes.
-    - family: Doto
-      fonts:
-        - asset: assets/fonts/Doto-Variable.ttf
     # Body and heading face of the Neumorphic style (SIL OFL 1.1,
     # assets/fonts/DMSans-OFL.txt). Static instances from Google Fonts.
     - family: DMSans

@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart';
 import 'dart:async';
 
 import 'package:firebase_messaging/firebase_messaging.dart';
@@ -15,7 +16,8 @@ import 'package:seizure_app/core/services/map_launcher_service.dart';
 import 'package:seizure_app/core/dtos/result_dto.dart';
 import 'package:seizure_app/core/helpers/app_snackbar.dart';
 
-class IncomingAlertViewModel extends GetxController {
+class IncomingAlertViewModel extends GetxController
+    with WidgetsBindingObserver {
   IncomingAlertViewModel(this._alertId, this._caregiverService);
 
   final String _alertId;
@@ -45,6 +47,11 @@ class IncomingAlertViewModel extends GetxController {
   static const Duration locationPollInterval = Duration(seconds: 10);
   static const int maxLocationPolls = 12;
 
+  final refreshFailed = false.obs;
+  final lastConfirmedAt = Rxn<DateTime>();
+  bool _foreground = true;
+  bool _refreshing = false;
+  bool _refreshAgain = false;
   int _loadGeneration = 0;
   int _locationPolls = 0;
   Timer? _ticker;
@@ -54,6 +61,7 @@ class IncomingAlertViewModel extends GetxController {
   @override
   void onInit() {
     super.onInit();
+    WidgetsBinding.instance.addObserver(this);
     if (Get.isRegistered<FirebaseMessagingService>()) {
       _notificationWorker = ever<RemoteMessage?>(
         Get.find<FirebaseMessagingService>().lastNotification,
@@ -66,48 +74,80 @@ class IncomingAlertViewModel extends GetxController {
   @override
   void onClose() {
     ++_loadGeneration;
+    WidgetsBinding.instance.removeObserver(this);
     _ticker?.cancel();
     _locationPoll?.cancel();
     _notificationWorker?.dispose();
     super.onClose();
   }
 
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden) {
+      _foreground = false;
+      _locationPoll?.cancel();
+      _locationPoll = null;
+      return;
+    }
+    if (state == AppLifecycleState.resumed) {
+      _foreground = true;
+      if (detail.value != null) refreshFailed.value = true;
+      unawaited(_load(showLoading: false));
+    }
+  }
+
   void _handleNotification(RemoteMessage? message) {
     if (message == null || message.data['alertId'] != _alertId) return;
-    if (message.data['alertStatus'] == AlertStatus.sent.name) return;
     unawaited(_load(showLoading: false));
   }
 
   Future<void> _load({bool showLoading = true}) async {
     if (showLoading) screenState.value = GenericScreenStates.loading;
     if (isClosed) return;
-    final request = ++_loadGeneration;
-    final result = await _caregiverService.getAlertDetail(_alertId);
-    if (isClosed || request != _loadGeneration) return;
-    if (!result.isSuccess || result.data == null) {
-      final bool gone = goneErrorCodes.contains(result.error);
-      // A failed background refresh keeps the alert already on screen.
-      if (detail.value != null && !gone) {
-        _scheduleLocationPoll();
-        return;
-      }
-      alertGone.value = gone;
-      screenState.value = GenericScreenStates.error;
+    if (_refreshing) {
+      _refreshAgain = true;
       return;
     }
-    alertGone.value = false;
-    detail.value = result.data;
-    screenState.value = GenericScreenStates.loaded;
-    _scheduleLocationPoll();
+    _refreshing = true;
+    try {
+      final request = ++_loadGeneration;
+      final result = await _caregiverService.getAlertDetail(_alertId);
+      if (isClosed || request != _loadGeneration) return;
+      if (!result.isSuccess || result.data == null) {
+        refreshFailed.value = true;
+        final bool gone = goneErrorCodes.contains(result.error);
+        // A failed background refresh keeps the alert already on screen.
+        if (detail.value != null && !gone) {
+          _scheduleLocationPoll();
+          return;
+        }
+        alertGone.value = gone;
+        screenState.value = GenericScreenStates.error;
+        return;
+      }
+      alertGone.value = false;
+      refreshFailed.value = false;
+      lastConfirmedAt.value = DateTime.now();
+      detail.value = result.data;
+      screenState.value = GenericScreenStates.loaded;
+      _scheduleLocationPoll();
 
-    if (isAlertActive) {
-      _startTicker();
-    } else {
-      _ticker?.cancel();
-      _ticker = null;
+      if (isAlertActive) {
+        _startTicker();
+      } else {
+        _ticker?.cancel();
+        _ticker = null;
+      }
+      if (isAlertActive) unawaited(_markSeen());
+      unawaited(_computeDistance());
+    } finally {
+      _refreshing = false;
+      if (_refreshAgain && !isClosed) {
+        _refreshAgain = false;
+        unawaited(_load(showLoading: false));
+      }
     }
-    if (isAlertActive) unawaited(_markSeen());
-    unawaited(_computeDistance());
   }
 
   /// Reloads the alert. Used by the "Try again" button.
@@ -116,10 +156,13 @@ class IncomingAlertViewModel extends GetxController {
   void _scheduleLocationPoll() {
     _locationPoll?.cancel();
     _locationPoll = null;
-    if (!isAlertActive || hasLocation || _locationPolls >= maxLocationPolls) {
+    if (!isAlertActive || !_foreground) {
       return;
     }
-    _locationPoll = Timer(locationPollInterval, () {
+    final interval = !hasLocation && _locationPolls < maxLocationPolls
+        ? locationPollInterval
+        : const Duration(seconds: 30);
+    _locationPoll = Timer(interval, () {
       _locationPolls++;
       unawaited(_load(showLoading: false));
     });
@@ -191,11 +234,13 @@ class IncomingAlertViewModel extends GetxController {
     return 'Live alert, started at ${formatTime(started)}';
   }
 
-  String get alertStatusLabel => switch (detail.value?.alert.status) {
-    AlertStatus.cancelled => 'CANCELLED',
-    AlertStatus.resolved => 'RESOLVED',
-    _ => 'LIVE · STARTED $elapsedClock AGO',
-  };
+  String get alertStatusLabel => refreshFailed.value
+      ? 'STATUS NOT CONFIRMED'
+      : switch (detail.value?.alert.status) {
+          AlertStatus.cancelled => 'CANCELLED',
+          AlertStatus.resolved => 'RESOLVED',
+          _ => 'LIVE · STARTED $elapsedClock AGO',
+        };
 
   String get heading {
     final AlertDetailDto? current = detail.value;

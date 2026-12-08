@@ -1,4 +1,5 @@
 import 'package:seizure_app/core/themes/app_palette.dart';
+import 'package:seizure_app/core/widgets/neu/neu.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
@@ -50,7 +51,9 @@ class FloatingBottomNavWidget extends StatelessWidget {
       (AppTab.profile, 'Profile', Icons.person_outline, Icons.person),
     ];
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: Dimensions.twentyFour),
+      padding: EdgeInsets.symmetric(
+        horizontal: MediaQuery.sizeOf(context).width < 340 ? 8 : 24,
+      ),
       child: Container(
         padding: const EdgeInsets.all(Dimensions.eight),
         decoration: BoxDecoration(
@@ -386,16 +389,52 @@ class _NeuNavItem extends StatelessWidget {
             onTap();
           },
           child: SizedBox(
-            height: Dimensions.fortyEight,
+            height: 48 + MediaQuery.textScalerOf(context).scale(10) * 1.5,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: Dimensions.four),
               child: isActive
                   ? NeuWell(
                       radius: Dimensions.sixteen,
                       depth: 4,
-                      child: Center(child: glyph),
+                      child: Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            glyph,
+                            const SizedBox(height: 3),
+                            Text(
+                              label,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 10,
+                                color: context.neuFg,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     )
-                  : Center(child: glyph),
+                  : Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          glyph,
+                          const SizedBox(height: 3),
+                          Text(
+                            label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 10,
+                              color: context.neuFg,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
             ),
           ),
         ),

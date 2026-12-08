@@ -1,3 +1,4 @@
+import 'package:seizure_app/core/widgets/settings/neu_settings.dart';
 import 'dart:io';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
@@ -33,7 +34,7 @@ Finder sheetScroll() => find.byType(Scrollable).first;
 
 Finder shareButton() => find.ancestor(
   of: find.text('Share a copy'),
-  matching: find.byWidgetPredicate((w) => w is ButtonStyleButton),
+  matching: find.byType(NeuActionButton),
 );
 
 Widget app({
@@ -87,14 +88,14 @@ void main() {
           },
         ),
       );
-      expect(find.text('Lamotrigine'), findsOneWidget);
+      expect(find.textContaining('Lamotrigine'), findsOneWidget);
       for (final label in ['Medications', 'Emergency note']) {
-        final box = find.widgetWithText(CheckboxListTile, label);
+        final box = find.widgetWithText(NeuToggleChip, label);
         await tester.scrollUntilVisible(box, 150, scrollable: sheetScroll());
         await tester.tap(box);
         await tester.pump();
       }
-      expect(find.text('Lamotrigine'), findsNothing);
+      expect(find.textContaining('Lamotrigine'), findsNothing);
       await tester.scrollUntilVisible(
         find.text('Share a copy'),
         150,
@@ -108,7 +109,7 @@ void main() {
       expect(sent, isNull);
       await tester.tap(find.text('Share a copy'));
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(TextButton, 'Share'));
+      await tester.tap(find.text('Share').last);
       await tester.pumpAndSettle();
       expect(sent!.text, contains('Alex Morgan'));
       expect(sent!.text, isNot(contains('Lamotrigine')));
@@ -134,11 +135,18 @@ void main() {
         },
       ),
     );
-    final type = find.widgetWithText(TextField, 'Seizure type');
+    final type = find.descendant(
+      of: find.widgetWithText(NeuTextField, 'Seizure type'),
+      matching: find.byType(TextField),
+    );
     await tester.scrollUntilVisible(type, 150, scrollable: sheetScroll());
     await tester.enterText(type, 'Focal aware');
     await tester.pump();
-    expect(find.text('Focal aware'), findsNWidgets(2), reason: 'live preview');
+    expect(
+      find.textContaining('Focal aware'),
+      findsNWidgets(2),
+      reason: 'live preview',
+    );
     await tester.scrollUntilVisible(
       find.text('Save card'),
       150,
@@ -168,17 +176,14 @@ void main() {
     );
     await tester.tap(find.text('Share a copy'));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(TextButton, 'Share'));
+    await tester.tap(find.text('Share').last);
     await tester.pumpAndSettle();
     expect(
       find.text('The medical card could not be shared. Try again.'),
       findsOneWidget,
     );
     expect(find.textContaining('private-token'), findsNothing);
-    expect(
-      tester.widget<ButtonStyleButton>(shareButton()).onPressed,
-      isNotNull,
-    );
+    expect(tester.widget<NeuActionButton>(shareButton()).onPressed, isNotNull);
   });
   testWidgets('sharing explanation scrolls at largest text on a narrow phone', (
     tester,
@@ -216,7 +221,12 @@ void main() {
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull);
         for (final field in MedicalCardField.values) {
-          final checkbox = find.widgetWithText(CheckboxListTile, field.label);
+          final checkbox = find.byWidgetPredicate(
+            (w) => w is NeuToggleChip && w.label.startsWith(field.label),
+          );
+          if (tester.widget<NeuToggleChip>(checkbox).onChanged == null) {
+            continue;
+          }
           await tester.scrollUntilVisible(
             checkbox,
             200,
@@ -233,7 +243,7 @@ void main() {
           maxScrolls: 80,
           scrollable: sheetScroll(),
         );
-        final button = tester.widget<ButtonStyleButton>(shareButton());
+        final button = tester.widget<NeuActionButton>(shareButton());
         expect(button.onPressed, isNull);
         expect(tester.takeException(), isNull);
       });

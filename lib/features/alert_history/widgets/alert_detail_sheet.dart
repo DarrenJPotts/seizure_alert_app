@@ -198,6 +198,7 @@ extension on AlertDetailSheet {
             ),
             AlertResponsesWidget(alertId: alert.id),
             NeuActionPill(
+              primary: true,
               label: 'Done',
               size: 17,
               minHeight: 56,

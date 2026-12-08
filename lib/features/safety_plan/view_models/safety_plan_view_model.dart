@@ -40,7 +40,7 @@ class SafetyPlanViewModel extends GetxController {
     loading.value = true;
     error.value = null;
     final uid = _uid;
-    final result = await _firestore.getUser(uid);
+    final result = await _firestore.getUser(uid, forceRefresh: true);
     if (isClosed || uid != _uid) return;
     if (!result.isSuccess || result.data == null) {
       error.value = 'Your safety plan could not be loaded.';

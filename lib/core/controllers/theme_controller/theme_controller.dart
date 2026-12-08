@@ -7,29 +7,8 @@ import '../../themes/app_design.dart';
 class ThemeController extends GetxService {
   ThemeController(this._prefs);
 
-  late final Rx<AppDesignStyle> designStyle = Rx<AppDesignStyle>(_readStyle());
-
-  AppDesignStyle get resolvedDesign => designStyle.value;
-
-  Future<void> setDesignStyle(AppDesignStyle style) async {
-    if (designStyle.value == style) return;
-    designStyle.value = style;
-    try {
-      await _prefs.setString(SharedPrefKeys.designStyle, style.name);
-    } catch (e) {
-      debugPrint('[ThemeController] Could not persist design style: $e');
-    }
-  }
-
-  AppDesignStyle _readStyle() {
-    final String? stored = _prefs.getString(SharedPrefKeys.designStyle);
-    // The second style used to be "softEditorial"; neumorphic replaced it.
-    if (stored == 'softEditorial') return AppDesignStyle.neumorphic;
-    for (final AppDesignStyle style in AppDesignStyle.values) {
-      if (style.name == stored) return style;
-    }
-    return AppDesign.defaultStyle;
-  }
+  // Legacy saved styles (including Nothing/Dot Matrix) resolve to Neumorphic.
+  AppDesignStyle get resolvedDesign => AppDesignStyle.neumorphic;
 
   static ThemeController instance() => Get.find<ThemeController>();
 

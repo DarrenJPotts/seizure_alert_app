@@ -1,3 +1,5 @@
+import 'package:seizure_app/core/widgets/neu/neu.dart';
+import 'package:seizure_app/features/sos/widgets/neu_sos.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
@@ -40,7 +42,7 @@ void main() {
       );
       final dialog = tester.widget<Dialog>(find.byType(Dialog));
       final count = tester.widget<Text>(find.text('10'));
-      expect(dialog.backgroundColor!.computeLuminance(), lessThan(0.05));
+      expect(dialog.backgroundColor, theme.scaffoldBackgroundColor);
       expect(
         _contrast(count.style!.color!, dialog.backgroundColor!),
         greaterThanOrEqualTo(4.5),
@@ -106,32 +108,42 @@ void main() {
               ),
             ),
           );
-          final call = tester.widget<ElevatedButton>(
-            find.widgetWithText(ElevatedButton, 'Call a contact instead'),
+          final call = tester.widget<NeuSosPill>(
+            find.widgetWithText(NeuSosPill, 'Call a contact instead'),
           );
-          final background = call.style!.backgroundColor!.resolve({})!;
-          final foreground = call.style!.foregroundColor!.resolve({})!;
-          expect(_contrast(foreground, background), greaterThanOrEqualTo(4.5));
-          await tester.tap(find.widgetWithText(TextButton, 'Cancel'));
+          expect(call.onPressed, isNotNull);
+          final context = tester.element(find.text('Call a contact instead'));
+          expect(
+            _contrast(context.neuFg, context.neuBg),
+            greaterThanOrEqualTo(4.5),
+          );
+          final confirmation = confirmCancelSos(
+            tester.element(find.byType(SosStatusBoardHeader)),
+            () => cancelled = true,
+          );
           await tester.pumpAndSettle();
-          final dialogMaterial = tester.widget<Material>(
+          final surface = tester.widget<Container>(
             find
                 .descendant(
                   of: find.byType(Dialog),
-                  matching: find.byType(Material),
+                  matching: find.byWidgetPredicate(
+                    (w) =>
+                        w is Container &&
+                        w.decoration is BoxDecoration &&
+                        (w.decoration as BoxDecoration).color ==
+                            theme.scaffoldBackgroundColor,
+                  ),
                 )
                 .first,
           );
-          expect(dialogMaterial.color, theme.dialogTheme.backgroundColor);
+          final color = (surface.decoration as BoxDecoration).color!;
           expect(
-            _contrast(
-              theme.textTheme.titleMedium!.color!,
-              dialogMaterial.color!,
-            ),
+            _contrast(theme.textTheme.titleMedium!.color!, color),
             greaterThanOrEqualTo(4.5),
           );
           await tester.tap(find.text('Keep alert active'));
           await tester.pumpAndSettle();
+          await confirmation;
           expect(cancelled, isFalse);
           expect(tester.takeException(), isNull);
         },

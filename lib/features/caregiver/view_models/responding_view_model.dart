@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart';
 import 'package:seizure_app/core/helpers/app_snackbar.dart';
 import 'dart:async';
 
@@ -13,7 +14,7 @@ import 'package:seizure_app/core/services/firebase_messaging_service.dart';
 import 'package:seizure_app/core/services/location_service.dart';
 import 'package:seizure_app/core/services/map_launcher_service.dart';
 
-class RespondingViewModel extends GetxController {
+class RespondingViewModel extends GetxController with WidgetsBindingObserver {
   RespondingViewModel(this._alertId, this._caregiverService);
 
   static const Duration _pollInterval = Duration(seconds: 30);
@@ -30,6 +31,12 @@ class RespondingViewModel extends GetxController {
   final RxSet<String> nudging = <String>{}.obs;
   final Rxn<double> distanceMeters = Rxn<double>();
 
+  final alertGone = false.obs;
+  final refreshFailed = false.obs;
+  final lastConfirmedAt = Rxn<DateTime>();
+  bool _foreground = true;
+  bool _refreshing = false;
+  bool _refreshAgain = false;
   int _loadGeneration = 0;
   Timer? _ticker;
   Timer? _poll;
@@ -38,6 +45,7 @@ class RespondingViewModel extends GetxController {
   @override
   void onInit() {
     super.onInit();
+    WidgetsBinding.instance.addObserver(this);
     if (Get.isRegistered<FirebaseMessagingService>()) {
       _notificationWorker = ever<RemoteMessage?>(
         Get.find<FirebaseMessagingService>().lastNotification,
@@ -49,15 +57,31 @@ class RespondingViewModel extends GetxController {
 
   @override
   void onClose() {
+    WidgetsBinding.instance.removeObserver(this);
     _ticker?.cancel();
     _poll?.cancel();
     _notificationWorker?.dispose();
     super.onClose();
   }
 
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden) {
+      _foreground = false;
+      _poll?.cancel();
+      _poll = null;
+      return;
+    }
+    if (state == AppLifecycleState.resumed) {
+      _foreground = true;
+      if (detail.value != null) refreshFailed.value = true;
+      unawaited(_load());
+    }
+  }
+
   void _handleNotification(RemoteMessage? message) {
     if (message == null || message.data['alertId'] != _alertId) return;
-    if (message.data['alertStatus'] == AlertStatus.sent.name) return;
     unawaited(_load());
   }
 
@@ -65,29 +89,53 @@ class RespondingViewModel extends GetxController {
     if (initial) screenState.value = GenericScreenStates.loading;
 
     if (isClosed) return;
-    final request = ++_loadGeneration;
-    final result = await _caregiverService.getAlertDetail(_alertId);
-    if (isClosed || request != _loadGeneration) return;
-    if (!result.isSuccess || result.data == null) {
-      if (initial) screenState.value = GenericScreenStates.error;
+    if (_refreshing) {
+      _refreshAgain = true;
       return;
     }
+    _refreshing = true;
+    try {
+      final request = ++_loadGeneration;
+      final result = await _caregiverService.getAlertDetail(_alertId);
+      if (isClosed || request != _loadGeneration) return;
+      if (!result.isSuccess || result.data == null) {
+        refreshFailed.value = true;
+        alertGone.value = const {
+          'not-found',
+          'permission-denied',
+          'invalid-argument',
+        }.contains(result.error);
+        if (initial || alertGone.value) {
+          screenState.value = GenericScreenStates.error;
+        }
+        return;
+      }
 
-    detail.value = result.data;
-    screenState.value = GenericScreenStates.loaded;
-    unawaited(_computeDistance());
+      alertGone.value = false;
+      refreshFailed.value = false;
+      lastConfirmedAt.value = DateTime.now();
+      detail.value = result.data;
+      screenState.value = GenericScreenStates.loaded;
+      unawaited(_computeDistance());
 
-    if (!isAlertActive) {
-      _ticker?.cancel();
-      _ticker = null;
-      _poll?.cancel();
-      _poll = null;
-      return;
-    }
+      if (!isAlertActive) {
+        _ticker?.cancel();
+        _ticker = null;
+        _poll?.cancel();
+        _poll = null;
+        return;
+      }
 
-    if (_ticker == null) {
-      _startTicker();
-      _poll = Timer.periodic(_pollInterval, (_) => _load());
+      if (_ticker == null) {
+        _startTicker();
+      }
+      if (_foreground) _poll ??= Timer.periodic(_pollInterval, (_) => _load());
+    } finally {
+      _refreshing = false;
+      if (_refreshAgain && !isClosed) {
+        _refreshAgain = false;
+        unawaited(_load());
+      }
     }
   }
 
@@ -116,11 +164,13 @@ class RespondingViewModel extends GetxController {
 
   bool get isAlertActive => detail.value?.alert.status == AlertStatus.sent;
 
-  String get alertStatusLabel => switch (detail.value?.alert.status) {
-    AlertStatus.cancelled => 'CANCELLED',
-    AlertStatus.resolved => 'RESOLVED',
-    _ => 'ACTIVE $elapsedClock',
-  };
+  String get alertStatusLabel => refreshFailed.value
+      ? 'STATUS NOT CONFIRMED'
+      : switch (detail.value?.alert.status) {
+          AlertStatus.cancelled => 'CANCELLED',
+          AlertStatus.resolved => 'RESOLVED',
+          _ => 'ACTIVE $elapsedClock',
+        };
 
   String get ownerName => detail.value?.ownerProfile.displayName ?? '';
 

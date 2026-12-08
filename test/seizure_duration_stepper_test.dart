@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:seizure_app/core/dtos/seizure_log_dto.dart';
 import 'package:seizure_app/core/themes/app_theme.dart';
-import 'package:seizure_app/core/widgets/duration_stepper_field.dart';
 import 'package:seizure_app/features/seizure_log/widgets/add_seizure_log_bottom_sheet.dart';
 
 void main() {
@@ -58,15 +57,14 @@ void main() {
         final minutes = find.byKey(const ValueKey('entry-duration-minutes'));
         final seconds = find.byKey(const ValueKey('entry-duration-seconds'));
         expect(
-          tester.widget<DurationStepperField>(minutes).value,
+          tester.widget<NeuDurationStepper>(minutes).value,
           (existingSeconds ?? 0) ~/ 60,
         );
         expect(
-          tester.widget<DurationStepperField>(seconds).value,
+          tester.widget<NeuDurationStepper>(seconds).value,
           (existingSeconds ?? 0) % 60,
         );
-        final saveButton = find.widgetWithText(
-          ElevatedButton,
+        final saveButton = find.text(
           log == null ? 'Save seizure' : 'Save changes',
         );
         Future<void> persist() async {

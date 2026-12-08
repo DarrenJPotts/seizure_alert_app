@@ -1,4 +1,7 @@
+import 'package:seizure_app/core/widgets/settings/neu_settings.dart'
+    as settings;
 import 'package:seizure_app/core/widgets/neu/neu.dart';
+import 'package:seizure_app/features/caregiver/widgets/alert_refresh_notice.dart';
 import 'package:seizure_app/core/widgets/app_loader.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -45,11 +48,17 @@ class RespondingView extends GetView<RespondingViewModel> {
                   children: <Widget>[
                     Icon(Icons.error_outline, size: 48, color: scheme.outline),
                     Text(
-                      'This alert is no longer available',
+                      controller.alertGone.value
+                          ? 'This alert is no longer available'
+                          : 'Could not load this alert. Check your connection and try again.',
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                         color: scheme.onSurfaceVariant,
                       ),
+                    ),
+                    TextButton(
+                      onPressed: controller.reload,
+                      child: const Text('Try again'),
                     ),
                     TextButton(
                       onPressed: Get.back<void>,
@@ -79,6 +88,14 @@ class _Loaded extends GetView<RespondingViewModel> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
         const _Header(),
+        Obx(
+          () => controller.refreshFailed.value
+              ? AlertRefreshNotice(
+                  lastConfirmedAt: controller.lastConfirmedAt.value,
+                  onRetry: controller.reload,
+                )
+              : const SizedBox.shrink(),
+        ),
         Expanded(
           child: RefreshIndicator(
             onRefresh: controller.reload,
@@ -607,51 +624,39 @@ class _LogResponseSheetState extends State<_LogResponseSheet> {
   }
 
   @override
-  Widget build(BuildContext context) => AppBottomSheetContent(
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        Text('What happened', style: Theme.of(context).textTheme.titleMedium),
-        const SizedBox(height: Dimensions.eight),
-        Text(
-          'Recorded against your response so ${widget.controller.ownerName.split(' ').first} can read it later. '
-          'It does not replace their own seizure log.',
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-          ),
+  Widget build(BuildContext context) => Obx(
+    () => settings.NeuSheetContent(
+      children: [
+        settings.NeuSheetHeader(
+          title: 'What happened',
+          busy: widget.controller.isSavingNote.value,
         ),
-        const SizedBox(height: Dimensions.sixteen),
-        TextField(
+        settings.NeuBody(
+          'Recorded against your response so ${widget.controller.ownerName.split(' ').first} can read it later. It does not replace their own seizure log.',
+        ),
+        settings.NeuTextField(
+          label: 'Your notes',
           controller: _field,
-          autofocus: true,
-          maxLines: 5,
+          hint: 'Duration, what you saw, what you did…',
+          maxLength: RespondingViewModel.maxNoteLength,
           minLines: 3,
+          maxLines: 5,
           textCapitalization: TextCapitalization.sentences,
-          decoration: const InputDecoration(
-            hintText: 'Duration, what you saw, what you did…',
-          ),
         ),
-        const SizedBox(height: Dimensions.twentyFour),
-        Obx(
-          () => ElevatedButton(
-            onPressed: widget.controller.isSavingNote.value
-                ? null
-                : () async {
-                    final bool saved = await widget.controller.saveNote(
-                      _field.text,
-                    );
-                    if (saved && context.mounted) {
-                      Navigator.of(context).pop();
-                    }
-                  },
-            child: Text(
-              widget.controller.isSavingNote.value ? 'Saving…' : 'Save',
-            ),
-          ),
+        settings.NeuActionButton(
+          label: 'Save',
+          primary: true,
+          busy: widget.controller.isSavingNote.value,
+          onPressed: () async {
+            final saved = await widget.controller.saveNote(_field.text);
+            if (saved && context.mounted) Navigator.of(context).pop();
+          },
         ),
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+        settings.NeuActionButton(
+          label: 'Cancel',
+          onPressed: widget.controller.isSavingNote.value
+              ? null
+              : () => Navigator.of(context).pop(),
         ),
       ],
     ),

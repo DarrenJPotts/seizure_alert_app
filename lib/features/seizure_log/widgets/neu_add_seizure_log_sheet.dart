@@ -137,7 +137,7 @@ extension _NeuLogSheet on _AddSeizureLogBottomSheetState {
                 ),
                 LayoutBuilder(
                   builder: (BuildContext context, BoxConstraints c) {
-                    final Widget minutes = _NeuDuration(
+                    final Widget minutes = NeuDurationStepper(
                       key: const ValueKey('entry-duration-minutes'),
                       label: 'Minutes',
                       unit: 'min',
@@ -146,7 +146,7 @@ extension _NeuLogSheet on _AddSeizureLogBottomSheetState {
                       max: _maxMinutes,
                       onChanged: (int v) => _set(() => _minutes = v),
                     );
-                    final Widget seconds = _NeuDuration(
+                    final Widget seconds = NeuDurationStepper(
                       key: const ValueKey('entry-duration-seconds'),
                       label: 'Seconds',
                       unit: 'sec',
@@ -242,6 +242,7 @@ extension _NeuLogSheet on _AddSeizureLogBottomSheetState {
                 alignment: AlignmentDirectional.centerStart,
                 child: NeuActionPill(
                   label: '+ Triggers and notes',
+                  primary: false,
                   onPressed: () => _set(() => _more = true),
                 ),
               )
@@ -249,6 +250,7 @@ extension _NeuLogSheet on _AddSeizureLogBottomSheetState {
               ..._neuMoreFields(context),
             NeuActionPill(
               label: _isEditing ? 'Save changes' : 'Save seizure',
+              primary: true,
               semanticLabel: _isSaving ? 'Saving' : null,
               minHeight: 56,
               fontSize: 17,
@@ -257,16 +259,15 @@ extension _NeuLogSheet on _AddSeizureLogBottomSheetState {
               child: _isSaving
                   ? SizedBox.square(
                       dimension: 20,
-                      child: AppLoader(
-                        strokeWidth: 2,
-                        color: context.neuFg,
-                      ),
+                      child: AppLoader(strokeWidth: 2, color: context.neuFg),
                     )
                   : null,
             ),
             if (_isEditing && widget.onDelete != null)
               NeuActionPill(
                 label: 'Remove entry',
+                primary: false,
+                color: context.neuDanger,
                 minHeight: 52,
                 onPressed: _isSaving ? null : _delete,
               ),
@@ -369,8 +370,8 @@ extension _NeuLogSheet on _AddSeizureLogBottomSheetState {
 
 /// Board duration well: inset, radius 24, − value + with the unit under
 /// the number.
-class _NeuDuration extends StatelessWidget {
-  const _NeuDuration({
+class NeuDurationStepper extends StatelessWidget {
+  const NeuDurationStepper({
     super.key,
     required this.label,
     required this.unit,

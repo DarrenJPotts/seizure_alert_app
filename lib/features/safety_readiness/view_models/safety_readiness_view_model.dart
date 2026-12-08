@@ -102,7 +102,9 @@ class SafetyReadinessViewModel extends GetxController {
   /// are both in, so the not-ready state no longer flashes on open.
   void _updateLoading() {
     if (isClosed) return;
-    loading.value = _checking || (!_contactsLoaded && !_contactsFailed);
+    loading.value =
+        _checking ||
+        (error.value == null && !_contactsLoaded && !_contactsFailed);
   }
 
   Future<void> refreshReadiness() async {

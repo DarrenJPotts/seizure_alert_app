@@ -50,6 +50,7 @@ class CircleWatchedRow extends StatelessWidget {
       WatchedPersonStatus.sos => 'SOS',
       WatchedPersonStatus.headsUp => '! Heads Up',
       WatchedPersonStatus.monitoring => '✓ Ready',
+      WatchedPersonStatus.unknown => 'Status not refreshed',
     };
     final TextTheme text = Theme.of(context).textTheme;
     return CirclePersonRow(

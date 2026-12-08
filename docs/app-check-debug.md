@@ -2,6 +2,11 @@
 
 Run the emulator with the ignored local token file:
 
+VS Code's **Seizure app (local App Check)** launch configuration includes this
+file automatically. A plain `flutter run` does not use the launch configuration;
+include the flag below when running from a terminal. Omitting it can generate an
+unregistered token and cause callable requests such as the caregiver list to fail.
+
 ```powershell
 flutter run -d emulator-5554 --dart-define-from-file=.local/app-check-debug.json
 ```

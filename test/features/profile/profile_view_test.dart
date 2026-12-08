@@ -94,8 +94,8 @@ void main() {
     await tester.pumpWidget(
       GetMaterialApp(
         theme: dark
-            ? AppTheme.darkFor(AppDesignStyle.nothing)
-            : AppTheme.lightFor(AppDesignStyle.nothing),
+            ? AppTheme.darkFor(AppDesignStyle.neumorphic)
+            : AppTheme.lightFor(AppDesignStyle.neumorphic),
         home: MediaQuery(
           data: MediaQueryData(
             size: Size(390, height),
@@ -135,7 +135,6 @@ void main() {
       'APP',
       'Appearance',
       'System',
-      'Style',
       'Cycle tracking',
       'ACCOUNT',
       'Email',
@@ -152,6 +151,8 @@ void main() {
     expect(find.text('Notifications'), findsNothing);
     expect(find.text('Location'), findsNothing);
     expect(find.text('Email verification'), findsNothing);
+    expect(find.text('Style'), findsNothing);
+    expect(find.text('Dot matrix'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -204,7 +205,7 @@ void main() {
 
     await tester.tap(find.text('Sign out'));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(TextButton, 'Sign out'));
+    await tester.tap(find.text('Sign out').last);
     await tester.pumpAndSettle();
     expect(signOuts, 1);
   });

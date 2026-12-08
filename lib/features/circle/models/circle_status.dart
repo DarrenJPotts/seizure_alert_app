@@ -34,7 +34,7 @@ CircleContactState circleStateOf(ContactDto contact, {DateTime? now}) {
 extension CircleContactStateText on CircleContactState {
   /// Short status shown at the end of the row.
   String get label => switch (this) {
-    CircleContactState.ready => 'Ready',
+    CircleContactState.ready => 'Connected',
     CircleContactState.alertsOff => 'Alerts off',
     CircleContactState.invited => 'Invited',
     CircleContactState.inviteExpired => 'Invite expired',
@@ -61,8 +61,8 @@ extension CircleContactStateText on CircleContactState {
   /// One plain sentence for the person sheet.
   String get detail => switch (this) {
     CircleContactState.ready =>
-      'They get your SOS alerts and Heads Ups in the app, with your location '
-          'while an alert is active.',
+      'They have joined your Circle and app alerts are enabled. Their phone '
+          'needs notifications and a connection. Send a test alert to check delivery.',
     CircleContactState.alertsOff =>
       'They have joined, but app alerts are turned off for them, so they will '
           'not be told if you send an SOS.',
@@ -111,6 +111,7 @@ extension WatchedPersonStatusText on WatchedPersonDto {
     WatchedPersonStatus.sos => 'SOS sent',
     WatchedPersonStatus.headsUp => 'Heads Up sent',
     WatchedPersonStatus.monitoring => 'Ready · no alerts',
+    WatchedPersonStatus.unknown => 'Status not refreshed',
   };
 }
 

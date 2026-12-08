@@ -168,8 +168,8 @@ class _CirclePersonSheetState extends State<CirclePersonSheet> {
             const SizedBox(width: Dimensions.twelve),
             NeuPressable(
               radius: Dimensions.circular,
-              offset: 3,
-              blur: 6,
+              offset: 0,
+              blur: 0,
               padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
               onTap: () => Navigator.of(context).pop(),
               child: Text(
@@ -211,6 +211,7 @@ class _CirclePersonSheetState extends State<CirclePersonSheet> {
                 Text(state.detail, style: neuText(context, 14, height: 1.45)),
                 NeuActionPill(
                   label: invite,
+                  primary: true,
                   size: 17,
                   minHeight: 56,
                   icon: Icons.send_outlined,

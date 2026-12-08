@@ -1,3 +1,4 @@
+import 'package:seizure_app/core/widgets/settings/neu_settings.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -11,11 +12,12 @@ import 'package:seizure_app/core/dtos/user_dto.dart';
 import 'package:seizure_app/core/services/firebase_collections_service.dart';
 import 'package:seizure_app/core/services/local_notifications_service.dart';
 import 'package:seizure_app/core/themes/app_theme.dart';
-import 'package:seizure_app/core/widgets/bottom_sheet/app_bottom_sheet.dart';
 import 'package:seizure_app/features/reminders/reminders_view.dart';
 import 'package:seizure_app/features/reminders/view_models/reminders_view_model.dart';
 
 class _Notifications extends LocalNotificationsService {
+  @override
+  Future<bool> exactRemindersAllowed() async => true;
   @override
   Future<void> replaceMedicationReminders({
     required List<MedicationReminderDto> previous,
@@ -180,14 +182,14 @@ void main() {
             await tester.tap(find.text('History'));
             await tester.pumpAndSettle();
             await tester.scrollUntilVisible(
-              find.textContaining('Taken ·').hitTestable(),
+              find.textContaining('Taken ').hitTestable(),
               250,
               maxScrolls: 40,
             );
-            expect(find.textContaining('Taken ·'), findsOneWidget);
+            expect(find.textContaining('Taken '), findsOneWidget);
             await tester.tap(find.byTooltip('Add reminder'));
             await tester.pumpAndSettle();
-            expect(find.byType(AppBottomSheetContent), findsOneWidget);
+            expect(find.byType(NeuSheetContent), findsOneWidget);
             expect(tester.takeException(), isNull);
             await tester.scrollUntilVisible(
               find.text('Save reminder').hitTestable(),
@@ -195,7 +197,7 @@ void main() {
               maxScrolls: 40,
               scrollable: find
                   .descendant(
-                    of: find.byType(AppBottomSheetContent),
+                    of: find.byType(NeuSheetContent),
                     matching: find.byType(Scrollable),
                   )
                   .first,
@@ -225,13 +227,13 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Vitamin / supplement').last);
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextFormField).first, 'Weekly vitamins');
+    await tester.enterText(find.byType(TextField).first, 'Weekly vitamins');
     await tester.scrollUntilVisible(
       find.byType(DropdownButtonFormField<ReminderRepeat>),
       200,
       scrollable: find
           .descendant(
-            of: find.byType(AppBottomSheetContent),
+            of: find.byType(NeuSheetContent),
             matching: find.byType(Scrollable),
           )
           .first,
@@ -245,7 +247,7 @@ void main() {
       150,
       scrollable: find
           .descendant(
-            of: find.byType(AppBottomSheetContent),
+            of: find.byType(NeuSheetContent),
             matching: find.byType(Scrollable),
           )
           .first,
@@ -256,14 +258,14 @@ void main() {
       200,
       scrollable: find
           .descendant(
-            of: find.byType(AppBottomSheetContent),
+            of: find.byType(NeuSheetContent),
             matching: find.byType(Scrollable),
           )
           .first,
     );
     await tester.tap(find.text('Save reminder'));
     await tester.pumpAndSettle();
-    expect(find.byType(AppBottomSheetContent), findsNothing);
+    expect(find.byType(NeuSheetContent), findsNothing);
     expect(vm.reminders.last.name, 'Weekly vitamins');
     expect(vm.reminders.last.repeat, ReminderRepeat.weekly);
     expect(vm.reminders.last.weekdays, [7]);

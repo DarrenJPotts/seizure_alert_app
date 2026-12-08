@@ -167,6 +167,7 @@ extension on WatchedPersonSheet {
       if (sos && person.activeAlertId != null)
         NeuActionPill(
           label: 'Open alert',
+          primary: true,
           size: 17,
           minHeight: 56,
           heavyHaptic: true,
@@ -178,6 +179,7 @@ extension on WatchedPersonSheet {
       if (person.ownerPhone != null)
         NeuActionPill(
           label: 'Call ${person.firstName}',
+          primary: !sos,
           icon: Icons.call,
           minHeight: 56,
           heavyHaptic: true,
@@ -190,6 +192,7 @@ extension on WatchedPersonSheet {
       ),
       NeuActionPill(
         label: 'Done',
+        primary: !sos && person.ownerPhone == null,
         size: 17,
         minHeight: 56,
         onPressed: () => Navigator.of(context).pop(),

@@ -592,7 +592,10 @@ class SosViewModel extends GetxController {
     if (!Get.isRegistered<LocalNotificationsService>()) return;
     final alertId = activeSos.value?.id;
     if (!_sessionActive || alertId == null) return;
-    final result = await FirestoreService.instance().getUser(_uid);
+    final result = await FirestoreService.instance().getUser(
+      _uid,
+      forceRefresh: true,
+    );
     if (!_sessionActive || activeSos.value?.id != alertId) return;
     final user = result.data;
     final LocalNotificationsService notifications =

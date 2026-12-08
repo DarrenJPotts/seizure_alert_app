@@ -77,9 +77,7 @@ void main() {
         SetupItemId.card,
       ]);
       expect(
-        items
-            .where((SetupItem i) => i.optional)
-            .map((SetupItem i) => i.id),
+        items.where((SetupItem i) => i.optional).map((SetupItem i) => i.id),
         <SetupItemId>[SetupItemId.homeWidget, SetupItemId.watch],
       );
       expect(items.first.done, isTrue);
@@ -212,6 +210,8 @@ void main() {
 
       expect(find.text('Finish setup'), findsOneWidget);
       expect(find.text('2/3'), findsOneWidget);
+      await tester.tap(find.text('Show all setup steps'));
+      await tester.pumpAndSettle();
       expect(find.text('Account created'), findsOneWidget);
       expect(find.text('Connected to Darren Potts'), findsOneWidget);
       expect(find.text('Turn on notifications'), findsOneWidget);
@@ -239,6 +239,8 @@ void main() {
 
       // The widget and the watch are optional: not counted until done.
       expect(find.text('1/5'), findsOneWidget);
+      await tester.tap(find.text('Show all setup steps'));
+      await tester.pumpAndSettle();
       expect(find.text('OPTIONAL'), findsNWidgets(2));
       expect(find.text('Add SOS to your home screen'), findsOneWidget);
       expect(find.text('Add someone to your Circle'), findsOneWidget);
@@ -255,6 +257,8 @@ void main() {
       Get.find<FinishSetupViewModel>().locationGranted.value = true;
       final SemanticsHandle handle = tester.ensureSemantics();
       await pumpCard(tester);
+      await tester.tap(find.text('Show all setup steps'));
+      await tester.pumpAndSettle();
 
       expect(find.text('2/5'), findsOneWidget);
       expect(find.text('On · only when alerting'), findsOneWidget);

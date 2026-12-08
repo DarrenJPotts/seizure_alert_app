@@ -245,6 +245,7 @@ class _AddContactBottomSheetState extends State<AddContactBottomSheet> {
           ],
           const SizedBox(height: Dimensions.four),
           NeuActionPill(
+            primary: true,
             label: _isEditing ? 'Save changes' : 'Add to Circle',
             size: 17,
             minHeight: 56,

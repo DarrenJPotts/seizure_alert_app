@@ -25,7 +25,7 @@ void main() {
   Future<_Root> pumpNav(
     WidgetTester tester, {
     required bool sosOff,
-    AppDesignStyle style = AppDesignStyle.nothing,
+    AppDesignStyle style = AppDesignStyle.neumorphic,
   }) async {
     SharedPreferences.setMockInitialValues(<String, Object>{
       SharedPrefKeys.caregiverMode: sosOff,

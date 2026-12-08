@@ -1,3 +1,4 @@
+import 'package:seizure_app/core/widgets/settings/neu_settings.dart' as settings;
 import 'package:seizure_app/core/widgets/app_loader.dart';
 import 'package:seizure_app/core/themes/app_palette.dart';
 import 'package:flutter/material.dart';
@@ -365,15 +366,15 @@ class _NeuConfirmCancelDialog extends StatelessWidget {
               ),
             ),
             const SizedBox(height: Dimensions.eighteen),
-            NeuSosPill(
+            settings.NeuActionButton(
               label: 'Keep alert active',
-              fontSize: 17,
+              primary: true,
               onPressed: () => Navigator.of(context).pop(false),
             ),
             const SizedBox(height: Dimensions.fourteen),
-            NeuSosPill(
+            settings.NeuActionButton(
               label: 'Cancel alert',
-              textColor: context.neuDanger,
+              danger: true,
               onPressed: () => Navigator.of(context).pop(true),
             ),
           ],

@@ -1,3 +1,4 @@
+import 'package:seizure_app/features/sos/widgets/neu_sos.dart';
 import 'package:seizure_app/core/themes/app_design.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -18,7 +19,7 @@ void main() {
     final vm = HeadsUpViewModel();
     await tester.pumpWidget(
       MaterialApp(
-        theme: AppTheme.lightFor(AppDesignStyle.nothing),
+        theme: AppTheme.lightFor(AppDesignStyle.neumorphic),
         home: Scaffold(
           body: HeadsUpBottomSheet(customDuration: true, viewModel: vm),
         ),
@@ -59,7 +60,7 @@ void main() {
         var opens = 0;
         await tester.pumpWidget(
           MaterialApp(
-            theme: AppTheme.lightFor(AppDesignStyle.nothing),
+            theme: AppTheme.lightFor(AppDesignStyle.neumorphic),
             home: MediaQuery(
               data: MediaQueryData(
                 padding: const EdgeInsets.only(bottom: 48),
@@ -104,7 +105,7 @@ void main() {
                 ? 2
                 : 3,
           );
-          final send = find.widgetWithText(ElevatedButton, 'Send Heads Up');
+          final send = find.text('Send Heads Up');
           await tester.ensureVisible(send);
           await tester.pumpAndSettle();
           expect(tester.getRect(send).bottom, lessThanOrEqualTo(844 - 48 - 24));
@@ -141,7 +142,7 @@ void main() {
       final vm = HeadsUpViewModel()..selectedMinutes.value = 90;
       await tester.pumpWidget(
         MaterialApp(
-          theme: AppTheme.lightFor(AppDesignStyle.nothing),
+          theme: AppTheme.lightFor(AppDesignStyle.neumorphic),
           home: Scaffold(
             body: HeadsUpBottomSheet(customDuration: true, viewModel: vm),
           ),
@@ -185,13 +186,13 @@ void main() {
       expect(enabled('Decrease minutes'), isFalse);
       expect(find.text('Select at least 1 minute.'), findsOneWidget);
       expect(
-        tester.widget<ElevatedButton>(find.byType(ElevatedButton)).onPressed,
+        tester.widget<NeuSosPill>(find.byType(NeuSosPill)).onPressed,
         isNull,
       );
       await tap('Increase minutes');
       expect(vm.selectedMinutes.value, 1);
       expect(
-        tester.widget<ElevatedButton>(find.byType(ElevatedButton)).onPressed,
+        tester.widget<NeuSosPill>(find.byType(NeuSosPill)).onPressed,
         isNotNull,
       );
       vm.selectedMinutes.value = 59;

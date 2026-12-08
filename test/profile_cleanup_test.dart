@@ -135,7 +135,7 @@ void main() {
       await tester.scrollUntilVisible(find.text('SAFETY'), 200);
       expect(find.text('Safety setup'), findsOneWidget);
       expect(find.text('Mode'), findsNothing);
-      await tester.scrollUntilVisible(find.text('Version 1.0 (1)'), 200);
+      await tester.scrollUntilVisible(find.text('Seizure Alert 1.0 (1)'), 200);
       expect(find.text('ACCOUNT'), findsOneWidget);
       expect(find.text('Hold to change design style'), findsNothing);
       expect(tester.takeException(), isNull);

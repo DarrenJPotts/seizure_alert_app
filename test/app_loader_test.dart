@@ -179,7 +179,7 @@ void main() {
                   child: Row(
                     children: [
                       panel(AppDesignStyle.neumorphic, false),
-                      panel(AppDesignStyle.nothing, false),
+                      panel(AppDesignStyle.neumorphic, false),
                     ],
                   ),
                 ),
@@ -187,7 +187,7 @@ void main() {
                   child: Row(
                     children: [
                       panel(AppDesignStyle.neumorphic, true),
-                      panel(AppDesignStyle.nothing, true),
+                      panel(AppDesignStyle.neumorphic, true),
                     ],
                   ),
                 ),

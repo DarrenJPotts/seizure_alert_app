@@ -1,3 +1,4 @@
+import 'package:seizure_app/core/services/firebase_collections_service.dart';
 import 'package:flutter/foundation.dart';
 import 'dart:async';
 import 'dart:convert';
@@ -384,6 +385,9 @@ class FirebaseAuthController extends GetxController {
     }
     if (Get.isRegistered<CaregiverService>()) {
       Get.find<CaregiverService>().invalidateWatchList();
+    }
+    if (Get.isRegistered<FirestoreService>()) {
+      Get.find<FirestoreService>().clearReadCache();
     }
     user.value = null;
     isLoggedIn.value = false;

@@ -176,25 +176,33 @@ class _CheckRow extends StatelessWidget {
             ? Border(bottom: BorderSide(color: context.neuTrack))
             : null,
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          NeuGlyph(ok: ok, size: 28),
-          const SizedBox(width: Dimensions.twelve),
-          Expanded(
-            child: Semantics(
-              label: '$label, ${ok ? '' : 'needs attention, '}$state',
-              excludeSemantics: true,
-              child: NeuRowLabel(label: label, sub: state, size: 15),
-            ),
+          Row(
+            children: [
+              NeuGlyph(ok: ok, size: 28),
+              const SizedBox(width: Dimensions.twelve),
+              Expanded(
+                child: Semantics(
+                  label: '$label, ${ok ? '' : 'needs attention, '}$state',
+                  excludeSemantics: true,
+                  child: NeuRowLabel(label: label, sub: state, size: 15),
+                ),
+              ),
+            ],
           ),
           if (onFix != null) ...<Widget>[
-            const SizedBox(width: Dimensions.twelve),
-            NeuSmallPill(
-              label: fixLabel ?? 'Fix',
-              semanticLabel: '${fixLabel ?? 'Fix'} $label',
-              fontSize: 14,
-              weight: FontWeight.w700,
-              onPressed: onFix,
+            const SizedBox(height: Dimensions.eight),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: NeuSmallPill(
+                label: fixLabel ?? 'Fix',
+                semanticLabel: '${fixLabel ?? 'Fix'} $label',
+                fontSize: 14,
+                weight: FontWeight.w700,
+                onPressed: onFix,
+              ),
             ),
           ],
         ],

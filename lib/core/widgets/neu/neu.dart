@@ -259,10 +259,7 @@ class NeuIconButton extends StatelessWidget {
     tooltip: tooltip,
     semanticLabel: tooltip,
     onTap: onPressed,
-    child: SizedBox.square(
-      dimension: size,
-      child: Icon(icon, size: 22),
-    ),
+    child: SizedBox.square(dimension: size, child: Icon(icon, size: 22)),
   );
 }
 
@@ -472,30 +469,39 @@ class NeuSwitch extends StatelessWidget {
       child: SizedBox(
         width: 60,
         height: Dimensions.fortyEight,
-        child: Center(
-          child: SizedBox(
-            width: 56,
-            height: 32,
-            child: NeuInset(
-              radius: Dimensions.circular,
-              depth: 3,
-              padding: const EdgeInsets.all(Dimensions.four),
-              child: AnimatedAlign(
-                duration: MediaQuery.disableAnimationsOf(context)
-                    ? Duration.zero
-                    : const Duration(milliseconds: 150),
-                alignment: value ? Alignment.centerRight : Alignment.centerLeft,
-                child: Container(
-                  width: 24,
-                  height: 24,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: value ? context.neuFg : context.neuBg,
-                    boxShadow: context.neuRaise(2, 4),
-                  ),
-                ),
-              ),
-            ),
+        child: Center(child: NeuSwitchTrack(value: value)),
+      ),
+    ),
+  );
+}
+
+/// A shallow inset track keeps the thumb crisp at small sizes. Both standalone
+/// switches and settings rows use this visual; their parent owns interaction.
+class NeuSwitchTrack extends StatelessWidget {
+  const NeuSwitchTrack({super.key, required this.value});
+
+  final bool value;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: 54,
+    height: 32,
+    child: NeuInset(
+      radius: 16,
+      depth: 1.25,
+      padding: const EdgeInsets.all(4),
+      child: AnimatedAlign(
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : const Duration(milliseconds: 150),
+        alignment: value ? Alignment.centerRight : Alignment.centerLeft,
+        child: Container(
+          width: 24,
+          height: 24,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: value ? context.neuFg : context.neuFaint,
+            boxShadow: context.neuRaise(1, 1.5),
           ),
         ),
       ),

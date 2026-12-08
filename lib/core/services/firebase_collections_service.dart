@@ -1,3 +1,4 @@
+import 'package:seizure_app/core/helpers/session_cache.dart';
 import 'package:flutter/foundation.dart';
 import 'package:seizure_app/core/dtos/daily_log_dto.dart';
 import 'package:seizure_app/core/dtos/cycle_tracking_dto.dart';
@@ -26,6 +27,8 @@ class FirestoreService {
       : Get.put(FirestoreService(FirebaseFirestore.instance));
 
   final FirebaseFirestore _db;
+  final _profileCache = SessionCache<UserDto>(ttl: const Duration(minutes: 2));
+  void clearReadCache() => _profileCache.clear();
 
   String newDocumentId(String collection) =>
       _db.collection(collection).doc().id;
@@ -54,6 +57,7 @@ class FirestoreService {
           .collection(FirebaseCollectionKeys.users)
           .doc(user.uid)
           .set(values, SetOptions(merge: true));
+      clearReadCache();
       return ResultDto.success(null);
     } catch (e) {
       return ResultDto.failure(e.toString());
@@ -88,6 +92,7 @@ class FirestoreService {
           .collection(FirebaseCollectionKeys.users)
           .doc(uid)
           .update(fields);
+      clearReadCache();
       return ResultDto.success(null);
     } catch (_) {
       return ResultDto.failure(
@@ -104,6 +109,7 @@ class FirestoreService {
         <String, Object>{'sosEnabled': enabled},
         SetOptions(merge: true),
       );
+      clearReadCache();
       return ResultDto.success(null);
     } catch (e) {
       return ResultDto.failure(e.toString());
@@ -123,6 +129,7 @@ class FirestoreService {
               DateTime.now().millisecondsSinceEpoch,
         },
       );
+      clearReadCache();
       return ResultDto.success(null);
     } catch (e) {
       return ResultDto.failure(e.toString());
@@ -157,6 +164,7 @@ class FirestoreService {
           .collection(FirebaseCollectionKeys.users)
           .doc(uid)
           .set(values, SetOptions(merge: true));
+      clearReadCache();
       return ResultDto.success(null);
     } catch (error) {
       return ResultDto.failure(error.toString());
@@ -193,6 +201,7 @@ class FirestoreService {
         });
         return next;
       });
+      clearReadCache();
       return ResultDto.success(saved);
     } catch (_) {
       return ResultDto.failure(
@@ -330,6 +339,7 @@ class FirestoreService {
         }
         transaction.delete(ref);
       });
+      clearReadCache();
       return ResultDto.success(null);
     } catch (_) {
       return ResultDto.failure(
@@ -410,7 +420,8 @@ class FirestoreService {
   Future<ResultDto<UserDto>> getUser(
     String uid, {
     bool requireCompleteProfile = false,
-  }) async {
+    bool forceRefresh = false,
+  }) => _profileCache.read('$uid:$requireCompleteProfile', () async {
     try {
       final doc = await _db
           .collection(FirebaseCollectionKeys.users)
@@ -432,7 +443,7 @@ class FirestoreService {
     } catch (e) {
       return ResultDto.failure(e.toString());
     }
-  }
+  }, forceRefresh: forceRefresh || requireCompleteProfile);
 
   Stream<List<ContactDto>> watchContacts(String userId) {
     return _db
@@ -472,25 +483,91 @@ class FirestoreService {
     }
   }
 
-  Stream<List<SeizureLogDto>> watchSeizureLogs(String userId) {
-    return _db
-        .collection(FirebaseCollectionKeys.seizureLogs)
-        .where('userId', isEqualTo: userId)
-        .snapshots()
-        .map((s) {
-          final List<SeizureLogDto> list = <SeizureLogDto>[];
-          for (final d in s.docs) {
-            try {
-              list.add(SeizureLogDto.fromMap(d.data()));
-            } catch (e) {
-              // A malformed entry used to fail the whole stream, which left
-              // the log, Home and Insights empty.
-              debugPrint('[FirestoreService] Skipping seizure log ${d.id}: $e');
-            }
-          }
-          list.sort((a, b) => b.occurredAt.compareTo(a.occurredAt));
-          return list;
-        });
+  static DateTime get recentLogStart =>
+      DateTime.now().subtract(const Duration(days: 180));
+
+  List<SeizureLogDto> _decodeLogs(
+    QuerySnapshot<Map<String, dynamic>> snapshot,
+  ) {
+    final records = <SeizureLogDto>[];
+    for (final doc in snapshot.docs) {
+      try {
+        records.add(SeizureLogDto.fromMap(doc.data()));
+      } catch (_) {
+        debugPrint('[FirestoreService] Skipping malformed seizure log');
+      }
+    }
+    records.sort((a, b) => b.occurredAt.compareTo(a.occurredAt));
+    return records;
+  }
+
+  /// Keep recent reporting data live. A separate one-document subscription
+  /// preserves the last-seizure metric even when it predates the window.
+  Stream<List<SeizureLogDto>> watchSeizureLogs(String userId) =>
+      Stream.multi((sink) {
+        final query = _db
+            .collection(FirebaseCollectionKeys.seizureLogs)
+            .where('userId', isEqualTo: userId)
+            .orderBy('occurredAt', descending: true);
+        List<SeizureLogDto>? recent, latest;
+        void emit() {
+          if (recent == null || latest == null) return;
+          final byId = {
+            for (final log in [...recent!, ...latest!]) log.id: log,
+          };
+          final records = byId.values.toList()
+            ..sort((a, b) => b.occurredAt.compareTo(a.occurredAt));
+          sink.add(records);
+        }
+
+        final recentSub = query
+            .where(
+              'occurredAt',
+              isGreaterThanOrEqualTo: toStoredTimestamp(recentLogStart),
+            )
+            .snapshots()
+            .listen((snapshot) {
+              recent = _decodeLogs(snapshot);
+              emit();
+            }, onError: sink.addError);
+        final latestSub = query.limit(1).snapshots().listen((snapshot) {
+          latest = _decodeLogs(snapshot);
+          emit();
+        }, onError: sink.addError);
+        sink.onCancel = () async {
+          await recentSub.cancel();
+          await latestSub.cancel();
+        };
+      });
+
+  /// Calendar navigation pages history by a bounded date window.
+  Stream<List<SeizureLogDto>> watchSeizureLogWindow(
+    String uid,
+    DateTime start,
+    DateTime end,
+  ) => _db
+      .collection(FirebaseCollectionKeys.seizureLogs)
+      .where('userId', isEqualTo: uid)
+      .where('occurredAt', isGreaterThanOrEqualTo: toStoredTimestamp(start))
+      .where('occurredAt', isLessThan: toStoredTimestamp(end))
+      .orderBy('occurredAt', descending: true)
+      .snapshots()
+      .map(_decodeLogs);
+
+  /// An all-history read is reserved for an explicit all-time export.
+  Future<ResultDto<List<SeizureLogDto>>> getSeizureLogsForExport(
+    String uid,
+  ) async {
+    try {
+      final snapshot = await _db
+          .collection(FirebaseCollectionKeys.seizureLogs)
+          .where('userId', isEqualTo: uid)
+          .orderBy('occurredAt', descending: true)
+          .get();
+      return ResultDto.success(_decodeLogs(snapshot));
+    } catch (_) {
+      return ResultDto.failure('Could not load your full history. Try again.');
+    }
   }
 
   Future<ResultDto<void>> deleteSeizureLog(String logId) async {

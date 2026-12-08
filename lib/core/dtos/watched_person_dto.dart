@@ -1,6 +1,6 @@
 import 'package:seizure_app/core/helpers/timestamps.dart';
 
-enum WatchedPersonStatus { sos, headsUp, monitoring }
+enum WatchedPersonStatus { sos, headsUp, monitoring, unknown }
 
 class WatchedPersonDto {
   final String ownerId;

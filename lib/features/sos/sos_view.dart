@@ -695,7 +695,7 @@ class SosView extends StatelessWidget {
         context.neuSos,
       ),
       _ when ready == 0 => ('Nobody to alert yet', context.neuSos),
-      _ => ('Ready · $ready in your Circle', context.neuOk),
+      _ => ('Connected · $ready in your Circle', context.neuOk),
     };
     return Align(
       alignment: Alignment.centerLeft,

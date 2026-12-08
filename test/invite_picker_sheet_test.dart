@@ -1,6 +1,7 @@
 import 'package:seizure_app/core/themes/app_theme.dart';
 import 'package:seizure_app/core/themes/app_design.dart';
 import 'package:seizure_app/core/widgets/app_loader.dart';
+import 'package:seizure_app/core/widgets/neu/neu.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -14,7 +15,7 @@ void main() {
       final pending = Completer<ResultDto<String>>();
       await tester.pumpWidget(
         MaterialApp(
-          theme: AppTheme.lightFor(AppDesignStyle.nothing),
+          theme: AppTheme.lightFor(AppDesignStyle.neumorphic),
           home: Scaffold(
             body: InvitePickerSheet(
               phone: '+27821234567',
@@ -35,9 +36,12 @@ void main() {
           0.1,
         ),
       );
-      final share = tester.widget<InkWell>(
+      final share = tester.widget<NeuPressable>(
         find
-            .ancestor(of: find.text('Via SMS'), matching: find.byType(InkWell))
+            .ancestor(
+              of: find.text('Via SMS'),
+              matching: find.byType(NeuPressable),
+            )
             .first,
       );
       expect(share.onTap, isNull);
@@ -52,7 +56,7 @@ void main() {
     var attempts = 0;
     await tester.pumpWidget(
       MaterialApp(
-        theme: AppTheme.lightFor(AppDesignStyle.nothing),
+        theme: AppTheme.lightFor(AppDesignStyle.neumorphic),
         home: Scaffold(
           body: InvitePickerSheet(
             phone: '',

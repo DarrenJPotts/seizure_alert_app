@@ -478,6 +478,7 @@ class NeuActionPill extends StatelessWidget {
     this.icon,
     this.heavyHaptic = false,
     this.busy = false,
+    this.primary,
   });
 
   final String label;
@@ -491,13 +492,19 @@ class NeuActionPill extends StatelessWidget {
 
   /// Shows a small spinner in place of the label, and is not pressable.
   final bool busy;
+  final bool? primary;
 
   @override
   Widget build(BuildContext context) {
     final bool enabled = onPressed != null && !busy;
-    final Color ink = enabled ? (color ?? context.neuFg) : context.neuFaint;
+    final bool raised = primary != false;
+    final Color ink = !enabled
+        ? context.neuFaint
+        : (color ?? (raised ? context.neuFg : context.neuMuted));
     return NeuPressable(
       radius: Dimensions.circular,
+      offset: raised ? 4 : 0,
+      blur: raised ? 8 : 0,
       minHeight: minHeight,
       heavyHaptic: heavyHaptic,
       semanticLabel: busy ? label : null,
@@ -510,7 +517,7 @@ class NeuActionPill extends StatelessWidget {
         child: busy
             ? SizedBox.square(
                 dimension: Dimensions.twenty,
-                child: AppLoader(strokeWidth: 2, color: context.neuFg),
+                child: AppLoader(strokeWidth: 2, color: ink),
               )
             : Row(
                 mainAxisSize: MainAxisSize.min,
@@ -551,6 +558,8 @@ class NeuTwoLinePill extends StatelessWidget {
   @override
   Widget build(BuildContext context) => NeuPressable(
     radius: Dimensions.circular,
+    offset: strong ? 4 : 0,
+    blur: strong ? 8 : 0,
     minHeight: 60,
     padding: const EdgeInsets.symmetric(
       horizontal: Dimensions.sixteen,
@@ -567,6 +576,7 @@ class NeuTwoLinePill extends StatelessWidget {
             style: neuText(
               context,
               strong ? 17 : 16,
+              color: strong ? context.neuFg : context.neuMuted,
               weight: strong ? FontWeight.w700 : FontWeight.w600,
             ),
           ),
@@ -804,7 +814,12 @@ class _NeuTextFieldState extends State<NeuTextField> {
             position: DecorationPosition.foreground,
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(Dimensions.eighteen),
-              border: Border.all(color: outline, width: 1.5),
+              border: Border.all(
+                color: error != null || _focus.hasFocus
+                    ? outline
+                    : Colors.transparent,
+                width: 1.5,
+              ),
             ),
             child: NeuWell(
               radius: Dimensions.eighteen,
@@ -1005,12 +1020,14 @@ class NeuConfirmDialog extends StatelessWidget {
             const SizedBox(height: Dimensions.eighteen),
             NeuActionPill(
               label: cancelLabel,
+              primary: destructive,
               minHeight: 56,
               onPressed: () => Navigator.of(context).pop(false),
             ),
             const SizedBox(height: Dimensions.fourteen),
             NeuActionPill(
               label: confirmLabel,
+              primary: !destructive,
               minHeight: 56,
               color: destructive ? context.neuDanger : null,
               onPressed: () => Navigator.of(context).pop(true),

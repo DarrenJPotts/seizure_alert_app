@@ -1,4 +1,5 @@
 import 'package:seizure_app/core/widgets/neu/neu.dart';
+import 'package:seizure_app/features/caregiver/widgets/alert_refresh_notice.dart';
 import 'package:seizure_app/core/widgets/app_loader.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -14,7 +15,6 @@ import 'package:seizure_app/core/widgets/live_indicator.dart';
 import 'package:seizure_app/features/caregiver/helpers/emergency_guidance.dart';
 import 'package:seizure_app/features/caregiver/view_models/incoming_alert_view_model.dart';
 import 'package:seizure_app/core/themes/app_palette.dart';
-import 'package:seizure_app/core/themes/app_theme.dart';
 
 Color _alertSurface(BuildContext context) =>
     context.design.neumorphic ? context.neuBg : Colors.black;
@@ -29,13 +29,7 @@ class IncomingAlertView extends GetView<IncomingAlertViewModel> {
   const IncomingAlertView({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    if (context.design.neumorphic) return _scaffold(context);
-    return Theme(
-      data: AppTheme.darkFor(AppDesignStyle.nothing),
-      child: Builder(builder: _scaffold),
-    );
-  }
+  Widget build(BuildContext context) => _scaffold(context);
 
   Widget _scaffold(BuildContext context) => Scaffold(
     backgroundColor: _alertSurface(context),
@@ -73,6 +67,14 @@ class _Loaded extends GetView<IncomingAlertViewModel> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
+        Obx(
+          () => controller.refreshFailed.value
+              ? AlertRefreshNotice(
+                  lastConfirmedAt: controller.lastConfirmedAt.value,
+                  onRetry: controller.retry,
+                )
+              : const SizedBox.shrink(),
+        ),
         Padding(
           padding: const EdgeInsets.fromLTRB(
             Dimensions.twenty,
@@ -88,7 +90,7 @@ class _Loaded extends GetView<IncomingAlertViewModel> {
                   color: _alertInk(context).withValues(alpha: 0.6),
                 );
 
-            if (!controller.isAlertActive) {
+            if (controller.refreshFailed.value || !controller.isAlertActive) {
               return Text(controller.alertStatusLabel, style: style);
             }
 

@@ -102,7 +102,6 @@ class _DeleteAccountSheetState extends State<DeleteAccountSheet> {
       ),
       NeuActionButton(
         label: 'Cancel',
-        primary: true,
         onPressed: _isBusy ? null : () => Get.back(),
       ),
     ],

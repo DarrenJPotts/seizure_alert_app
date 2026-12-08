@@ -1,3 +1,6 @@
+import 'package:seizure_app/features/onboarding/widgets/neu_onboarding_step_account.dart';
+import 'package:seizure_app/features/onboarding/widgets/neu_onboarding_step_invite.dart';
+import 'package:seizure_app/core/widgets/neu/neu.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
@@ -257,7 +260,7 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
       await tester.pumpWidget(
         GetMaterialApp(
-          theme: AppTheme.lightFor(AppDesignStyle.nothing),
+          theme: AppTheme.lightFor(AppDesignStyle.neumorphic),
           home: MediaQuery(
             data: MediaQueryData(
               size: const Size(390, 844),
@@ -271,11 +274,11 @@ void main() {
       await tester.pump();
     }
 
-    ElevatedButton button(WidgetTester tester, String label) =>
-        tester.widget<ElevatedButton>(
+    NeuPressable button(WidgetTester tester, String label) =>
+        tester.widget<NeuPressable>(
           find.ancestor(
             of: find.text(label),
-            matching: find.byType(ElevatedButton),
+            matching: find.byType(NeuPressable),
           ),
         );
 
@@ -286,7 +289,7 @@ void main() {
       await pumpScreen(tester, OnboardingStepYourName(vm: vm));
 
       expect(find.text('1 / 2'), findsOneWidget);
-      expect(button(tester, 'Continue').onPressed, isNull);
+      expect(button(tester, 'Continue').onTap, isNull);
       expect(
         find.textContaining('your name has sent an emergency SOS'),
         findsOneWidget,
@@ -295,7 +298,7 @@ void main() {
       await tester.enterText(find.byType(TextField).first, 'Thandi');
       await tester.pump();
 
-      expect(button(tester, 'Continue').onPressed, isNotNull);
+      expect(button(tester, 'Continue').onTap, isNotNull);
       expect(
         find.textContaining('Thandi has sent an emergency SOS'),
         findsOneWidget,
@@ -315,7 +318,7 @@ void main() {
       await pumpScreen(tester, OnboardingStepAccount(vm: vm));
 
       expect(find.text('2 / 2'), findsOneWidget);
-      expect(button(tester, 'Create account').onPressed, isNull);
+      expect(button(tester, 'Create account').onTap, isNull);
       expect(
         find.text(
           'To continue: agree to the privacy terms, add your email and '
@@ -326,25 +329,19 @@ void main() {
       expect(find.text('Confirm password'), findsNothing);
 
       await tester.enterText(
-        find.widgetWithText(TextField, 'Email'),
+        find.byType(TextField).at(0),
         'thandi@example.com',
       );
-      await tester.enterText(
-        find.widgetWithText(TextField, 'Password'),
-        '1234567',
-      );
+      await tester.enterText(find.byType(TextField).at(1), '1234567');
       await tester.pump();
       expect(find.text('1 more character'), findsOneWidget);
-      expect(button(tester, 'Create account').onPressed, isNull);
+      expect(button(tester, 'Create account').onTap, isNull);
 
-      await tester.enterText(
-        find.widgetWithText(TextField, 'Password'),
-        '12345678',
-      );
+      await tester.enterText(find.byType(TextField).at(1), '12345678');
       await tester.pump();
-      expect(find.text('Long enough'), findsOneWidget);
+      expect(find.textContaining('Long enough'), findsOneWidget);
       expect(
-        button(tester, 'Create account').onPressed,
+        button(tester, 'Create account').onTap,
         isNull,
         reason: 'consent is still missing',
       );
@@ -353,12 +350,12 @@ void main() {
         findsOneWidget,
       );
 
-      await tester.ensureVisible(find.byType(ConsentCheckbox));
+      await tester.ensureVisible(find.byType(NeuConsentCheckbox));
       await tester.pump();
-      await tester.tap(find.byType(ConsentCheckbox));
+      await tester.tap(find.byType(NeuConsentCheckbox));
       await tester.pump();
       expect(vm.privacyConsentGiven.value, isTrue);
-      expect(button(tester, 'Create account').onPressed, isNotNull);
+      expect(button(tester, 'Create account').onTap, isNotNull);
     });
 
     testWidgets('password field shows and hides the password', (
@@ -368,7 +365,7 @@ void main() {
       await pumpScreen(tester, OnboardingStepAccount(vm: vm));
 
       TextField password() =>
-          tester.widget<TextField>(find.widgetWithText(TextField, 'Password'));
+          tester.widget<TextField>(find.byType(TextField).at(1));
       expect(password().obscureText, isTrue);
       await tester.ensureVisible(find.byTooltip('Show password'));
       await tester.pump();
@@ -385,25 +382,19 @@ void main() {
       await pumpScreen(tester, OnboardingStepInvite(vm: vm));
 
       expect(find.text('Do you need SOS yourself?'), findsOneWidget);
-      final Iterable<SosChoiceOption> options = tester
-          .widgetList<SosChoiceOption>(find.byType(SosChoiceOption));
+      final Iterable<NeuSosChoiceOption> options = tester
+          .widgetList<NeuSosChoiceOption>(find.byType(NeuSosChoiceOption));
       expect(options, hasLength(2));
       expect(
-        options.where((SosChoiceOption o) => o.selected),
+        options.where((NeuSosChoiceOption o) => o.selected),
         isEmpty,
         reason: 'no default answer',
       );
 
-      await tester.enterText(
-        find.widgetWithText(TextField, '6-digit invite code'),
-        '012345',
-      );
-      await tester.enterText(
-        find.widgetWithText(TextField, 'Your name'),
-        'Sam',
-      );
+      await tester.enterText(find.byType(TextField).at(0), '012345');
+      await tester.enterText(find.byType(TextField).at(1), 'Sam');
       await tester.pump();
-      expect(button(tester, 'Continue').onPressed, isNull);
+      expect(button(tester, 'Continue').onTap, isNull);
       expect(
         find.text('To continue: answer the SOS question.'),
         findsOneWidget,
@@ -416,7 +407,7 @@ void main() {
       await tester.tap(find.text("No, I'm here to look out for them"));
       await tester.pump();
       expect(vm.needsSos.value, isFalse);
-      expect(button(tester, 'Continue').onPressed, isNotNull);
+      expect(button(tester, 'Continue').onTap, isNotNull);
 
       await tester.tap(find.text('Yes, I may need help too'));
       await tester.pump();

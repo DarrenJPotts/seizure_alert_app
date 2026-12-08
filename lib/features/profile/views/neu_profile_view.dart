@@ -409,8 +409,8 @@ class _NeuSosOnPhoneRow extends StatelessWidget {
         'Alerts from people you look out for still reach you.',
       ],
       actions: const <NeuSheetAction<bool>>[
-        NeuSheetAction<bool>('Keep SOS on', false, primary: true),
-        NeuSheetAction<bool>('Switch to Caregiver mode', true, bold: true),
+        NeuSheetAction<bool>('Switch to Caregiver mode', true, primary: true),
+        NeuSheetAction<bool>('Keep SOS on', false),
       ],
     );
     if (off != true || !context.mounted) return;

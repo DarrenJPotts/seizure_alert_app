@@ -82,6 +82,7 @@ extension _NeuReportSheet on _ClinicalReportSheetState {
                   : (bool value) => _set(() => includeCycle = value),
             ),
           NeuActionPill(
+            primary: true,
             label: busy ? 'Preparing…' : 'Share report',
             minHeight: 56,
             fontSize: 17,

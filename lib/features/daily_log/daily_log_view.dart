@@ -35,16 +35,31 @@ class DailyLogView extends StatefulWidget {
 
 class _DailyLogViewState extends State<DailyLogView> {
   final card = GlobalKey<DailyCheckInCardState>();
+  final _historyWorkers = <Worker>[];
   late final DailyLogViewModel daily = Get.find<DailyLogViewModel>();
   late final SeizureLogViewModel seizures = Get.find<SeizureLogViewModel>();
   @override
   void initState() {
     super.initState();
     daily.confirmDateChange = _confirm;
+    void updateWindow() => seizures.showLogMonth(
+      daily.showMonth.value
+          ? daily.visibleMonth.value
+          : daily.selectedDate.value,
+    );
+    _historyWorkers.addAll([
+      ever(daily.selectedDate, (_) => updateWindow()),
+      ever(daily.visibleMonth, (_) => updateWindow()),
+      ever(daily.showMonth, (_) => updateWindow()),
+    ]);
+    updateWindow();
   }
 
   @override
   void dispose() {
+    for (final worker in _historyWorkers) {
+      worker.dispose();
+    }
     daily.confirmDateChange = null;
     super.dispose();
   }
@@ -146,7 +161,11 @@ class _DailyLogViewState extends State<DailyLogView> {
     final events =
         logs.where((e) => dailyDate(e.occurredAt.toLocal()) == day).toList()
           ..sort((a, b) => a.occurredAt.compareTo(b.occurredAt));
-    final state = seizures.screenState.value;
+    final state = seizures.historyLoading.value
+        ? GenericScreenStates.loading
+        : seizures.historyError.value != null
+        ? GenericScreenStates.error
+        : seizures.screenState.value;
     final bool known = state == GenericScreenStates.loaded;
     final Set<DateTime> checkIns = daily.checkInDates.toSet();
     final Map<DateTime, int> counts = <DateTime, int>{};

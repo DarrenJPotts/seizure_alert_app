@@ -249,8 +249,9 @@ class _RemindersViewState extends State<RemindersView> {
               ],
             ),
           ],
-          Row(
+          Wrap(
             spacing: Dimensions.ten,
+            runSpacing: Dimensions.twelve,
             children: <Widget>[
               NeuSmallPill(
                 label: 'Edit',

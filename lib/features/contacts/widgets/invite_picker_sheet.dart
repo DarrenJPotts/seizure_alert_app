@@ -245,6 +245,7 @@ class _InvitePickerSheetState extends State<InvitePickerSheet> {
         if (widget.onRegenerate != null)
           NeuActionPill(
             label: _isRegenerating ? 'Generating…' : 'Generate new code',
+            primary: false,
             icon: Icons.refresh,
             size: 15,
             weight: FontWeight.w600,
@@ -252,6 +253,7 @@ class _InvitePickerSheetState extends State<InvitePickerSheet> {
           ),
         NeuActionPill(
           label: 'Done',
+          primary: true,
           size: 17,
           minHeight: 56,
           onPressed: () => Get.back(),

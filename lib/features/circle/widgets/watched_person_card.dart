@@ -176,6 +176,9 @@ class WatchedStatusLine extends StatelessWidget {
       context,
     ).textTheme.bodyMedium?.copyWith(color: ink.withValues(alpha: 0.7));
 
+    if (person.status == WatchedPersonStatus.unknown) {
+      return Text('Status not refreshed', style: style);
+    }
     switch (person.status) {
       case WatchedPersonStatus.sos:
         return LiveStatusLabel(
@@ -201,6 +204,7 @@ class WatchedStatusLine extends StatelessWidget {
           ],
         );
 
+      case WatchedPersonStatus.unknown:
       case WatchedPersonStatus.monitoring:
         return LiveStatusLabel(
           label: 'All clear',

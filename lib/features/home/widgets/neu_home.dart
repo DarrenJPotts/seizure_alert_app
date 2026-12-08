@@ -568,6 +568,8 @@ class _NeuLookOutCardState extends State<NeuLookOutCard> {
         return 'Heads Up sent${p.headsUpAt == null ? '' : ' · ${relativeTime(p.headsUpAt!)}'}';
       case WatchedPersonStatus.monitoring:
         return 'All clear';
+      case WatchedPersonStatus.unknown:
+        return 'Status not refreshed';
     }
   }
 

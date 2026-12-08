@@ -89,10 +89,12 @@ class AlertHistoryViewModel extends GetxController {
         );
   }
 
-  Future<void> _loadReceived() async {
+  Future<void> _loadReceived({bool forceRefresh = false}) async {
     final int request = ++_generation;
     _publish();
-    final result = await _caregiverService.getAlertHistory();
+    final result = await _caregiverService.getAlertHistory(
+      forceRefresh: forceRefresh,
+    );
     if (isClosed || request != _generation) return;
     _receivedLoaded = true;
     if (!result.isSuccess || result.data == null) {
@@ -144,7 +146,7 @@ class AlertHistoryViewModel extends GetxController {
       _listenToSent();
     }
     _receivedLoaded = false;
-    await _loadReceived();
+    await _loadReceived(forceRefresh: true);
   }
 
   @override

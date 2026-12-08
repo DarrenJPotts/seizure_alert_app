@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:seizure_app/core/services/caregiver_service.dart';
 import 'package:seizure_app/core/services/firebase_collections_service.dart';
 import 'package:seizure_app/core/dtos/watched_person_dto.dart';
@@ -9,6 +10,41 @@ import 'package:seizure_app/core/dtos/watched_person_dto.dart';
 class UnusedFunctions extends Fake implements FirebaseFunctions {}
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+  test('restored membership excludes live facts and other accounts', () async {
+    String? owner = 'A';
+    final service = CaregiverService(
+      UnusedFunctions(),
+      currentUid: () => owner,
+      loadWatchList: () async => WatchListDto(
+        people: [
+          WatchedPersonDto(
+            ownerId: 'person',
+            ownerName: 'Person',
+            contactId: 'contact',
+            status: WatchedPersonStatus.sos,
+            activeAlertId: 'live-alert',
+            ownerPhone: 'private-phone',
+            headsUpNote: 'private-note',
+          ),
+        ],
+        recentActivity: [],
+      ),
+    );
+    await service.getPeopleIWatch();
+    service.invalidateWatchList();
+    final restored = (await service.restoreMembership())!.people.single;
+    expect(restored.ownerName, 'Person');
+    expect(restored.status, WatchedPersonStatus.unknown);
+    expect(restored.activeAlertId, isNull);
+    expect(restored.ownerPhone, isNull);
+    expect(restored.headsUpNote, isNull);
+    owner = 'B';
+    expect(await service.restoreMembership(), isNull);
+    owner = null;
+    expect(await service.restoreMembership(), isNull);
+  });
   test(
     'profile edits and email sync preserve safety plan, consent and token',
     () async {

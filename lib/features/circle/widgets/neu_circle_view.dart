@@ -373,6 +373,7 @@ class _WatchedRow extends StatelessWidget {
       WatchedPersonStatus.sos => ('SOS', NeuMark.sos),
       WatchedPersonStatus.headsUp => ('Heads Up', NeuMark.ink),
       WatchedPersonStatus.monitoring => ('Ready', NeuMark.ok),
+      WatchedPersonStatus.unknown => ('Not refreshed', NeuMark.hollow),
     };
     return NeuRowButton(
       tile: tile,

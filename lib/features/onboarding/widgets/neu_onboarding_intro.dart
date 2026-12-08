@@ -19,8 +19,8 @@ class NeuOnboardingIntro extends StatelessWidget {
   @override
   Widget build(BuildContext context) => NeuOnboardingPage(
     top: Dimensions.sixteen,
-    gap: Dimensions.twentyEight,
-    footerGap: Dimensions.sixteen,
+    gap: Dimensions.sixteen,
+    footerGap: Dimensions.ten,
     body: <Widget>[
       const Align(alignment: Alignment.centerLeft, child: NeuWordmark()),
       const Center(child: _NeuSosMark()),
@@ -29,14 +29,14 @@ class NeuOnboardingIntro extends StatelessWidget {
         subtitle:
             'Alert your Circle in one tap, keep a clear record, and plan '
             'ahead together.',
-        size: 34,
+        size: 28,
         gap: Dimensions.ten,
         subtitleSize: 16,
         lineHeight: 1.1,
       ),
       Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: Dimensions.sixteen,
+        spacing: Dimensions.ten,
         children: <Widget>[for (final point in points) _Point(point: point)],
       ),
     ],
@@ -114,15 +114,6 @@ class _Point extends StatelessWidget {
                   point.title,
                   style: neuText(context, 16, weight: FontWeight.w700),
                 ),
-                Text(
-                  point.detail,
-                  style: neuText(
-                    context,
-                    14,
-                    color: context.neuMuted,
-                    height: 1.45,
-                  ),
-                ),
               ],
             ),
           ),
@@ -170,7 +161,7 @@ class _NeuSosMarkState extends State<_NeuSosMark>
     final bool still = MediaQuery.disableAnimationsOf(context);
     return ExcludeSemantics(
       child: SizedBox.square(
-        dimension: 220,
+        dimension: 128,
         child: NeuWell(
           circle: true,
           depth: Dimensions.twelve,
@@ -195,8 +186,8 @@ class _NeuSosMarkState extends State<_NeuSosMark>
               CustomPaint(
                 foregroundPainter: _DiscHighlightPainter(),
                 child: Container(
-                  width: 152,
-                  height: 152,
+                  width: 96,
+                  height: 96,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
@@ -208,7 +199,7 @@ class _NeuSosMarkState extends State<_NeuSosMark>
                     textScaler: TextScaler.noScaling,
                     style: neuText(
                       context,
-                      52,
+                      34,
                       weight: FontWeight.w700,
                       color: context.design.onAccent,
                       height: 1,

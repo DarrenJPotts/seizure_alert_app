@@ -516,7 +516,10 @@ class _NeuTextFieldState extends State<NeuTextField> {
     );
     final Widget field = Container(
       foregroundDecoration: BoxDecoration(
-        border: Border.all(color: border, width: 1.5),
+        border: Border.all(
+          color: _focus.hasFocus ? border : Colors.transparent,
+          width: 1.5,
+        ),
         borderRadius: BorderRadius.circular(Dimensions.eighteen),
       ),
       child: NeuWell(

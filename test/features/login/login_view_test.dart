@@ -1,3 +1,4 @@
+import 'package:seizure_app/core/widgets/neu/neu.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
@@ -32,24 +33,21 @@ void main() {
 
       expect(find.text('Welcome back'), findsOneWidget);
       expect(find.text('Forgot password?'), findsOneWidget);
-      ElevatedButton signIn() => tester.widget<ElevatedButton>(
+      NeuPressable signIn() => tester.widget<NeuPressable>(
         find.ancestor(
           of: find.text('Sign in'),
-          matching: find.byType(ElevatedButton),
+          matching: find.byType(NeuPressable),
         ),
       );
-      expect(signIn().onPressed, isNull);
+      expect(signIn().onTap, isNull);
 
       await tester.enterText(
-        find.widgetWithText(TextField, 'Email'),
+        find.byType(TextField).at(0),
         'thandi@example.com',
       );
-      await tester.enterText(
-        find.widgetWithText(TextField, 'Password'),
-        'anything',
-      );
+      await tester.enterText(find.byType(TextField).at(1), 'anything');
       await tester.pump();
-      expect(signIn().onPressed, isNotNull);
+      expect(signIn().onTap, isNotNull);
 
       final ColorScheme scheme = Theme.of(
         tester.element(find.text('Sign in')),
@@ -60,7 +58,7 @@ void main() {
           matching: find.byType(RichText),
         ),
       );
-      expect(label.text.style?.color, scheme.onPrimary);
+      expect(label.text.style?.color, scheme.onSurface);
       expect(scheme.onPrimary, isNot(scheme.primary));
       expect(tester.takeException(), isNull);
     });

@@ -1,3 +1,4 @@
+import 'package:seizure_app/core/widgets/neu/neu.dart';
 // ignore_for_file: must_call_super
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -115,7 +116,7 @@ void main() {
     );
     expect(find.bySemanticsLabel('Send SOS alert'), findsNothing);
 
-    await tester.tap(find.widgetWithText(ElevatedButton, 'Turn on SOS'));
+    await tester.tap(find.text('Turn on SOS'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
@@ -155,7 +156,7 @@ void main() {
     await pumpSos(tester);
 
     expect(find.bySemanticsLabel('Send SOS alert'), findsOneWidget);
-    expect(find.text('Tap to send SOS'), findsOneWidget);
+    expect(find.text('Tap for help'), findsOneWidget);
     expect(
       find.text('Alerts Mom and Jordan. 10 seconds to cancel.'),
       findsOneWidget,
@@ -163,7 +164,7 @@ void main() {
     expect(find.text('Heads Up — I feel off'), findsOneWidget);
 
     // The prompt is part of the target: tapping it starts the countdown.
-    await tester.tap(find.text('Tap to send SOS'));
+    await tester.tap(find.text('Tap for help'));
     await tester.pump();
     expect(find.text('SOS COUNTDOWN'), findsOneWidget);
     final TestGesture hold = await tester.startGesture(
@@ -194,7 +195,7 @@ void main() {
     await pumpSos(tester);
 
     final TestGesture press = await tester.startGesture(
-      tester.getCenter(find.text('SOS')),
+      tester.getCenter(find.bySemanticsLabel('Send SOS alert')),
     );
     await press.moveBy(const Offset(40, 0));
     await press.moveBy(const Offset(-25, 20));
@@ -217,7 +218,7 @@ void main() {
     await pumpSos(tester);
 
     final TestGesture press = await tester.startGesture(
-      tester.getCenter(find.text('SOS')),
+      tester.getCenter(find.bySemanticsLabel('Send SOS alert')),
     );
     await press.moveBy(const Offset(150, 0));
     await press.up();
@@ -237,7 +238,7 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.text('Tap to record SOS'), findsOneWidget);
+    expect(find.text('Tap to record'), findsOneWidget);
   });
 
   testWidgets('idle SOS fits at 200% text', (tester) async {
@@ -265,10 +266,12 @@ void main() {
 
         expect(find.text('00:42'), findsOneWidget);
         expect(find.text('I’m having a seizure'), findsOneWidget);
-        final Finder call = find.widgetWithText(
-          ElevatedButton,
-          'Call emergency services · 112',
-        );
+        final Finder call = find
+            .ancestor(
+              of: find.text('Call emergency services · 112'),
+              matching: find.byType(NeuPressable),
+            )
+            .first;
         expect(call, findsOneWidget);
         expect(
           tester.getSize(call).height,
@@ -349,25 +352,26 @@ void main() {
     expect(calls, <bool>[true, false]);
   });
 
-  testWidgets('neumorphic SOS has a title row, a status pill and the disc caption', (
-    tester,
-  ) async {
-    await setUpShell(sosOff: false);
-    contacts.contacts.assignAll(<ContactDto>[_contact('a', 'Mom')]);
-    await pumpSos(
-      tester,
-      theme: AppTheme.lightFor(AppDesignStyle.neumorphic),
-    );
-    expect(find.text('Ready · 1 in your Circle'), findsOneWidget);
-    expect(find.text('Tap for help'), findsOneWidget);
-    expect(find.byTooltip('Alert history'), findsOneWidget);
-    expect(find.text('Tap to send SOS'), findsNothing);
+  testWidgets(
+    'neumorphic SOS has a title row, a status pill and the disc caption',
+    (tester) async {
+      await setUpShell(sosOff: false);
+      contacts.contacts.assignAll(<ContactDto>[_contact('a', 'Mom')]);
+      await pumpSos(
+        tester,
+        theme: AppTheme.lightFor(AppDesignStyle.neumorphic),
+      );
+      expect(find.text('Connected · 1 in your Circle'), findsOneWidget);
+      expect(find.text('Tap for help'), findsOneWidget);
+      expect(find.byTooltip('Alert history'), findsOneWidget);
+      expect(find.text('Tap to send SOS'), findsNothing);
 
-    contacts.contacts.clear();
-    await tester.pump();
-    expect(find.text('Nobody to alert yet'), findsOneWidget);
-    expect(find.text('Tap to record'), findsOneWidget);
-  });
+      contacts.contacts.clear();
+      await tester.pump();
+      expect(find.text('Nobody to alert yet'), findsOneWidget);
+      expect(find.text('Tap to record'), findsOneWidget);
+    },
+  );
 
   testWidgets('neumorphic SOS fits at 200% text', (tester) async {
     await setUpShell(sosOff: false);

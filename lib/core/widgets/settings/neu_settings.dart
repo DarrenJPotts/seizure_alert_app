@@ -481,34 +481,8 @@ class NeuKnob extends StatelessWidget {
   final bool value;
 
   @override
-  Widget build(BuildContext context) => ExcludeSemantics(
-    child: SizedBox(
-      width: 54,
-      height: 32,
-      child: NeuWell(
-        radius: 16,
-        depth: 4,
-        color: context.neuBg,
-        child: Padding(
-          padding: const EdgeInsets.all(Dimensions.four),
-          child: AnimatedAlign(
-            duration: _motion(context, 200),
-            curve: const Cubic(0.2, 0.8, 0.2, 1),
-            alignment: value ? Alignment.centerRight : Alignment.centerLeft,
-            child: Container(
-              width: 24,
-              height: 24,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: value ? context.neuFg : context.neuFaint,
-                boxShadow: context.neuRaise(2, 4),
-              ),
-            ),
-          ),
-        ),
-      ),
-    ),
-  );
+  Widget build(BuildContext context) =>
+      ExcludeSemantics(child: NeuSwitchTrack(value: value));
 }
 
 /// A whole-row switch (board `role="switch"` rows).
@@ -755,8 +729,8 @@ class NeuToggleChip extends StatelessWidget {
 
 // -------------------------------------------------------------- Buttons
 
-/// A raised pill: primary 56 tall at 17px bold, secondary 52 at 15px
-/// semibold (board sheet actions). Flat and faint when disabled.
+/// Primary actions use a raised neumorphic surface; secondary actions are text
+/// buttons. Destructive actions use red text. All press inset.
 class NeuActionButton extends StatelessWidget {
   const NeuActionButton({
     super.key,
@@ -790,9 +764,13 @@ class NeuActionButton extends StatelessWidget {
         ? context.neuFaint
         : danger
         ? context.neuDanger
-        : context.neuFg;
+        : primary
+        ? context.neuFg
+        : context.neuMuted;
     return NeuPressable(
       radius: Dimensions.circular,
+      offset: primary ? 4 : 0,
+      blur: primary ? 8 : 0,
       minHeight: primary ? 56 : 52,
       heavyHaptic: heavyHaptic,
       semanticLabel: busy ? label : null,
@@ -1008,9 +986,9 @@ InputDecoration neuFieldDecoration(
         ),
     suffixIcon: suffixIcon,
     suffixIconColor: context.neuMuted,
-    border: border(edge, 1.5),
-    enabledBorder: border(edge, 1.5),
-    disabledBorder: border(context.neuFieldBorder.withValues(alpha: 0.6), 1.5),
+    border: border(error ? edge : Colors.transparent, error ? 1.5 : 0),
+    enabledBorder: border(error ? edge : Colors.transparent, error ? 1.5 : 0),
+    disabledBorder: border(Colors.transparent, 0),
     focusedBorder: border(error ? context.neuDanger : context.neuFocus, 2),
     errorBorder: border(context.neuDanger, 1.5),
     focusedErrorBorder: border(context.neuDanger, 2),
@@ -1075,7 +1053,7 @@ class NeuTextField extends StatelessWidget {
       depth: 4,
       color: context.neuBg,
       child: Semantics(
-        label: label == null ? semanticLabel : null,
+        label: label ?? semanticLabel,
         child: TextField(
           controller: controller,
           enabled: enabled,
@@ -1257,12 +1235,19 @@ class NeuSheetHeader extends StatelessWidget {
         ),
       ),
       const SizedBox(width: Dimensions.twelve),
-      NeuSmallPill(
-        label: 'Close',
-        horizontalPadding: Dimensions.sixteen,
-        onPressed: busy
-            ? null
-            : onClose ?? () => Navigator.of(context).maybePop(),
+      NeuPressable(
+        radius: Dimensions.circular,
+        offset: 0,
+        blur: 0,
+        padding: const EdgeInsets.symmetric(horizontal: Dimensions.sixteen),
+        onTap: busy ? null : onClose ?? () => Navigator.of(context).maybePop(),
+        child: Center(
+          widthFactor: 1,
+          child: Text(
+            'Close',
+            style: context.neuText(15, color: context.neuMuted),
+          ),
+        ),
       ),
     ],
   );

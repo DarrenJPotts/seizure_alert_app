@@ -1,16 +1,8 @@
 import 'package:flutter/material.dart';
 import '../constants/dimensions.dart';
 
-/// The app's visual styles, chosen in Profile › Appearance.
-///
-/// [nothing] ("Dot matrix") uses flat black and white, hairline
-/// outlines, a dot-matrix display face and one red accent. [neumorphic]
-/// ("Neumorphic") is soft UI on a cool grey: the page, cards and buttons
-/// share one colour and are shaped only by a light and a dark shadow, with
-/// inset wells for selected and pressed things; no outlines. It adds a
-/// green "ready" status dot and a blue focus ring. Red is for SOS only in
-/// both. [neumorphic] is the default for users without a saved preference.
-enum AppDesignStyle { neumorphic, nothing }
+/// Neumorphic is the app's only visual style. Light/dark appearance is separate.
+enum AppDesignStyle { neumorphic }
 
 /// Visual choices only. No alert timing, interaction or medical state belongs here.
 @immutable
@@ -20,9 +12,7 @@ class AppDesign extends ThemeExtension<AppDesign> {
   static const defaultStyle = AppDesignStyle.neumorphic;
   final AppDesignStyle style;
 
-  bool get _nothing => style == AppDesignStyle.nothing;
-
-  bool get neumorphic => style == AppDesignStyle.neumorphic;
+  bool get neumorphic => true;
 
   /// The neumorphic page, card and button colour (cool grey).
   static const Color neuLight = Color(0xFFE6EAF0);
@@ -69,63 +59,30 @@ class AppDesign extends ThemeExtension<AppDesign> {
   static Color neuFocus(Brightness b) =>
       b == Brightness.light ? const Color(0xFF3B5BDB) : const Color(0xFF8EA2FF);
 
-  /// Dot-matrix display face used by the Nothing style for big numbers and
-  /// headings (Doto, SIL Open Font License; see assets/fonts/Doto-OFL.txt).
-  static const String dotFontFamily = 'Doto';
-
-  /// Doto's axes: bold dots, fully round like Nothing's own dot-matrix face.
-  static const List<FontVariation> dotVariations = <FontVariation>[
-    FontVariation('wght', 700),
-    FontVariation('ROND', 100),
-  ];
-
-  /// The one accent colour: red, used only for SOS. Dot matrix uses
-  /// Nothing's red (white text 5.2:1); neumorphic a softer red (5.0:1).
-  Color? get accent =>
-      neumorphic ? const Color(0xFFD0303D) : const Color(0xFFD71921);
+  /// Red is reserved for SOS.
+  Color? get accent => const Color(0xFFD0303D);
 
   /// Text and icons on [accent].
   Color get onAccent => Colors.white;
 
   bool get raisedSurfaces => neumorphic;
-  Color pageSurface(ColorScheme scheme) => _nothing
-      ? (scheme.brightness == Brightness.light
-            ? const Color(0xFFF0F0F0)
-            : Colors.black)
-      : (scheme.brightness == Brightness.light ? neuLight : neuDark);
-
-  /// Neumorphic cards are the page colour; their shadows draw the edge.
-  Color panelSurface(ColorScheme scheme) => _nothing
-      ? (scheme.brightness == Brightness.light
-            ? Colors.white
-            : const Color(0xFF111111))
-      : pageSurface(scheme);
-  List<BoxShadow> shadows(Brightness brightness) => _nothing
-      // Flat: outlines instead of shadows.
-      ? const <BoxShadow>[]
-      : neuRaised(brightness);
-  double get cardRadius => _nothing ? Dimensions.twenty : Dimensions.twentyFour;
-  double get featureRadius =>
-      _nothing ? Dimensions.twentyEight : Dimensions.thirtyTwo;
+  Color pageSurface(ColorScheme scheme) =>
+      scheme.brightness == Brightness.light ? neuLight : neuDark;
+  Color panelSurface(ColorScheme scheme) => pageSurface(scheme);
+  List<BoxShadow> shadows(Brightness brightness) => neuRaised(brightness);
+  double get cardRadius => Dimensions.twentyFour;
+  double get featureRadius => Dimensions.thirtyTwo;
   double get navRadius => Dimensions.twentyEight;
-  double get borderWidth => 1;
-  /// Neumorphic cards have no outline: their shadows shape them.
-  double get borderOpacity => _nothing ? 0.16 : 0;
+  double get borderWidth => 0;
+  double get borderOpacity => 0;
   bool get filledCards => false;
   bool get filledSelection => true;
   bool get heroDivider => false;
   double get cardPadding => Dimensions.twenty;
-  /// Gap between sections. Neumorphic uses the design boards' 18.
-  double get sectionGap =>
-      _nothing ? Dimensions.twentyEight : Dimensions.eighteen;
+  double get sectionGap => Dimensions.eighteen;
   double get heroGap => Dimensions.sixteen;
-  double get heroSize => _nothing ? 72 : 64;
-
-  /// A display style in the style's display face, for one-off big numbers
-  /// such as the SOS countdown and elapsed time.
-  TextStyle displayFace(TextStyle base) => _nothing
-      ? base.copyWith(fontFamily: dotFontFamily, fontVariations: dotVariations)
-      : base;
+  double get heroSize => 64;
+  TextStyle displayFace(TextStyle base) => base;
 
   TextTheme applyTypography(TextTheme base) {
     TextStyle? heading(TextStyle? source, {double? size}) => source?.copyWith(
@@ -142,25 +99,7 @@ class AppDesign extends ThemeExtension<AppDesign> {
       titleMedium: heading(base.titleMedium),
       labelLarge: base.labelLarge?.copyWith(fontWeight: FontWeight.w600),
     );
-    if (!_nothing) return standard;
-
-    TextStyle? dot(TextStyle? source) => source?.copyWith(
-      fontFamily: dotFontFamily,
-      fontVariations: dotVariations,
-      fontWeight: FontWeight.w700,
-      letterSpacing: 0.5,
-    );
-    // Dot-matrix for display text only; body copy stays in Red Hat Display
-    // for readability. Small labels are spaced like Nothing OS captions.
-    return standard.copyWith(
-      displayLarge: dot(standard.displayLarge),
-      displayMedium: dot(standard.displayMedium),
-      displaySmall: dot(standard.displaySmall),
-      headlineLarge: dot(standard.headlineLarge),
-      headlineMedium: dot(standard.headlineMedium),
-      headlineSmall: dot(standard.headlineSmall),
-      labelSmall: standard.labelSmall?.copyWith(letterSpacing: 1.2),
-    );
+    return standard;
   }
 
   TextStyle? greetingStyle(TextTheme theme) => theme.headlineMedium;

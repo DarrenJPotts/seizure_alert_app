@@ -60,7 +60,7 @@ class RemindersViewModel extends GetxController with WidgetsBindingObserver {
     }
     loading.value = true;
     error.value = null;
-    final result = await _firestore.getUser(uid);
+    final result = await _firestore.getUser(uid, forceRefresh: true);
     if (isClosed || uid != _uid || generation != _generation) return;
     loading.value = false;
     if (!result.isSuccess || result.data == null) {

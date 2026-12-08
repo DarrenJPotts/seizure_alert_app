@@ -343,7 +343,7 @@ void main() {
     test('watchSeizureLogs emits newest first', () async {
       // HomeViewModel.daysSinceLastSeizure reads index 0 and assumes it is the
       // most recent entry.
-      final DateTime base = DateTime.utc(2026, 1, 1);
+      final DateTime base = DateTime.now().subtract(const Duration(days: 20));
       await service.addSeizureLog(
         Fixtures.seizureLog(id: 'old', occurredAt: base),
       );

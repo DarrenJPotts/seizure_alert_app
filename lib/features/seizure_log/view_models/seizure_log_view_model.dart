@@ -26,6 +26,68 @@ class SeizureLogViewModel extends GetxController {
   final RxList<SeizureLogDto> logs = <SeizureLogDto>[].obs;
   final Rx<GenericScreenStates> screenState = GenericScreenStates.initial.obs;
   final RxBool exporting = false.obs;
+  final historyLoading = false.obs;
+  final historyError = RxnString();
+  final _recentRecords = <SeizureLogDto>[];
+  final _historyRecords = <SeizureLogDto>[];
+  StreamSubscription<List<SeizureLogDto>>? _historySub;
+  DateTime? _historyMonth;
+  int _historyGeneration = 0;
+
+  void _mergeRecords() {
+    logs.assignAll(
+      ({
+        for (final log in [..._recentRecords, ..._historyRecords]) log.id: log,
+      }).values.toList()..sort((a, b) => b.occurredAt.compareTo(a.occurredAt)),
+    );
+  }
+
+  void showLogMonth(DateTime date, {bool force = false}) {
+    final month = DateTime(date.year, date.month);
+    if (!force && month == _historyMonth) return;
+    _historyMonth = month;
+    final generation = ++_historyGeneration;
+    _historySub?.cancel();
+    _historySub = null;
+    historyError.value = null;
+    historyLoading.value = false;
+    if (month.isAfter(FirestoreService.recentLogStart)) {
+      if (_historyRecords.isNotEmpty) {
+        _historyRecords.clear();
+        _mergeRecords();
+      }
+      return;
+    }
+    _historyRecords.clear();
+    _mergeRecords();
+    historyLoading.value = true;
+    try {
+      _historySub = _firestoreService
+          .watchSeizureLogWindow(
+            _uid,
+            month.subtract(const Duration(days: 7)),
+            DateTime(month.year, month.month + 1, 8),
+          )
+          .listen(
+            (records) {
+              if (isClosed || generation != _historyGeneration) return;
+              _historyRecords
+                ..clear()
+                ..addAll(records);
+              _mergeRecords();
+              historyLoading.value = false;
+            },
+            onError: (_) {
+              if (isClosed || generation != _historyGeneration) return;
+              historyError.value = 'Could not load this month. Try again.';
+              historyLoading.value = false;
+            },
+          );
+    } catch (_) {
+      historyError.value = 'Could not load this month. Try again.';
+      historyLoading.value = false;
+    }
+  }
 
   /// The user's recent SOS alerts. An SOS already writes a seizure entry
   /// (marked alertFired); the alert's start and end give that entry's
@@ -54,6 +116,8 @@ class SeizureLogViewModel extends GetxController {
     _logsSub?.cancel();
     _alertsSub?.cancel();
     _init();
+    final month = _historyMonth;
+    if (month != null) showLogMonth(month, force: true);
   }
 
   void _init() {
@@ -63,7 +127,10 @@ class SeizureLogViewModel extends GetxController {
     }
     screenState.value = GenericScreenStates.loading;
     _logsSub = _firestoreService.watchSeizureLogs(_uid).listen((list) {
-      logs.value = list;
+      _recentRecords
+        ..clear()
+        ..addAll(list);
+      _mergeRecords();
       screenState.value = GenericScreenStates.loaded;
     }, onError: (_) => screenState.value = GenericScreenStates.error);
     try {
@@ -173,6 +240,12 @@ class SeizureLogViewModel extends GetxController {
     try {
       final uid = _uid;
       if (uid.isEmpty) return 'Sign in to share your report.';
+      final fullHistory = days == null
+          ? await _firestoreService.getSeizureLogsForExport(uid)
+          : null;
+      if (fullHistory != null && !fullHistory.isSuccess) {
+        return fullHistory.error;
+      }
       final userResult = await _firestoreService.getUser(uid);
       final cycles = includeCycleData
           ? await _firestoreService.getCycleTracking(uid)
@@ -199,7 +272,7 @@ class SeizureLogViewModel extends GetxController {
       final result = await _reportService.shareClinicalReport(
         user: userResult.data,
         logs: period == null
-            ? List<SeizureLogDto>.from(logs)
+            ? List<SeizureLogDto>.from(fullHistory!.data ?? [])
             : List<SeizureLogDto>.from(period.current),
         sharePositionOrigin: sharePositionOrigin,
         includeCycleData: includeCycleData,
@@ -255,6 +328,8 @@ class SeizureLogViewModel extends GetxController {
 
   @override
   void onClose() {
+    ++_historyGeneration;
+    _historySub?.cancel();
     _logsSub?.cancel();
     _alertsSub?.cancel();
     super.onClose();

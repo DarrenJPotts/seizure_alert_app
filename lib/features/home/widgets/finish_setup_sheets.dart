@@ -131,14 +131,21 @@ class _SheetTitle extends StatelessWidget {
 /// Neumorphic sheet action (board): a raised pill, 56 high, 17px bold.
 /// Flat with faint text while disabled.
 class _NeuSheetButton extends StatelessWidget {
-  const _NeuSheetButton({required this.label, required this.onPressed});
+  const _NeuSheetButton({
+    required this.label,
+    required this.onPressed,
+    this.primary = true,
+  });
 
   final String label;
   final VoidCallback? onPressed;
+  final bool primary;
 
   @override
   Widget build(BuildContext context) => NeuPressable(
     radius: Dimensions.circular,
+    offset: primary ? 4 : 0,
+    blur: primary ? 8 : 0,
     minHeight: 56,
     padding: const EdgeInsets.symmetric(
       horizontal: Dimensions.twenty,
@@ -154,7 +161,11 @@ class _NeuSheetButton extends StatelessWidget {
           style: context.neuText(
             17,
             weight: FontWeight.w700,
-            color: onPressed == null ? context.neuFaint : context.neuFg,
+            color: onPressed == null
+                ? context.neuFaint
+                : primary
+                ? context.neuFg
+                : context.neuMuted,
           ),
         ),
       ),
@@ -237,6 +248,7 @@ class _CircleSheet extends StatelessWidget {
                 ),
               _NeuSheetButton(
                 label: 'Add someone',
+                primary: ready.isEmpty,
                 onPressed: () {
                   Get.back<void>();
                   _openAddContact();
@@ -401,7 +413,10 @@ class _PermissionSheet extends StatelessWidget {
                 onPressed: busy ? null : go,
               ),
               if (!on)
-                _NeuSheetTextAction(label: 'Not now', onPressed: Get.back<void>),
+                _NeuSheetTextAction(
+                  label: 'Not now',
+                  onPressed: Get.back<void>,
+                ),
             ],
           );
         }

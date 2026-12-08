@@ -286,7 +286,7 @@ class _MedicalCardSheetState extends State<_MedicalCardSheet> {
     if (uid != null) {
       try {
         result = await FirestoreService.instance()
-            .getUser(uid)
+            .getUser(uid, forceRefresh: true)
             .timeout(const Duration(seconds: 8));
       } catch (_) {
         result = null;

@@ -68,6 +68,7 @@ class NeuActionPill extends StatelessWidget {
     this.color,
     this.child,
     this.semanticLabel,
+    this.primary,
   });
 
   final String label;
@@ -84,14 +85,18 @@ class NeuActionPill extends StatelessWidget {
   /// Replaces the label, for a progress indicator while saving.
   final Widget? child;
   final String? semanticLabel;
+  final bool? primary;
 
   @override
   Widget build(BuildContext context) {
+    final bool raised = primary != false;
     final Color ink = onPressed == null
         ? context.neuFaint
-        : color ?? context.neuFg;
+        : color ?? (raised ? context.neuFg : context.neuMuted);
     return NeuPressable(
       radius: Dimensions.circular,
+      offset: raised ? 4 : 0,
+      blur: raised ? 8 : 0,
       minHeight: minHeight,
       semanticLabel: semanticLabel,
       padding: EdgeInsets.symmetric(
@@ -515,6 +520,7 @@ class NeuSheetHeader extends StatelessWidget {
       ),
       NeuActionPill(
         label: 'Close',
+        primary: false,
         horizontalPadding: Dimensions.sixteen,
         onPressed: onClose,
       ),
@@ -576,6 +582,7 @@ Future<bool> showNeuConfirm(
                 ),
                 NeuActionPill(
                   label: cancelLabel,
+                  primary: danger,
                   minHeight: 56,
                   fontSize: 16,
                   weight: FontWeight.w700,
@@ -583,6 +590,7 @@ Future<bool> showNeuConfirm(
                 ),
                 NeuActionPill(
                   label: confirmLabel,
+                  primary: !danger,
                   minHeight: 56,
                   fontSize: 16,
                   weight: FontWeight.w700,

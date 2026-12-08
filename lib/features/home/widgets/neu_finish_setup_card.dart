@@ -183,7 +183,7 @@ class _StatusPill extends StatelessWidget {
   );
 }
 
-class _Card extends StatelessWidget {
+class _Card extends StatefulWidget {
   const _Card({
     required this.vm,
     required this.items,
@@ -201,13 +201,30 @@ class _Card extends StatelessWidget {
   final String doneText;
 
   @override
+  State<_Card> createState() => _CardState();
+}
+
+class _CardState extends State<_Card> {
+  bool expanded = false;
+  FinishSetupViewModel get vm => widget.vm;
+  List<SetupItem> get items => widget.items;
+  List<SetupItem> get counted => widget.counted;
+  int get done => widget.done;
+  bool get allDone => widget.allDone;
+  String get doneText => widget.doneText;
+
+  @override
   Widget build(BuildContext context) {
     final int total = counted.length;
     final int left = total - done;
     // All done: only the optional extras nobody has done yet stay listed.
-    final List<SetupItem> shown = allDone
-        ? items.where((SetupItem i) => i.optional && !i.done).toList()
+    final available = allDone
+        ? items.where((i) => i.optional && !i.done).toList()
         : items;
+    final next =
+        available.where((i) => !i.done && !i.optional).firstOrNull ??
+        available.where((i) => !i.done).firstOrNull;
+    final List<SetupItem> shown = expanded ? available : [?next];
     final bool tiles = shown.length <= 4;
     final String sub = allDone
         ? (shown.isNotEmpty
@@ -352,6 +369,11 @@ class _Card extends StatelessWidget {
                         : () => openSetupItem(context, vm, shown[i]),
                   ),
               ],
+            ),
+          if (available.length > shown.length || expanded)
+            TextButton(
+              onPressed: () => setState(() => expanded = !expanded),
+              child: Text(expanded ? 'Show less' : 'Show all setup steps'),
             ),
         ],
       ),

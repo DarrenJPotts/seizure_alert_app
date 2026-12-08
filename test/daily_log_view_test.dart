@@ -1,3 +1,4 @@
+import 'package:seizure_app/core/widgets/neu/neu.dart';
 import 'package:seizure_app/core/dtos/alert_dto.dart';
 import 'package:seizure_app/core/dtos/result_dto.dart';
 import 'package:seizure_app/features/daily_log/widgets/daily_check_in_card.dart';
@@ -184,7 +185,7 @@ void main() {
     await settleSave(tester);
     expect(vm.entry.value!.sleepMinutes, 420);
     expect(vm.entry.value!.mood, 'good');
-    expect(find.text('Saved ✓'), findsOneWidget);
+    expect(find.text('Saved'), findsOneWidget);
 
     // Tapping the chosen option clears it; nothing else is stored instead.
     await tester.tap(option('Mood', 'Good'));
@@ -232,7 +233,7 @@ void main() {
       (await store.getDailyLog('owner', DateTime(2026, 10, 22))).data!.stress,
       'low',
     );
-    expect(find.text('Saved ✓'), findsOneWidget);
+    expect(find.text('Saved'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -417,7 +418,7 @@ void main() {
     seizures.sosAlerts.assignAll(await store.watchRecentAlerts('owner').first);
     await tester.pumpWidget(app());
     await tester.pumpAndSettle();
-    expect(find.text('FROM SOS'), findsOneWidget);
+    expect(find.text('From SOS'), findsOneWidget);
     expect(find.text('Add details'), findsOneWidget);
     expect(find.textContaining('SOS timer 1:42'), findsOneWidget);
     await tester.tap(find.text('Add details'));
@@ -475,9 +476,10 @@ void main() {
     expect(vm.selectedDate.value, DateTime(2026, 10, 23));
     expect(
       tester
-          .widget<IconButton>(
+          .widget<NeuIconButton>(
             find.byWidgetPredicate(
-              (widget) => widget is IconButton && widget.tooltip == 'Next week',
+              (widget) =>
+                  widget is NeuIconButton && widget.tooltip == 'Next week',
             ),
           )
           .onPressed,
@@ -547,7 +549,7 @@ void main() {
     await reveal(tester, find.text('+ Add a note'));
     await tester.tap(find.text('+ Add a note'));
     await tester.pumpAndSettle();
-    final note = find.widgetWithText(TextField, 'Note');
+    final note = find.byType(TextField).last;
     await tester.enterText(note, 'Fictional daily note');
     tester.view.viewInsets = const FakeViewPadding(bottom: 300);
     await tester.pumpAndSettle();

@@ -76,6 +76,7 @@ class CircleInviteView extends GetView<CircleInviteViewModel> {
               const SizedBox(height: Dimensions.ten),
               NeuActionPill(
                 label: 'Decline',
+                primary: false,
                 size: 15,
                 weight: FontWeight.w600,
                 onPressed: controller.isResponding.value

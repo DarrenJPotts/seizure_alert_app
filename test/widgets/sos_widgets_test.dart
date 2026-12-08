@@ -358,7 +358,7 @@ void main() {
       expect(find.text('Push notifications only'), findsOneWidget);
     });
 
-    testWidgets('collapses to three avatars plus an overflow badge', (
+    testWidgets('summarizes all five contacts in the compact readiness card', (
       WidgetTester tester,
     ) async {
       await tester.pumpWidget(
@@ -373,7 +373,8 @@ void main() {
       );
 
       expect(find.text('5 contacts set to receive alerts'), findsOneWidget);
-      expect(find.text('+2'), findsOneWidget);
+      expect(find.text('Push notifications only'), findsOneWidget);
+      expect(find.text('+2'), findsNothing);
     });
 
     testWidgets('shows no overflow badge at exactly three contacts', (

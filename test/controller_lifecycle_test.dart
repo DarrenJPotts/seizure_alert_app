@@ -36,6 +36,7 @@ class _DelayedFirestore extends FirestoreService {
   Future<ResultDto<UserDto>> getUser(
     String uid, {
     bool requireCompleteProfile = false,
+    bool forceRefresh = false,
   }) => completion.future;
 }
 
