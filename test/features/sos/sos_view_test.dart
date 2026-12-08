@@ -349,24 +349,44 @@ void main() {
     expect(calls, <bool>[true, false]);
   });
 
-  testWidgets('neumorphic SOS has a title row, a status pill and the disc caption', (
-    tester,
-  ) async {
-    await setUpShell(sosOff: false);
-    contacts.contacts.assignAll(<ContactDto>[_contact('a', 'Mom')]);
-    await pumpSos(
-      tester,
-      theme: AppTheme.lightFor(AppDesignStyle.neumorphic),
-    );
-    expect(find.text('Ready · 1 in your Circle'), findsOneWidget);
-    expect(find.text('Tap for help'), findsOneWidget);
-    expect(find.byTooltip('Alert history'), findsOneWidget);
-    expect(find.text('Tap to send SOS'), findsNothing);
+  testWidgets(
+    'neumorphic SOS has a title row, a status pill and the disc caption',
+    (tester) async {
+      await setUpShell(sosOff: false);
+      contacts.contacts.assignAll(<ContactDto>[_contact('a', 'Mom')]);
+      await pumpSos(
+        tester,
+        theme: AppTheme.lightFor(AppDesignStyle.neumorphic),
+      );
+      expect(find.text('Ready · 1 in your Circle'), findsOneWidget);
+      expect(find.text('Tap for help'), findsOneWidget);
+      expect(find.byTooltip('Alert history'), findsOneWidget);
+      expect(find.text('Tap to send SOS'), findsNothing);
 
-    contacts.contacts.clear();
+      contacts.contacts.clear();
+      await tester.pump();
+      expect(find.text('Nobody to alert yet'), findsOneWidget);
+      expect(find.text('Tap to record'), findsOneWidget);
+    },
+  );
+
+  testWidgets('neumorphic SOS with nobody to alert warns once', (tester) async {
+    await setUpShell(sosOff: false);
+    await pumpSos(tester, theme: AppTheme.lightFor(AppDesignStyle.neumorphic));
+    expect(
+      find.text('No one will be notified. SOS will be recorded only.'),
+      findsOneWidget,
+    );
+    expect(
+      find.text('Add a contact and turn on their alerts so someone is told.'),
+      findsOneWidget,
+    );
+    // The Safety setup card would say it again, so it is hidden.
+    expect(find.text('No emergency contacts are set up.'), findsNothing);
+
+    contacts.contacts.assignAll(<ContactDto>[_contact('a', 'Mom')]);
     await tester.pump();
-    expect(find.text('Nobody to alert yet'), findsOneWidget);
-    expect(find.text('Tap to record'), findsOneWidget);
+    expect(find.text('SAFETY SETUP'), findsOneWidget);
   });
 
   testWidgets('neumorphic SOS fits at 200% text', (tester) async {
