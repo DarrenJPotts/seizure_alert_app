@@ -20,6 +20,7 @@ import 'package:seizure_app/features/home/widgets/upcoming_reminder_card.dart';
 import 'package:seizure_app/features/reminders/view_models/reminders_view_model.dart';
 import 'package:seizure_app/features/home/widgets/greeting_widget.dart';
 import 'package:seizure_app/features/home/widgets/completed_setup_dismissible.dart';
+import 'package:seizure_app/features/home/widgets/neu_finish_setup_card.dart';
 import 'package:seizure_app/features/home/view_models/finish_setup_view_model.dart';
 import 'package:seizure_app/core/dtos/user_dto.dart';
 
@@ -120,6 +121,11 @@ void main() {
               )
               .first;
           final setup = find.byType(CompletedSetupDismissible);
+          // In Neumorphic a completed card's optional extras sit below it,
+          // so the setup block ends below them.
+          final setupBlock = style == AppDesignStyle.neumorphic
+              ? find.byType(NeuFinishSetupCard)
+              : setup;
           if (!initiallyHidden) {
             expect(find.text("You're all set"), findsOneWidget);
             expect(
@@ -127,7 +133,8 @@ void main() {
               closeTo(gap, 0.01),
             );
             expect(
-              tester.getTopLeft(summary).dy - tester.getBottomLeft(setup).dy,
+              tester.getTopLeft(summary).dy -
+                  tester.getBottomLeft(setupBlock).dy,
               closeTo(gap, 0.01),
             );
             await tester.drag(find.byType(Dismissible), const Offset(-800, 0));
@@ -151,7 +158,7 @@ void main() {
             closeTo(gap, 0.01),
           );
           expect(
-            tester.getTopLeft(summary).dy - tester.getBottomLeft(setup).dy,
+            tester.getTopLeft(summary).dy - tester.getBottomLeft(setupBlock).dy,
             closeTo(gap, 0.01),
           );
           expect(tester.takeException(), isNull);
