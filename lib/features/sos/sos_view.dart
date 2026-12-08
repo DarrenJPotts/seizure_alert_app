@@ -549,13 +549,17 @@ class SosView extends StatelessWidget {
           Obx(() => _whoLine(context, contactsVm)),
           const SizedBox(height: Dimensions.twelve),
           Obx(
-            () => SosContactsSummary(
-              contacts: contactsVm.contacts.toList(),
-              onAddContact: () => viewModel.changePage(AppTab.circle),
-              onOpenSetup: () => Get.toNamed(AppRoutes.safetyReadiness),
-            ),
+            () => _nobodyToAlert(contactsVm)
+                ? const SizedBox.shrink()
+                : Padding(
+                    padding: const EdgeInsets.only(bottom: Dimensions.twelve),
+                    child: SosContactsSummary(
+                      contacts: contactsVm.contacts.toList(),
+                      onAddContact: () => viewModel.changePage(AppTab.circle),
+                      onOpenSetup: () => Get.toNamed(AppRoutes.safetyReadiness),
+                    ),
+                  ),
           ),
-          const SizedBox(height: Dimensions.twelve),
           Obx(() {
             final HeadsUpViewModel headsUpVm = HeadsUpViewModel.instance();
             if (headsUpVm.activeHeadsUp.value != null) {
@@ -654,13 +658,17 @@ class SosView extends StatelessWidget {
           Obx(() => _neuWhoLine(context, contactsVm)),
           gap,
           Obx(
-            () => SosContactsSummary(
-              contacts: contactsVm.contacts.toList(),
-              onAddContact: () => viewModel.changePage(AppTab.circle),
-              onOpenSetup: () => Get.toNamed(AppRoutes.safetyReadiness),
-            ),
+            () => _nobodyToAlert(contactsVm)
+                ? const SizedBox.shrink()
+                : Padding(
+                    padding: const EdgeInsets.only(bottom: Dimensions.eighteen),
+                    child: SosContactsSummary(
+                      contacts: contactsVm.contacts.toList(),
+                      onAddContact: () => viewModel.changePage(AppTab.circle),
+                      onOpenSetup: () => Get.toNamed(AppRoutes.safetyReadiness),
+                    ),
+                  ),
           ),
-          gap,
           Obx(() {
             final HeadsUpViewModel headsUpVm = HeadsUpViewModel.instance();
             if (headsUpVm.activeHeadsUp.value != null) {
@@ -701,6 +709,17 @@ class SosView extends StatelessWidget {
       alignment: Alignment.centerLeft,
       child: NeuStatusPill(text: text, dot: dot),
     );
+  }
+
+  /// True once the Circle has loaded and nobody would get an SOS. The
+  /// warning under the disc then says so with an "Add a contact" button, so
+  /// the Safety setup card, which would say it again, is hidden.
+  bool _nobodyToAlert(ContactsViewModel contactsVm) {
+    final GenericScreenStates state = contactsVm.screenState.value;
+    return state != GenericScreenStates.initial &&
+        state != GenericScreenStates.loading &&
+        state != GenericScreenStates.error &&
+        !contactsVm.contacts.any((ContactDto c) => c.isPushReady);
   }
 
   /// Neumorphic: the faint line under the disc saying who is alerted; with
@@ -760,8 +779,8 @@ class SosView extends StatelessWidget {
                   const SizedBox(width: Dimensions.twelve),
                   Expanded(
                     child: Text(
-                      'Nobody will be notified if you press SOS. Add a '
-                      'contact and turn on their alerts.',
+                      'Add a contact and turn on their alerts so someone '
+                      'is told.',
                       style: neuSosText(
                         context,
                         15,

@@ -61,7 +61,7 @@ class NeuAlertHistoryRow extends StatelessWidget {
                   alertIconForType(alert.type),
                   size: 20,
                   color: alert.type == AlertType.sos
-                      ? context.neuSos
+                      ? context.neuSosInk
                       : context.neuFg,
                 ),
               ),

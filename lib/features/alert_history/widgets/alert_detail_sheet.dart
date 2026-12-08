@@ -135,7 +135,7 @@ extension on AlertDetailSheet {
                         alertIconForType(alert.type),
                         size: 22,
                         color: alert.type == AlertType.sos
-                            ? context.neuSos
+                            ? context.neuSosInk
                             : context.neuFg,
                       ),
                     ),

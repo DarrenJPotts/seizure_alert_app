@@ -34,6 +34,12 @@ extension NeuTokens on BuildContext {
   Color get neuOk => AppDesign.neuOk(_b);
   Color get neuSos => design.accent ?? neuFg;
 
+  /// SOS red for text and icons on the page. [neuSos] is for fills (the
+  /// disc, dots, the countdown ring): as text it is 4.2:1 on the light page
+  /// and 2.8:1 on the dark one. These reach 5.5:1 and 5.7:1 (WCAG AA).
+  Color get neuSosInk =>
+      _dark ? const Color(0xFFFF7A84) : const Color(0xFFB3202C);
+
   /// A modal sits over a dim scrim, so its highlight needs less intensity
   /// than a card on the page to avoid a luminous halo.
   List<BoxShadow> get neuDialogShadows => <BoxShadow>[
@@ -98,6 +104,7 @@ class NeuInset extends StatelessWidget {
     this.radius = 16,
     this.depth = 4,
     this.circle = false,
+    this.color,
   });
 
   final Widget child;
@@ -106,11 +113,15 @@ class NeuInset extends StatelessWidget {
   final double depth;
   final bool circle;
 
+  /// Fill; the page colour by default.
+  final Color? color;
+
   @override
   Widget build(BuildContext context) => NeuWell(
     circle: circle,
     radius: radius,
     depth: depth,
+    color: color,
     child: Padding(padding: padding, child: child),
   );
 }
@@ -197,6 +208,22 @@ class _NeuPressableState extends State<NeuPressable> {
               : const <BoxShadow>[],
         ),
         child: content,
+      );
+    }
+    if (enabled && widget.selected) {
+      // An inset alone is a 1.2–1.4:1 shadow, too faint to show which
+      // chip is chosen (WCAG 1.4.11 asks for 3:1), so selected things also
+      // get a thin ink ring.
+      body = DecoratedBox(
+        position: DecorationPosition.foreground,
+        decoration: BoxDecoration(
+          shape: widget.circle ? BoxShape.circle : BoxShape.rectangle,
+          borderRadius: widget.circle
+              ? null
+              : BorderRadius.circular(widget.radius),
+          border: Border.all(color: context.neuFg, width: 1.5),
+        ),
+        child: body,
       );
     }
     Widget result = Semantics(
@@ -489,6 +516,7 @@ class NeuSwitchTrack extends StatelessWidget {
     child: NeuInset(
       radius: 16,
       depth: 1.25,
+      color: value ? context.neuFg : null,
       padding: const EdgeInsets.all(4),
       child: AnimatedAlign(
         duration: MediaQuery.disableAnimationsOf(context)
@@ -500,7 +528,7 @@ class NeuSwitchTrack extends StatelessWidget {
           height: 24,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: value ? context.neuFg : context.neuFaint,
+            color: value ? context.neuBg : context.neuFaint,
             boxShadow: context.neuRaise(1, 1.5),
           ),
         ),

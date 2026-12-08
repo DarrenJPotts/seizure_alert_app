@@ -580,7 +580,7 @@ class _NeuLookOutCardState extends State<NeuLookOutCard> {
     final bool canCall = person.ownerPhone != null;
     final TextStyle statusStyle = context.neuText(
       13,
-      color: sos ? context.neuSos : context.neuMuted,
+      color: sos ? context.neuSosInk : context.neuMuted,
       weight: sos ? FontWeight.w700 : FontWeight.w400,
     );
 
@@ -622,7 +622,7 @@ class _NeuLookOutCardState extends State<NeuLookOutCard> {
                   else
                     LiveStatusLabel(
                       label: _status,
-                      color: sos ? context.neuSos : context.neuMuted,
+                      color: sos ? context.neuSosInk : context.neuMuted,
                       indicatorSize: 10,
                       gap: Dimensions.six,
                       textStyle: statusStyle,
@@ -684,7 +684,7 @@ class _NeuLookOutCardState extends State<NeuLookOutCard> {
                       weight: FontWeight.w700,
                       color: person.activeAlertId == null
                           ? context.neuFaint
-                          : context.neuSos,
+                          : context.neuSosInk,
                     ),
                   ),
                 ),

@@ -549,13 +549,16 @@ class _EmergencyServicesCard extends GetView<IncomingAlertViewModel> {
             callAfterMinutes: controller.callEmergencyAfterMinutes,
             now: now,
           );
+      // Overdue: the call is the one thing to do, so it is the filled
+      // primary in both styles (in Neumorphic, ink like the SOS screen's
+      // "Call emergency services" pill).
       final ButtonStyle style = overdue
           ? ElevatedButton.styleFrom(
               backgroundColor: context.design.neumorphic
-                  ? context.neuBg
+                  ? context.neuFg
                   : _alertInk(context),
               foregroundColor: context.design.neumorphic
-                  ? context.neuFg
+                  ? context.neuBg
                   : _alertSurface(context),
               minimumSize: const Size.fromHeight(52),
               elevation: 0,
@@ -654,16 +657,18 @@ class _ActionBar extends GetView<IncomingAlertViewModel> {
               style: Theme.of(context).textTheme.titleMedium?.copyWith(
                 fontWeight: FontWeight.w700,
                 color: context.design.neumorphic
-                    ? context.neuFg
+                    ? context.neuBg
                     : _alertSurface(context),
               ),
             ),
+            // The main action: filled ink in both styles, so a panicked
+            // caregiver sees it first.
             style: ElevatedButton.styleFrom(
               backgroundColor: context.design.neumorphic
-                  ? context.neuBg
+                  ? context.neuFg
                   : _alertInk(context),
               foregroundColor: context.design.neumorphic
-                  ? context.neuFg
+                  ? context.neuBg
                   : _alertSurface(context),
               elevation: 0,
               shape: RoundedRectangleBorder(

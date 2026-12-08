@@ -233,8 +233,7 @@ void main() {
     await pumpSos(tester);
     expect(
       find.text(
-        'Nobody will be notified if you press SOS. Add a contact and turn on '
-        'their alerts.',
+        'Add a contact and turn on their alerts so someone is told.',
       ),
       findsOneWidget,
     );
@@ -372,6 +371,25 @@ void main() {
       expect(find.text('Tap to record'), findsOneWidget);
     },
   );
+
+  testWidgets('neumorphic SOS with nobody to alert warns once', (tester) async {
+    await setUpShell(sosOff: false);
+    await pumpSos(tester, theme: AppTheme.lightFor(AppDesignStyle.neumorphic));
+    expect(
+      find.text('No one will be notified. SOS will be recorded only.'),
+      findsOneWidget,
+    );
+    expect(
+      find.text('Add a contact and turn on their alerts so someone is told.'),
+      findsOneWidget,
+    );
+    // The Safety setup card would say it again, so it is hidden.
+    expect(find.text('No emergency contacts are set up.'), findsNothing);
+
+    contacts.contacts.assignAll(<ContactDto>[_contact('a', 'Mom')]);
+    await tester.pump();
+    expect(find.text('SAFETY SETUP'), findsOneWidget);
+  });
 
   testWidgets('neumorphic SOS fits at 200% text', (tester) async {
     await setUpShell(sosOff: false);
