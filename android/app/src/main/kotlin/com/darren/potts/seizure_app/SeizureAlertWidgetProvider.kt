@@ -49,6 +49,9 @@ class SeizureAlertWidgetProvider : HomeWidgetProvider() {
                 setTextViewText(R.id.widget_status, title)
                 setTextViewText(R.id.widget_updated, updated)
                 setTextViewText(R.id.widget_action, actionLabel)
+                val sosAction = actionLabel == "SOS"
+                setInt(R.id.widget_action, "setBackgroundResource", if (sosAction) R.drawable.widget_sos_background else R.drawable.widget_action_background)
+                setTextColor(R.id.widget_action, if (sosAction) android.graphics.Color.WHITE else context.getColor(R.color.widget_ink))
                 setContentDescription(R.id.widget_action, "$actionLabel. $title. $detail")
                 setContentDescription(R.id.widget_content, "$title. $detail. $actionLabel")
                 val primaryIntent = HomeWidgetLaunchIntent.getActivity(

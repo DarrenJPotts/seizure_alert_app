@@ -22,7 +22,6 @@ import 'package:flutter/services.dart';
 import 'package:seizure_app/core/dtos/seizure_log_dto.dart';
 import 'package:seizure_app/features/root/root_view.dart';
 import 'package:seizure_app/features/root/widgets/floating_bottom_nav_widget.dart';
-import 'package:seizure_app/features/root/widgets/mode_badge.dart';
 
 class _Firestore extends Fake implements FirestoreService {}
 
@@ -125,7 +124,6 @@ void main() {
               home: Scaffold(
                 appBar: AppBar(
                   centerTitle: false,
-                  title: ModeBadge(caregiver: false, onTap: () {}),
                   actions: [
                     IconButton(
                       onPressed: () {},

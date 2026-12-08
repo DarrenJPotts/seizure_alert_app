@@ -1,3 +1,5 @@
+import 'package:seizure_app/features/seizure_log/widgets/neu_log_parts.dart'
+    as neu;
 import 'package:seizure_app/features/daily_log/view_models/daily_log_view_model.dart';
 // ignore_for_file: must_call_super
 import 'dart:io';
@@ -132,14 +134,18 @@ void main() {
       await tester.tap(find.byTooltip('Share clinical report'));
       await tester.pumpAndSettle();
       final checkbox = find.widgetWithText(
-        CheckboxListTile,
+        neu.NeuSwitchRow,
         'Include cycle data',
       );
-      expect(tester.widget<CheckboxListTile>(checkbox).value, isFalse);
+      expect(tester.widget<neu.NeuSwitchRow>(checkbox).value, isFalse);
+      await tester.ensureVisible(checkbox);
+      await tester.pumpAndSettle();
       await tester.tap(checkbox);
       await tester.pump();
-      expect(tester.widget<CheckboxListTile>(checkbox).value, isTrue);
-      await tester.tap(find.text('Cancel'));
+      expect(tester.widget<neu.NeuSwitchRow>(checkbox).value, isTrue);
+      await tester.ensureVisible(find.text('Close'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Close'));
       await tester.pumpAndSettle();
     }
   });

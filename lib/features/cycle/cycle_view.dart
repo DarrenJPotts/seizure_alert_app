@@ -1,14 +1,40 @@
+import 'package:seizure_app/core/widgets/app_loader.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:seizure_app/core/constants/dimensions.dart';
 import 'package:seizure_app/core/dtos/cycle_tracking_dto.dart';
-import 'package:seizure_app/core/routes/app_routes.dart';
 import 'package:seizure_app/core/themes/app_palette.dart';
 import 'package:seizure_app/core/widgets/bottom_sheet/app_bottom_sheet.dart';
 import 'package:seizure_app/core/widgets/settings/settings_group.dart';
 import 'view_models/cycle_view_model.dart';
 import 'widgets/cycle_entry_editor.dart';
+
+/// The consent asked before cycle tracking is turned on, from this screen or
+/// Profile. True when the person chose Enable.
+Future<bool> confirmEnableCycleTracking(BuildContext context) async {
+  final bool? confirmed = await showDialog<bool>(
+    context: context,
+    builder: (BuildContext context) => AlertDialog(
+      scrollable: true,
+      title: const Text('Enable cycle tracking?'),
+      content: const Text(
+        'Record period dates, spotting, symptoms and notes to review alongside your seizures. These sensitive details are stored in your private account, are not shown to caregivers or on your Medical card, and are excluded from reports unless you choose to include them. This feature does not measure hormones, predict seizures or diagnose a condition.',
+      ),
+      actions: <Widget>[
+        TextButton(
+          onPressed: () => Navigator.pop(context, false),
+          child: const Text('Cancel'),
+        ),
+        TextButton(
+          onPressed: () => Navigator.pop(context, true),
+          child: const Text('Enable'),
+        ),
+      ],
+    ),
+  );
+  return confirmed == true;
+}
 
 class CycleView extends StatefulWidget {
   const CycleView({super.key});
@@ -20,29 +46,8 @@ class _CycleViewState extends State<CycleView> {
   CycleViewModel get controller => Get.find<CycleViewModel>();
   Future<void> _enable(bool enabled) async {
     HapticFeedback.selectionClick();
-    if (enabled) {
-      final confirmed = await showDialog<bool>(
-        context: context,
-        builder: (context) => AlertDialog(
-          scrollable: true,
-          title: const Text('Enable cycle tracking?'),
-          content: const Text(
-            'Record period dates, spotting, symptoms and notes to review alongside your seizures. These sensitive details are stored in your private account, are not shown to caregivers or on your Medical card, and are excluded from reports unless you choose to include them. This feature does not measure hormones, predict seizures or diagnose a condition.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('Cancel'),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text('Enable'),
-            ),
-          ],
-        ),
-      );
-      if (confirmed != true || !mounted) return;
-    }
+    if (enabled && !await confirmEnableCycleTracking(context)) return;
+    if (!mounted) return;
     await controller.setEnabled(enabled);
   }
 
@@ -114,7 +119,7 @@ class _CycleViewState extends State<CycleView> {
       top: false,
       child: Obx(() {
         if (controller.loading.value) {
-          return const Center(child: CircularProgressIndicator());
+          return const Center(child: AppLoader());
         }
         final data = controller.data.value;
         return RefreshIndicator(
@@ -151,15 +156,6 @@ class _CycleViewState extends State<CycleView> {
                 ),
               ],
               if (data.enabled) ...[
-                const SizedBox(height: Dimensions.twentyFour),
-                OutlinedButton.icon(
-                  onPressed: () {
-                    HapticFeedback.selectionClick();
-                    Get.toNamed(AppRoutes.analytics);
-                  },
-                  icon: const Icon(Icons.calendar_month_outlined),
-                  label: const Text('View calendar in Insights'),
-                ),
                 const SizedBox(height: Dimensions.twentyFour),
                 Text(
                   'Period entries',

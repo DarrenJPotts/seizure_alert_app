@@ -2,7 +2,10 @@
 import 'package:seizure_app/core/dtos/contact_dto.dart';
 import 'package:seizure_app/core/dtos/alert_dto.dart';
 import 'package:seizure_app/features/contacts/widgets/add_contact_bottom_sheet.dart';
-import 'package:seizure_app/features/contacts/widgets/contact_card.dart';
+import 'package:seizure_app/core/dtos/watched_person_dto.dart';
+import 'package:seizure_app/features/circle/widgets/circle_rows.dart';
+import 'package:seizure_app/features/circle/widgets/watched_person_card.dart';
+import 'package:seizure_app/features/medical_card/medical_card_sheet.dart';
 import 'package:seizure_app/features/sos/widgets/contact_status_row.dart';
 import 'package:seizure_app/features/sos/widgets/active_heads_up_card.dart';
 import 'package:seizure_app/features/seizure_log/widgets/seizure_log_row.dart';
@@ -16,7 +19,7 @@ import 'package:seizure_app/core/dtos/seizure_log_dto.dart';
 import 'package:seizure_app/core/dtos/user_dto.dart';
 import 'package:seizure_app/core/widgets/app_dropdown_field.dart';
 import 'package:seizure_app/features/seizure_log/widgets/add_seizure_log_bottom_sheet.dart';
-import 'package:seizure_app/features/seizure_log/widgets/seizure_calendar_summary.dart';
+import 'package:seizure_app/features/daily_log/widgets/daily_month_calendar.dart';
 import 'package:seizure_app/features/profile/views/widgets/edit_profile_bottom_sheet.dart';
 import 'package:seizure_app/features/home/widgets/activity_grid.dart';
 import 'package:seizure_app/features/sos/widgets/sos_heads_up_options_card.dart';
@@ -48,6 +51,7 @@ void main() {
           'seizure-add',
           'seizure-edit',
           'profile',
+          'medical-card',
           'activity',
           'calendar',
           'heads-up-card',
@@ -57,6 +61,8 @@ void main() {
           'contact-pending',
           'contact-linked',
           'contact-status',
+          'watched-sos',
+          'watched-row',
           'log-row',
           'alert-card',
           'active-heads-up',
@@ -105,15 +111,17 @@ void main() {
                   displayName: 'Long Name Test',
                   bloodType: 'AB+',
                 ),
-                onSave:
-                    ({
-                      required displayName,
-                      phone,
-                      bloodType,
-                      seizureType,
-                      medications,
-                      emergencyNote,
-                    }) async => true,
+                onSave: ({required displayName, phone}) async => true,
+              ),
+              'medical-card' => MedicalCardSheet(
+                user: UserDto(
+                  uid: 'test',
+                  email: 'test@example.com',
+                  displayName: 'Long Name Test',
+                  bloodType: 'AB+',
+                  medications: ['A long medication name 200 mg'],
+                ),
+                onSave: ({bloodType, seizureType, emergencyNote}) async => true,
               ),
               'activity' => ActivityGrid(
                 cells: List.generate(
@@ -126,7 +134,20 @@ void main() {
                   ),
                 ),
               ),
-              'calendar' => SeizureCalendarSummary(logs: [log]),
+              'calendar' => DailyMonthCalendar(
+                month: DateTime(log.occurredAt.year, log.occurredAt.month),
+                selectedDate: log.occurredAt,
+                today: log.occurredAt,
+                logs: [log],
+                checkInDates: {
+                  DateTime(
+                    log.occurredAt.year,
+                    log.occurredAt.month,
+                    log.occurredAt.day,
+                  ),
+                },
+                onSelect: (_) {},
+              ),
               'heads-up-card' => const SosHeadsUpOptionsCard(),
               'heads-up-sheet' => HeadsUpBottomSheet(
                 customDuration: true,
@@ -151,7 +172,7 @@ void main() {
                 onSendInvite: ({required contactId}) async =>
                     throw StateError('Not called during layout probe'),
               ),
-              'contact-pending' || 'contact-linked' => ContactCard(
+              'contact-pending' || 'contact-linked' => CircleContactRow(
                 contact: ContactDto(
                   id: 'test',
                   userId: 'test',
@@ -162,8 +183,34 @@ void main() {
                   linkedUid: name == 'contact-linked' ? 'linked' : null,
                 ),
                 onTap: () {},
-                onDelete: () {},
-                onInvite: () {},
+              ),
+              'watched-sos' || 'watched-row' => Column(
+                children: [
+                  WatchedPersonCard(
+                    person: WatchedPersonDto(
+                      ownerId: 'o',
+                      ownerName: 'A patient with a long display name',
+                      ownerPhone: '+27821234567',
+                      contactId: 'c',
+                      status: name == 'watched-sos'
+                          ? WatchedPersonStatus.sos
+                          : WatchedPersonStatus.monitoring,
+                      activeAlertId: 'a',
+                      lastAlertAt: DateTime.now(),
+                      daysSinceLastSeizure: 12,
+                    ),
+                  ),
+                  CircleWatchedRow(
+                    person: WatchedPersonDto(
+                      ownerId: 'o',
+                      ownerName: 'A patient with a long display name',
+                      contactId: 'c',
+                      status: name == 'watched-sos'
+                          ? WatchedPersonStatus.sos
+                          : WatchedPersonStatus.headsUp,
+                    ),
+                  ),
+                ],
               ),
               'contact-status' => const ContactStatusRow(
                 name: 'A caregiver with a long display name',
@@ -197,6 +244,7 @@ void main() {
             final sheet =
                 name.startsWith('seizure') ||
                 name == 'profile' ||
+                name == 'medical-card' ||
                 name == 'heads-up-sheet' ||
                 name == 'contact-form';
             await tester.pumpWidget(
@@ -207,6 +255,9 @@ void main() {
                   data: MediaQueryData(
                     size: Size(width, 560),
                     textScaler: TextScaler.linear(scale),
+                    // The live status ring pulses forever otherwise; reduced
+                    // motion stops it, so the layout can settle.
+                    disableAnimations: name.startsWith('watched'),
                   ),
                   child: Scaffold(
                     body: sheet
@@ -220,10 +271,10 @@ void main() {
               ),
             );
             await tester.pumpAndSettle();
-            if (name.startsWith('seizure') || name == 'profile') {
-              final dropdown = find
-                  .byType(DropdownButtonFormField<String>)
-                  .first;
+            if (name == 'seizure-edit' || name == 'medical-card') {
+              final dropdown = name == 'medical-card'
+                  ? find.byType(DropdownButtonFormField<String?>).first
+                  : find.byType(DropdownButtonFormField<String>).first;
               await tester.scrollUntilVisible(
                 dropdown,
                 200,

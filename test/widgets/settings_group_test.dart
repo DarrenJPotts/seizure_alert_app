@@ -1,3 +1,4 @@
+import 'package:seizure_app/core/widgets/app_loader.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:seizure_app/core/widgets/settings/settings_group.dart';
@@ -98,7 +99,7 @@ void main() {
         ),
       );
       expect(tester.takeException(), isNull);
-      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.byType(AppLoader), findsOneWidget);
       expect(tester.widget<InkWell>(find.byType(InkWell)).onTap, isNull);
     });
 

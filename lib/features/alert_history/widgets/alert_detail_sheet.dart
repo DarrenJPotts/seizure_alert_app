@@ -6,6 +6,8 @@ import 'package:seizure_app/core/dtos/alert_dto.dart';
 import 'package:seizure_app/core/widgets/alert_map_widget.dart';
 import 'package:seizure_app/core/widgets/alert_responses_widget.dart';
 import 'package:seizure_app/core/widgets/bottom_sheet/app_bottom_sheet.dart';
+import 'package:seizure_app/core/widgets/neu/neu.dart';
+import 'package:seizure_app/features/circle/widgets/neu_circle_parts.dart';
 
 class AlertDetailSheet extends StatelessWidget {
   const AlertDetailSheet({super.key, required this.alert});
@@ -22,6 +24,7 @@ class AlertDetailSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final hasLocation = alert.latitude != null && alert.longitude != null;
+    if (context.design.neumorphic) return _buildNeu(context, hasLocation);
 
     return AppBottomSheetContent(
       child: Column(
@@ -108,6 +111,102 @@ class AlertDetailSheet extends StatelessWidget {
       ),
     );
   }
+}
+
+extension on AlertDetailSheet {
+  /// Neumorphic: the type in an inset disc beside a 22 bold title and an
+  /// inset status tag, the facts in an inset panel, the map in a rounded
+  /// well, who responded, and Done as a raised pill.
+  Widget _buildNeu(BuildContext context, bool hasLocation) =>
+      AppBottomSheetContent(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          spacing: Dimensions.sixteen,
+          children: <Widget>[
+            Row(
+              children: <Widget>[
+                SizedBox.square(
+                  dimension: 44,
+                  child: NeuInset(
+                    circle: true,
+                    child: Center(
+                      child: Icon(
+                        alertIconForType(alert.type),
+                        size: 22,
+                        color: alert.type == AlertType.sos
+                            ? context.neuSosInk
+                            : context.neuFg,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: Dimensions.twelve),
+                Expanded(child: NeuSheetTitle(alertLabelForType(alert.type))),
+                const SizedBox(width: Dimensions.eight),
+                NeuTag(label: alertLabelForStatus(alert.status)),
+              ],
+            ),
+            NeuPanel(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: Dimensions.twelve,
+                children: <Widget>[
+                  NeuFact(
+                    label: 'Sent',
+                    value: formatAlertDate(alert.createdAt),
+                    valueSize: 15,
+                  ),
+                  if (alert.resolvedAt != null)
+                    NeuFact(
+                      label: alert.status == AlertStatus.cancelled
+                          ? 'Cancelled'
+                          : 'Resolved',
+                      value: formatAlertDate(alert.resolvedAt!),
+                      valueSize: 15,
+                    ),
+                  if (alert.message != null && alert.message!.isNotEmpty)
+                    NeuFact(
+                      label: 'Note',
+                      value: alert.message!,
+                      valueSize: 15,
+                    ),
+                  if (alert.locationLabel != null &&
+                      alert.locationLabel!.isNotEmpty)
+                    NeuFact(
+                      label: 'Location',
+                      value: alert.locationLabel!,
+                      valueSize: 15,
+                    ),
+                ],
+              ),
+            ),
+            SizedBox(
+              height: 180,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(Dimensions.twentyFour),
+                child: hasLocation
+                    ? AlertMapWidget(
+                        latitude: alert.latitude!,
+                        longitude: alert.longitude!,
+                      )
+                    : const NeuInset(
+                        radius: Dimensions.twentyFour,
+                        child: AlertMapPlaceholder(),
+                      ),
+              ),
+            ),
+            AlertResponsesWidget(alertId: alert.id),
+            NeuActionPill(
+              primary: true,
+              label: 'Done',
+              size: 17,
+              minHeight: 56,
+              onPressed: () => Navigator.of(context).pop(),
+            ),
+          ],
+        ),
+      );
 }
 
 class _DetailRow extends StatelessWidget {

@@ -7,4 +7,5 @@ class SharedPrefKeys {
   static const String themeMode = 'theme_mode';
   static const String designStyle = 'dev_design_style';
   static const String hideCompletedSetup = 'hide_completed_setup';
+  static const String askedSosAfterInvite = 'asked_sos_after_invite';
 }

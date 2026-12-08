@@ -1,47 +1,35 @@
+import 'package:seizure_app/features/onboarding/widgets/neu_onboarding_step_account.dart';
+import 'package:seizure_app/features/onboarding/widgets/neu_onboarding_step_invite.dart';
+import 'package:seizure_app/core/widgets/neu/neu.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:get/get.dart';
+import 'package:seizure_app/core/helpers/password_rules.dart';
+import 'package:seizure_app/core/themes/app_theme.dart';
+import 'package:seizure_app/core/themes/app_design.dart';
 import 'package:seizure_app/core/widgets/onboarding_progress.dart';
 import 'package:seizure_app/features/onboarding/view_models/onboarding_view_model.dart';
+import 'package:seizure_app/features/onboarding/widgets/onboarding_step_account.dart';
+import 'package:seizure_app/features/onboarding/widgets/onboarding_step_invite.dart';
+import 'package:seizure_app/features/onboarding/widgets/onboarding_step_your_name.dart';
 
 import '../../support/pump.dart';
 
-/// Onboarding now runs *before* sign-up, and the answers live on the view model
-/// until an account exists to attach them to. Two things are worth pinning:
-/// the step arithmetic behind the progress bar, and the promise that nothing
-/// reaches Firestore early.
+/// Onboarding runs *before* sign-up: intro, name (or invite), then account and
+/// consent. The answers live on the view model until an account exists.
+/// Emergency contact and permissions moved to Home's Finish setup card.
 void main() {
-  // The view model builds TextEditingControllers and a PageController as
-  // fields, so the binding has to exist before the constructor runs.
+  // The view model builds TextEditingControllers as fields, so the binding
+  // has to exist before the constructor runs.
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  group('OnboardingStep', () {
-    test('counts Welcome as already done', () {
-      // The whole point of moving onboarding ahead of sign-up: the first
-      // screen a new user sees already has progress on the bar.
-      expect(OnboardingStep.welcome.completed, 0);
-      expect(OnboardingStep.yourName.completed, 1);
-      expect(OnboardingStep.total, 6);
-    });
-
-    test('reaches five of six by the account screen', () {
-      expect(OnboardingStep.createAccount.completed, 5);
-      expect(
-        OnboardingStep.createAccount.completed,
-        lessThan(OnboardingStep.total),
-      );
-    });
-
-    test('runs in flow order with no gaps', () {
-      expect(
-        OnboardingStep.values.map((OnboardingStep s) => s.completed),
-        <int>[0, 1, 2, 3, 4, 5],
-      );
-    });
-
-    test('every step is labelled for the progress bar', () {
-      for (final OnboardingStep step in OnboardingStep.values) {
-        expect(step.label, isNotEmpty);
-      }
+  group('OnboardingScreen', () {
+    test('has two steps after the intro', () {
+      expect(OnboardingScreen.totalSteps, 2);
+      expect(OnboardingScreen.intro.step, 0);
+      expect(OnboardingScreen.name.step, 1);
+      expect(OnboardingScreen.invite.step, 1, reason: 'the invited step 1');
+      expect(OnboardingScreen.account.step, 2);
     });
   });
 
@@ -51,84 +39,136 @@ void main() {
     setUp(() => vm = OnboardingViewModel());
     tearDown(() => vm.onClose());
 
-    test('maps its three screens onto the five-step run', () {
-      vm.step.value = 0;
-      expect(vm.currentStep, OnboardingStep.yourName);
-      expect(vm.currentStep.completed, 1, reason: 'Welcome already banked');
+    test('starts on the intro', () {
+      expect(vm.screen.value, OnboardingScreen.intro);
+      expect(vm.canGoBack, isFalse);
+    });
 
-      vm.step.value = 1;
-      expect(vm.currentStep, OnboardingStep.emergencyContact);
-
-      vm.step.value = 2;
-      expect(vm.currentStep, OnboardingStep.permissions);
-      expect(vm.isLastStep, isFalse);
-
-      vm.step.value = 3;
-      expect(vm.currentStep, OnboardingStep.consent);
-      expect(vm.isLastStep, isTrue);
+    test('Get started goes to the name step, back returns to the intro', () {
+      vm.startStandard();
+      expect(vm.screen.value, OnboardingScreen.name);
+      expect(vm.invited.value, isFalse);
+      expect(vm.back(), isTrue);
+      expect(vm.screen.value, OnboardingScreen.intro);
     });
 
     test('gates the name step on a name being entered', () {
-      vm.step.value = 0;
-      expect(vm.canAdvance, isFalse);
+      vm.startStandard();
+      expect(vm.canContinueFromName, isFalse);
 
       vm.nameController.text = '   ';
-      expect(vm.canAdvance, isFalse, reason: 'whitespace is not a name');
-
-      vm.nameController.text = 'Thandi';
-      expect(vm.canAdvance, isTrue);
-    });
-
-    test('lets the contact step be skipped', () {
-      // Requiring a contact here walled off anyone without a number to hand,
-      // and since onboarding now precedes sign-up that blocked account
-      // creation outright. `commitDraft` already treats it as optional.
-      vm.step.value = 1;
-      expect(vm.canAdvance, isTrue);
-      expect(vm.nextLabel, 'Skip for now');
-
-      vm.contactNameController.text = 'Naledi';
-      vm.onEmergencyContactChanged('Naledi');
       expect(
-        vm.nextLabel,
-        'Next',
-        reason: 'stops offering to skip once they start',
+        vm.canContinueFromName,
+        isFalse,
+        reason: 'whitespace is not a name',
       );
-    });
+      vm.continueFromName();
+      expect(vm.screen.value, OnboardingScreen.name);
 
-    test('lets the permissions step through either way', () {
-      // Permissions can be declined. Blocking here would trap a user who said
-      // no, and the app degrades without them rather than breaking.
-      vm.step.value = 2;
-      expect(vm.canAdvance, isTrue);
-      expect(vm.notificationsGranted.value, isFalse);
-    });
-
-    test('does not advance past the last screen', () {
-      vm.step.value = 3;
-      vm.privacyConsentGiven.value = true;
-      vm.next();
-      expect(vm.step.value, 3);
-    });
-
-    test('does not go back past the first', () {
-      vm.step.value = 0;
-      vm.back();
-      expect(vm.step.value, 0);
-    });
-
-    test('hasDraft tracks whether there is anything worth committing', () {
-      expect(vm.hasDraft, isFalse);
       vm.nameController.text = 'Thandi';
-      expect(vm.hasDraft, isTrue);
+      expect(vm.canContinueFromName, isTrue);
+      vm.continueFromName();
+      expect(vm.screen.value, OnboardingScreen.account);
     });
 
-    test('labels the final button by mode', () {
-      expect(vm.mode.value, OnboardingMode.preSignup);
-      expect(vm.finishLabel, 'Create account');
+    test('back from the account step returns to the step that led there', () {
+      vm.startStandard();
+      vm.nameController.text = 'Thandi';
+      vm.continueFromName();
+      vm.back();
+      expect(vm.screen.value, OnboardingScreen.name);
 
-      vm.mode.value = OnboardingMode.completeProfile;
-      expect(vm.finishLabel, 'Finish setup');
+      vm.startInvited();
+      vm.inviteCodeController.text = '012345';
+      vm.nameController.text = 'Sam';
+      vm.chooseNeedsSos(false);
+      vm.continueFromInvite();
+      expect(vm.screen.value, OnboardingScreen.account);
+      vm.back();
+      expect(vm.screen.value, OnboardingScreen.invite);
+    });
+
+    test('the live preview uses the name, or a placeholder', () {
+      expect(vm.previewName, 'your name');
+      vm.nameController.text = '  Thandi ';
+      expect(vm.previewName, 'Thandi');
+    });
+
+    group('invite step', () {
+      test('has no default answer to the SOS question', () {
+        vm.startInvited();
+        expect(vm.needsSos.value, isNull);
+      });
+
+      test('needs a code, a name and an SOS answer', () {
+        vm.startInvited();
+        expect(vm.canContinueFromInvite, isFalse);
+        expect(vm.inviteMissing, <String>[
+          'enter your invite code',
+          'add your name',
+          'answer the SOS question',
+        ]);
+
+        vm.inviteCodeController.text = '012345';
+        vm.nameController.text = 'Sam';
+        expect(vm.canContinueFromInvite, isFalse);
+        expect(vm.inviteMissing, <String>['answer the SOS question']);
+
+        vm.chooseNeedsSos(true);
+        expect(vm.canContinueFromInvite, isTrue);
+        expect(vm.inviteMissing, isEmpty);
+      });
+
+      test('Continue without a code drops the invite answers', () {
+        vm.startInvited();
+        vm.inviteCodeController.text = '012345';
+        vm.chooseNeedsSos(false);
+        vm.startStandard();
+        expect(vm.invited.value, isFalse);
+        expect(vm.needsSos.value, isNull);
+        expect(vm.inviteCodeController.text, isEmpty);
+      });
+    });
+
+    group('account step', () {
+      test('needs consent, a valid email and an 8+ character password', () {
+        expect(vm.canCreateAccount, isFalse);
+        expect(vm.accountMissing, <String>[
+          'agree to the privacy terms',
+          'add your email',
+          'use ${PasswordRules.minLength}+ characters',
+        ]);
+
+        vm.emailController.text = 'thandi@example.com';
+        vm.passwordController.text = '1234567';
+        vm.setPrivacyConsent(true);
+        expect(vm.canCreateAccount, isFalse, reason: '7 characters');
+
+        vm.passwordController.text = '12345678';
+        expect(vm.canCreateAccount, isTrue);
+      });
+
+      test('a completed profile only needs consent', () {
+        vm.setMode(OnboardingMode.completeProfile);
+        expect(vm.finishLabel, 'Finish setup');
+        expect(vm.canCreateAccount, isFalse);
+        vm.setPrivacyConsent(true);
+        expect(vm.canCreateAccount, isTrue);
+      });
+
+      test('labels the final button by mode', () {
+        expect(vm.mode.value, OnboardingMode.preSignup);
+        expect(vm.finishLabel, 'Create account');
+      });
+
+      test(
+        'complete-profile mode starts on the name step with no way back',
+        () {
+          vm.setMode(OnboardingMode.completeProfile);
+          expect(vm.screen.value, OnboardingScreen.name);
+          expect(vm.canGoBack, isFalse, reason: 'they are already signed in');
+        },
+      );
     });
 
     group('privacy consent', () {
@@ -139,74 +179,275 @@ void main() {
         expect(vm.privacyConsentGiven.value, isFalse);
       });
 
-      test('blocks the final step until it is given', () {
-        vm.step.value = 3;
-        expect(vm.canAdvance, isFalse);
-
-        vm.setPrivacyConsent(true);
-        expect(vm.canAdvance, isTrue);
-      });
-
       test('can be withdrawn again before sign-up', () {
-        vm.step.value = 3;
+        vm.emailController.text = 'thandi@example.com';
+        vm.passwordController.text = '12345678';
         vm.setPrivacyConsent(true);
         vm.setPrivacyConsent(false);
-        expect(vm.canAdvance, isFalse);
-      });
-
-      test('is the only step with no way past it', () {
-        // Permissions can be declined and the app degrades. Consent cannot,
-        // because without it there is no basis to store anything at all.
-        vm.step.value = 2;
-        expect(vm.canAdvance, isTrue, reason: 'permissions are optional');
-
-        vm.step.value = 3;
-        expect(vm.canAdvance, isFalse, reason: 'consent is not');
+        expect(vm.canCreateAccount, isFalse);
       });
     });
 
-    // Not covered here: `commitDraft`'s empty-uid guard, its refusal to write
-    // without a recorded consent, and the fact that
-    // nothing is written before sign-up. Both go through `FirebaseAuth.instance`
-    // and `FirestoreService`, which throw without an initialised Firebase app.
-    // Verifying "no Firestore write before the account exists" needs the
-    // emulator — see test/README.md.
+    test(
+      'phone is optional, validates in both paths and clears with the draft',
+      () {
+        vm.nameController.text = 'Alex';
+        expect(vm.canContinueFromName, isTrue);
+        vm.phoneController.text = '123';
+        expect(vm.phoneError, isNotNull);
+        expect(vm.canContinueFromName, isFalse);
+        vm.inviteCodeController.text = '012345';
+        vm.chooseNeedsSos(true);
+        expect(vm.canContinueFromInvite, isFalse);
+        vm.phoneController.text = '082 123 4567';
+        expect(vm.phoneError, isNull);
+        expect(vm.canContinueFromName, isTrue);
+        expect(vm.canContinueFromInvite, isTrue);
+        vm.continueFromName();
+        vm.back();
+        expect(vm.phone, '082 123 4567');
+        vm.resetDraft();
+        expect(vm.phoneController.text, isEmpty);
+        expect(vm.phone, isEmpty);
+      },
+    );
+
+    test('resetDraft clears every answer, including the password', () {
+      vm.startInvited();
+      vm.nameController.text = 'Sam';
+      vm.emailController.text = 'sam@example.com';
+      vm.passwordController.text = 'secret-password';
+      vm.inviteCodeController.text = '012345';
+      vm.chooseNeedsSos(false);
+      vm.setPrivacyConsent(true);
+
+      vm.resetDraft();
+
+      expect(vm.screen.value, OnboardingScreen.intro);
+      expect(vm.nameController.text, isEmpty);
+      expect(vm.passwordController.text, isEmpty);
+      expect(vm.inviteCodeController.text, isEmpty);
+      expect(vm.needsSos.value, isNull);
+      expect(vm.privacyConsentGiven.value, isFalse);
+    });
+
+    // Not covered here: `submit` and `commitDraft`. They go through
+    // `FirebaseAuth.instance` and `FirestoreService`, which throw without an
+    // initialised Firebase app. Verifying "no Firestore write before the
+    // account exists" needs the emulator — see test/README.md.
+  });
+
+  group('screens', () {
+    late OnboardingViewModel vm;
+
+    setUp(() {
+      Get.testMode = true;
+      vm = OnboardingViewModel();
+    });
+    tearDown(() {
+      vm.onClose();
+      Get.reset();
+    });
+
+    Future<void> pumpScreen(
+      WidgetTester tester,
+      Widget child, {
+      double textScale = 1,
+    }) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(
+        GetMaterialApp(
+          theme: AppTheme.lightFor(AppDesignStyle.neumorphic),
+          home: MediaQuery(
+            data: MediaQueryData(
+              size: const Size(390, 844),
+              textScaler: TextScaler.linear(textScale),
+              disableAnimations: true,
+            ),
+            child: Scaffold(body: child),
+          ),
+        ),
+      );
+      await tester.pump();
+    }
+
+    NeuPressable button(WidgetTester tester, String label) =>
+        tester.widget<NeuPressable>(
+          find.ancestor(
+            of: find.text(label),
+            matching: find.byType(NeuPressable),
+          ),
+        );
+
+    testWidgets('name step disables Continue until a name is entered', (
+      WidgetTester tester,
+    ) async {
+      vm.startStandard();
+      await pumpScreen(tester, OnboardingStepYourName(vm: vm));
+
+      expect(find.text('1 / 2'), findsOneWidget);
+      expect(button(tester, 'Continue').onTap, isNull);
+      expect(
+        find.textContaining('your name has sent an emergency SOS'),
+        findsOneWidget,
+      );
+
+      await tester.enterText(find.byType(TextField).first, 'Thandi');
+      await tester.pump();
+
+      expect(button(tester, 'Continue').onTap, isNotNull);
+      expect(
+        find.textContaining('Thandi has sent an emergency SOS'),
+        findsOneWidget,
+        reason: 'the preview follows the name',
+      );
+
+      await tester.tap(find.text('Continue'));
+      expect(vm.screen.value, OnboardingScreen.account);
+    });
+
+    testWidgets('account step requires consent and an 8+ character password', (
+      WidgetTester tester,
+    ) async {
+      vm.startStandard();
+      vm.nameController.text = 'Thandi';
+      vm.continueFromName();
+      await pumpScreen(tester, OnboardingStepAccount(vm: vm));
+
+      expect(find.text('2 / 2'), findsOneWidget);
+      expect(button(tester, 'Create account').onTap, isNull);
+      expect(
+        find.text(
+          'To continue: agree to the privacy terms, add your email and '
+          'use 8+ characters.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Confirm password'), findsNothing);
+
+      await tester.enterText(
+        find.byType(TextField).at(0),
+        'thandi@example.com',
+      );
+      await tester.enterText(find.byType(TextField).at(1), '1234567');
+      await tester.pump();
+      expect(find.text('1 more character'), findsOneWidget);
+      expect(button(tester, 'Create account').onTap, isNull);
+
+      await tester.enterText(find.byType(TextField).at(1), '12345678');
+      await tester.pump();
+      expect(find.textContaining('Long enough'), findsOneWidget);
+      expect(
+        button(tester, 'Create account').onTap,
+        isNull,
+        reason: 'consent is still missing',
+      );
+      expect(
+        find.text('To continue: agree to the privacy terms.'),
+        findsOneWidget,
+      );
+
+      await tester.ensureVisible(find.byType(NeuConsentCheckbox));
+      await tester.pump();
+      await tester.tap(find.byType(NeuConsentCheckbox));
+      await tester.pump();
+      expect(vm.privacyConsentGiven.value, isTrue);
+      expect(button(tester, 'Create account').onTap, isNotNull);
+    });
+
+    testWidgets('password field shows and hides the password', (
+      WidgetTester tester,
+    ) async {
+      vm.screen.value = OnboardingScreen.account;
+      await pumpScreen(tester, OnboardingStepAccount(vm: vm));
+
+      TextField password() =>
+          tester.widget<TextField>(find.byType(TextField).at(1));
+      expect(password().obscureText, isTrue);
+      await tester.ensureVisible(find.byTooltip('Show password'));
+      await tester.pump();
+      await tester.tap(find.byTooltip('Show password'));
+      await tester.pump();
+      expect(password().obscureText, isFalse);
+      expect(find.byTooltip('Hide password'), findsOneWidget);
+    });
+
+    testWidgets('invite step requires an answer to the SOS question', (
+      WidgetTester tester,
+    ) async {
+      vm.startInvited();
+      await pumpScreen(tester, OnboardingStepInvite(vm: vm));
+
+      expect(find.text('Do you need SOS yourself?'), findsOneWidget);
+      final Iterable<NeuSosChoiceOption> options = tester
+          .widgetList<NeuSosChoiceOption>(find.byType(NeuSosChoiceOption));
+      expect(options, hasLength(2));
+      expect(
+        options.where((NeuSosChoiceOption o) => o.selected),
+        isEmpty,
+        reason: 'no default answer',
+      );
+
+      await tester.enterText(find.byType(TextField).at(0), '012345');
+      await tester.enterText(find.byType(TextField).at(1), 'Sam');
+      await tester.pump();
+      expect(button(tester, 'Continue').onTap, isNull);
+      expect(
+        find.text('To continue: answer the SOS question.'),
+        findsOneWidget,
+      );
+
+      await tester.ensureVisible(
+        find.text("No, I'm here to look out for them"),
+      );
+      await tester.pump();
+      await tester.tap(find.text("No, I'm here to look out for them"));
+      await tester.pump();
+      expect(vm.needsSos.value, isFalse);
+      expect(button(tester, 'Continue').onTap, isNotNull);
+
+      await tester.tap(find.text('Yes, I may need help too'));
+      await tester.pump();
+      expect(vm.needsSos.value, isTrue);
+    });
+
+    for (final Widget Function(OnboardingViewModel) screen
+        in <Widget Function(OnboardingViewModel)>[
+          (OnboardingViewModel vm) => OnboardingStepYourName(vm: vm),
+          (OnboardingViewModel vm) => OnboardingStepInvite(vm: vm),
+          (OnboardingViewModel vm) => OnboardingStepAccount(vm: vm),
+        ]) {
+      testWidgets('fits at 200% text without overflow', (
+        WidgetTester tester,
+      ) async {
+        await pumpScreen(tester, screen(vm), textScale: 2);
+        expect(tester.takeException(), isNull);
+      });
+    }
   });
 
   group('OnboardingProgress', () {
-    testWidgets('fills one segment before the user has done anything', (
+    testWidgets('fills one segment on step 1 and shows 1 / 2', (
       WidgetTester tester,
     ) async {
       await tester.pumpWidget(
-        wrap(
-          OnboardingProgress(
-            completed: OnboardingStep.yourName.completed,
-            total: OnboardingStep.total,
-            label: OnboardingStep.yourName.label,
-          ),
-        ),
+        wrap(const OnboardingProgress(step: 1, total: 2)),
       );
 
-      expect(find.text('Your name'), findsOneWidget);
-      expect(find.text('1 of 6 done'), findsOneWidget);
+      expect(find.text('1 / 2'), findsOneWidget);
       expect(_filledSegments(tester), 1);
     });
 
-    testWidgets('fills five by the account screen', (
-      WidgetTester tester,
-    ) async {
+    testWidgets('fills both by the account step', (WidgetTester tester) async {
       await tester.pumpWidget(
-        wrap(
-          OnboardingProgress(
-            completed: OnboardingStep.createAccount.completed,
-            total: OnboardingStep.total,
-            label: OnboardingStep.createAccount.label,
-          ),
-        ),
+        wrap(const OnboardingProgress(step: 2, total: 2)),
       );
 
-      expect(find.text('5 of 6 done'), findsOneWidget);
-      expect(_filledSegments(tester), 5);
+      expect(find.text('2 / 2'), findsOneWidget);
+      expect(_filledSegments(tester), 2);
     });
 
     testWidgets('exposes the step position to a screen reader', (
@@ -217,31 +458,30 @@ void main() {
       final SemanticsHandle handle = tester.ensureSemantics();
 
       await tester.pumpWidget(
-        wrap(
-          const OnboardingProgress(
-            completed: 2,
-            total: 6,
-            label: 'Emergency contact',
-          ),
-        ),
+        wrap(OnboardingProgress(step: 1, total: 2, onBack: () {})),
       );
 
       expect(find.bySemanticsLabel('Setup progress'), findsOneWidget);
+      expect(find.byTooltip('Back'), findsOneWidget);
       handle.dispose();
     });
   });
 }
 
-/// Segments painted black rather than `Colors.black12`.
-int _filledSegments(WidgetTester tester) => tester
-    .widgetList<AnimatedContainer>(
-      find.descendant(
-        of: find.byType(OnboardingProgress),
-        matching: find.byType(AnimatedContainer),
-      ),
-    )
-    .where(
-      (AnimatedContainer c) =>
-          (c.decoration as BoxDecoration?)?.color == Colors.black,
-    )
-    .length;
+/// Segments painted in full ink rather than the faint unfilled ink.
+int _filledSegments(WidgetTester tester) {
+  final Color ink = Theme.of(
+    tester.element(find.byType(OnboardingProgress)),
+  ).colorScheme.onSurface;
+  return tester
+      .widgetList<AnimatedContainer>(
+        find.descendant(
+          of: find.byType(OnboardingProgress),
+          matching: find.byType(AnimatedContainer),
+        ),
+      )
+      .where(
+        (AnimatedContainer c) => (c.decoration as BoxDecoration?)?.color == ink,
+      )
+      .length;
+}

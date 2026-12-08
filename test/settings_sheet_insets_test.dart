@@ -2,10 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:seizure_app/core/constants/shared_pref_keys.dart';
 import 'package:seizure_app/core/controllers/theme_controller/theme_controller.dart';
 import 'package:seizure_app/core/themes/app_design.dart';
 import 'package:seizure_app/core/themes/app_theme.dart';
-import 'package:seizure_app/core/widgets/appearance_sheet.dart';
+import 'package:seizure_app/core/widgets/bottom_sheet/app_bottom_sheet.dart';
 import 'package:seizure_app/features/sos/widgets/sos_idle_sheet.dart';
 
 void main() {
@@ -16,16 +17,25 @@ void main() {
   tearDown(Get.reset);
 
   test(
-    'Soft editorial is the fresh-install and normal-release default',
+    'Neumorphic is the fresh-install default; Soft moves to Neumorphic',
     () async {
       final prefs = await SharedPreferences.getInstance();
+      expect(ThemeController(prefs).resolvedDesign, AppDesignStyle.neumorphic);
+
+      // Someone who chose the old Soft style gets its replacement.
+      await prefs.setString(SharedPrefKeys.designStyle, 'softEditorial');
       expect(
         ThemeController(prefs).resolvedDesign,
-        AppDesignStyle.softEditorial,
+        AppDesignStyle.neumorphic,
+      );
+
+      await prefs.setString(
+        SharedPrefKeys.designStyle,
+        AppDesignStyle.neumorphic.name,
       );
       expect(
         ThemeController(prefs).resolvedDesign,
-        AppDesignStyle.softEditorial,
+        AppDesignStyle.neumorphic,
       );
     },
   );
@@ -52,14 +62,38 @@ void main() {
           addTearDown(tester.view.resetPadding);
           addTearDown(tester.view.resetViewPadding);
           addTearDown(tester.view.resetViewInsets);
-          Get.put(ThemeController(await SharedPreferences.getInstance()));
+          // A settings sheet (Appearance moved inline into Profile; the
+          // sheets that remain use the same AppBottomSheet).
           await tester.pumpWidget(
             MaterialApp(
               theme: AppTheme.lightTheme,
-              home: Scaffold(body: const AppearanceSettingsRow()),
+              home: Scaffold(
+                body: Builder(
+                  builder: (context) => TextButton(
+                    onPressed: () => AppBottomSheet.show<void>(
+                      context: context,
+                      builder: (sheetContext) => AppBottomSheetContent(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            const Text('Medical card'),
+                            for (var i = 0; i < 6; i++)
+                              ListTile(title: Text('Field $i')),
+                            OutlinedButton(
+                              onPressed: () => Navigator.of(sheetContext).pop(),
+                              child: const Text('Done'),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    child: const Text('Open settings sheet'),
+                  ),
+                ),
+              ),
             ),
           );
-          await tester.tap(find.text('Appearance'));
+          await tester.tap(find.text('Open settings sheet'));
           await tester.pumpAndSettle();
           for (final keyboard in [0.0, 300.0, 0.0]) {
             tester.view.viewInsets = FakeViewPadding(bottom: keyboard);

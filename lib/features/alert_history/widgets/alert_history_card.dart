@@ -5,13 +5,41 @@ import 'package:seizure_app/core/dtos/alert_dto.dart';
 import 'package:seizure_app/features/alert_history/widgets/alert_detail_sheet.dart';
 
 class AlertHistoryCard extends StatelessWidget {
-  const AlertHistoryCard({super.key, required this.alert, required this.onTap});
+  const AlertHistoryCard({
+    super.key,
+    required this.alert,
+    required this.onTap,
+    this.received = false,
+  });
 
   final AlertDto alert;
   final VoidCallback onTap;
 
+  /// From someone this user looks out for, rather than sent by this user.
+  final bool received;
+
+  String get _title {
+    final String type = alertLabelForType(alert.type);
+    if (!received) return type;
+    return alert.ownerName == null ? type : '${alert.ownerName} · $type';
+  }
+
   @override
   Widget build(BuildContext context) {
+    final String direction = received ? 'RECEIVED' : 'SENT';
+    return Semantics(
+      button: true,
+      label:
+          '${received ? 'Received' : 'Sent'}: $_title, '
+          '${formatAlertDate(alert.createdAt)}, '
+          '${alertLabelForStatus(alert.status)}',
+      excludeSemantics: true,
+      onTap: onTap,
+      child: _card(context, direction),
+    );
+  }
+
+  Widget _card(BuildContext context, String direction) {
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(context.design.cardRadius),
@@ -45,11 +73,14 @@ class AlertHistoryCard extends StatelessWidget {
                 spacing: Dimensions.four,
                 children: [
                   Text(
-                    alert.ownerName == null
-                        ? alertLabelForType(alert.type)
-                        : '${alert.ownerName} · ${alertLabelForType(alert.type)}',
-                    style: Theme.of(context).textTheme.bodyMedium,
+                    direction,
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      color: context.secondaryInk,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.6,
+                    ),
                   ),
+                  Text(_title, style: Theme.of(context).textTheme.bodyMedium),
                   Text(
                     formatAlertDate(alert.createdAt),
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(

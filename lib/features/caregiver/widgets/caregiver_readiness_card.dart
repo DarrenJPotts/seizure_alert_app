@@ -1,3 +1,5 @@
+import 'package:seizure_app/core/helpers/app_snackbar.dart';
+import 'package:seizure_app/core/widgets/app_loader.dart';
 import 'package:seizure_app/core/themes/app_palette.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
@@ -5,10 +7,10 @@ import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:seizure_app/core/constants/dimensions.dart';
 import 'package:seizure_app/core/enums/generic_screen_states.dart';
-import 'package:seizure_app/core/routes/app_routes.dart';
 import 'package:seizure_app/core/services/firebase_messaging_service.dart';
 import 'package:seizure_app/core/services/local_notifications_service.dart';
 import 'package:seizure_app/features/caregiver/view_models/caregiver_view_model.dart';
+import 'package:seizure_app/features/root/root_view.dart';
 
 class CaregiverReadinessCard extends StatefulWidget {
   const CaregiverReadinessCard({super.key});
@@ -71,9 +73,13 @@ class _CaregiverReadinessCardState extends State<CaregiverReadinessCard> {
                 ? context.cardSurface
                 : scheme.surface,
             boxShadow: _pressed ? const [] : context.designShadows,
-            border: Border.all(
-              color: _pressed ? scheme.inverseSurface : scheme.outlineVariant,
-            ),
+            border: context.design.neumorphic
+                ? null
+                : Border.all(
+                    color: _pressed
+                        ? scheme.inverseSurface
+                        : scheme.outlineVariant,
+                  ),
             borderRadius: BorderRadius.circular(
               context.design.raisedSurfaces
                   ? context.design.cardRadius
@@ -85,7 +91,7 @@ class _CaregiverReadinessCardState extends State<CaregiverReadinessCard> {
               if (content.loading)
                 SizedBox.square(
                   dimension: Dimensions.twentyFour,
-                  child: CircularProgressIndicator(
+                  child: AppLoader(
                     strokeWidth: Dimensions.two,
                     color: foreground,
                   ),
@@ -241,10 +247,16 @@ class _CaregiverReadinessCardState extends State<CaregiverReadinessCard> {
     if (controller.people.isEmpty) {
       return _ReadinessContent(
         title: 'No one is connected yet',
-        detail: 'Enter an invite code to start receiving their alerts.',
+        detail:
+            'Enter an invite code in Circle to start receiving their alerts.',
         icon: Icons.person_add_alt_outlined,
-        actionLabel: 'Enter code',
-        action: () => Get.toNamed(AppRoutes.circleInvite),
+        actionLabel: 'Open Circle',
+        // Circle holds the one "Enter an invite code".
+        action: () {
+          if (Get.isRegistered<RootViewModel>()) {
+            Get.find<RootViewModel>().changePage(AppTab.circle);
+          }
+        },
       );
     }
 
@@ -263,12 +275,11 @@ class _CaregiverReadinessCardState extends State<CaregiverReadinessCard> {
     if (_testing) return;
 
     if (!Get.isRegistered<LocalNotificationsService>()) {
-      Get.snackbar(
+      showAppSnackbar(
         'Test alert unavailable',
         'Restart the app, then try again.',
-        snackPosition: SnackPosition.BOTTOM,
         backgroundColor: context.ink,
-        colorText: context.paper,
+        foregroundColor: context.paper,
       );
       return;
     }
@@ -281,21 +292,19 @@ class _CaregiverReadinessCardState extends State<CaregiverReadinessCard> {
         null,
       );
       if (!mounted) return;
-      Get.snackbar(
+      showAppSnackbar(
         'Test notification requested',
         'If it does not appear, review notification and sound settings.',
-        snackPosition: SnackPosition.BOTTOM,
         backgroundColor: context.ink,
-        colorText: context.paper,
+        foregroundColor: context.paper,
       );
     } catch (_) {
       if (!mounted) return;
-      Get.snackbar(
+      showAppSnackbar(
         'Test alert unavailable',
         'Review notification settings, then try again.',
-        snackPosition: SnackPosition.BOTTOM,
         backgroundColor: context.ink,
-        colorText: context.paper,
+        foregroundColor: context.paper,
       );
     } finally {
       if (mounted) setState(() => _testing = false);

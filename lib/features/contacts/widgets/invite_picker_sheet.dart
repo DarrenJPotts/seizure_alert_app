@@ -1,14 +1,17 @@
+import 'package:seizure_app/core/widgets/app_loader.dart';
 import 'package:seizure_app/core/themes/app_palette.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:seizure_app/core/constants/dimensions.dart';
-import 'package:seizure_app/core/constants/snackbar_margin.dart';
 import 'package:seizure_app/core/dtos/onboarding_invite_dto.dart';
 import 'package:seizure_app/core/dtos/result_dto.dart';
 import 'package:seizure_app/core/services/circle_invite_service.dart';
 import 'package:seizure_app/core/services/invite_service.dart';
 import 'package:seizure_app/core/widgets/bottom_sheet/app_bottom_sheet.dart';
+import 'package:seizure_app/core/helpers/app_snackbar.dart';
+import 'package:seizure_app/core/widgets/neu/neu.dart';
+import 'package:seizure_app/features/circle/widgets/neu_circle_parts.dart';
 
 typedef RegenerateInviteCallback = Future<ResultDto<String>> Function();
 
@@ -89,23 +92,32 @@ class _InvitePickerSheetState extends State<InvitePickerSheet> {
   bool _isRegenerating = false;
 
   Future<void> _regenerate() async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Generate a new code?'),
-        content: const Text('The current invite code will stop working.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Generate new code'),
-          ),
-        ],
-      ),
-    );
+    final bool? confirmed = context.design.neumorphic
+        ? await showNeuConfirmDialog(
+            context,
+            title: 'Generate a new code?',
+            message: 'The current invite code will stop working.',
+            cancelLabel: 'Cancel',
+            confirmLabel: 'Generate new code',
+            destructive: false,
+          )
+        : await showDialog<bool>(
+            context: context,
+            builder: (dialogContext) => AlertDialog(
+              title: const Text('Generate a new code?'),
+              content: const Text('The current invite code will stop working.'),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(false),
+                  child: const Text('Cancel'),
+                ),
+                TextButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(true),
+                  child: const Text('Generate new code'),
+                ),
+              ],
+            ),
+          );
     if (confirmed != true || widget.onRegenerate == null || !mounted) return;
 
     setState(() => _isRegenerating = true);
@@ -113,11 +125,9 @@ class _InvitePickerSheetState extends State<InvitePickerSheet> {
     if (!mounted) return;
     setState(() => _isRegenerating = false);
     if (!result.isSuccess || result.data == null) {
-      Get.snackbar(
+      showAppSnackbar(
         'Could not generate code',
         result.error ?? 'Please try again.',
-        snackPosition: SnackPosition.BOTTOM,
-        margin: snackbarMargin,
       );
       return;
     }
@@ -128,15 +138,133 @@ class _InvitePickerSheetState extends State<InvitePickerSheet> {
     if (!_codeReady) return;
     await Clipboard.setData(ClipboardData(text: _code!));
     if (!mounted) return;
-    Get.snackbar(
-      'Code copied',
-      'Share it with ${widget.contactName}.',
-      snackPosition: SnackPosition.BOTTOM,
-    );
+    showAppSnackbar('Code copied', 'Share it with ${widget.contactName}.');
   }
+
+  void _send(void Function({required String phone, required String code}) via) {
+    if (!_codeReady) return;
+    Get.back();
+    via(phone: widget.phone, code: _code!);
+  }
+
+  /// Neumorphic (board invite panel): the code large in an inset panel
+  /// with a round copy button, the channels as raised tiles, then
+  /// "Generate new code" and Done as raised pills.
+  Widget _buildNeu(BuildContext context) => AppBottomSheetContent(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: Dimensions.sixteen,
+      children: <Widget>[
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: Dimensions.six,
+          children: <Widget>[
+            NeuSheetTitle('Invite ${widget.contactName}'),
+            Text(
+              'This code expires 24 hours after generation. Reopen this '
+              'invite to resend it.',
+              style: neuText(
+                context,
+                14,
+                color: context.neuMuted,
+                height: 1.45,
+              ),
+            ),
+          ],
+        ),
+        NeuPanel(
+          radius: Dimensions.twentyFour,
+          padding: const EdgeInsets.all(Dimensions.sixteen),
+          child: _isLoadingCode || _isRegenerating
+              ? Center(
+                  child: SizedBox.square(
+                    dimension: Dimensions.twentyFour,
+                    child: AppLoader(strokeWidth: 2),
+                  ),
+                )
+              : _loadError != null
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: Dimensions.twelve,
+                  children: <Widget>[
+                    Text(
+                      _loadError!,
+                      textAlign: TextAlign.center,
+                      style: neuText(context, 14, height: 1.45),
+                    ),
+                    NeuActionPill(
+                      label: 'Retry',
+                      size: 15,
+                      weight: FontWeight.w600,
+                      onPressed: _loadCode,
+                    ),
+                  ],
+                )
+              : Row(
+                  children: <Widget>[
+                    const SizedBox(width: Dimensions.fortyEight),
+                    Expanded(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          _code ?? '',
+                          style: neuText(
+                            context,
+                            28,
+                            weight: FontWeight.w700,
+                            letterSpacing: 3.4,
+                            tabular: true,
+                          ),
+                        ),
+                      ),
+                    ),
+                    NeuIconButton(
+                      icon: Icons.copy_outlined,
+                      tooltip: 'Copy code',
+                      onPressed: _codeReady ? _copyCode : null,
+                    ),
+                  ],
+                ),
+        ),
+        const Padding(
+          padding: EdgeInsets.only(left: Dimensions.four),
+          child: NeuSectionLabel('Share or resend'),
+        ),
+        _NeuChannel(
+          icon: Icons.sms_outlined,
+          label: 'Via SMS',
+          enabled: _codeReady,
+          onTap: () => _send(InviteService.sendSmsInvite),
+        ),
+        _NeuChannel(
+          icon: Icons.chat_bubble_outline_rounded,
+          label: 'Via WhatsApp',
+          enabled: _codeReady,
+          onTap: () => _send(InviteService.sendWhatsAppInvite),
+        ),
+        if (widget.onRegenerate != null)
+          NeuActionPill(
+            label: _isRegenerating ? 'Generating…' : 'Generate new code',
+            primary: false,
+            icon: Icons.refresh,
+            size: 15,
+            weight: FontWeight.w600,
+            onPressed: _codeReady ? _regenerate : null,
+          ),
+        NeuActionPill(
+          label: 'Done',
+          primary: true,
+          size: 17,
+          minHeight: 56,
+          onPressed: () => Get.back(),
+        ),
+      ],
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
+    if (context.design.neumorphic) return _buildNeu(context);
     return AppBottomSheetContent(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -169,10 +297,7 @@ class _InvitePickerSheetState extends State<InvitePickerSheet> {
                     child: SizedBox(
                       width: Dimensions.twentyFour,
                       height: Dimensions.twentyFour,
-                      child: CircularProgressIndicator(
-                        color: context.ink,
-                        strokeWidth: 2,
-                      ),
+                      child: AppLoader(strokeWidth: 2),
                     ),
                   )
                 : _loadError != null
@@ -252,7 +377,7 @@ class _InvitePickerSheetState extends State<InvitePickerSheet> {
                     ? const SizedBox(
                         width: 16,
                         height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2),
+                        child: AppLoader(strokeWidth: 2),
                       )
                     : const Icon(Icons.refresh, size: 18),
                 label: Text(
@@ -326,4 +451,54 @@ class _ChannelRow extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// A channel as a raised tile: an inset icon disc, the label, a chevron.
+class _NeuChannel extends StatelessWidget {
+  const _NeuChannel({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    required this.enabled,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final bool enabled;
+
+  @override
+  Widget build(BuildContext context) {
+    final Color ink = enabled ? context.neuFg : context.neuFaint;
+    return NeuPressable(
+      radius: Dimensions.sixteen,
+      minHeight: 64,
+      padding: const EdgeInsets.symmetric(
+        horizontal: Dimensions.fourteen,
+        vertical: Dimensions.ten,
+      ),
+      onTap: enabled ? onTap : null,
+      child: Row(
+        children: <Widget>[
+          SizedBox.square(
+            dimension: 44,
+            child: NeuInset(
+              circle: true,
+              child: Center(child: Icon(icon, size: 20, color: ink)),
+            ),
+          ),
+          const SizedBox(width: Dimensions.twelve),
+          Expanded(
+            child: Text(
+              label,
+              style: neuText(context, 16, weight: FontWeight.w700, color: ink),
+            ),
+          ),
+          ExcludeSemantics(
+            child: Icon(Icons.chevron_right, color: context.neuFaint),
+          ),
+        ],
+      ),
+    );
+  }
 }

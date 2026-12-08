@@ -91,6 +91,16 @@ class HomeWidgetService extends GetxService with WidgetsBindingObserver {
     await syncCurrentState();
   }
 
+  /// Whether the SOS widget is on the home screen. False if it cannot be
+  /// told (older iOS, no launcher support).
+  Future<bool> hasInstalledWidget() async {
+    try {
+      return (await HomeWidget.getInstalledWidgets()).isNotEmpty;
+    } catch (_) {
+      return false;
+    }
+  }
+
   Future<bool> requestPin() async {
     final supported = await HomeWidget.isRequestPinWidgetSupported() ?? false;
     if (!supported) return false;

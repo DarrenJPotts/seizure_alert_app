@@ -1,12 +1,16 @@
+import 'package:flutter/widgets.dart';
+import 'package:seizure_app/core/services/firebase_messaging_service.dart';
 import 'package:get/get.dart';
 import 'package:seizure_app/core/dtos/watched_person_dto.dart';
 import 'package:seizure_app/core/enums/generic_screen_states.dart';
 import 'package:seizure_app/core/services/caregiver_service.dart';
 
-class CaregiverViewModel extends GetxController {
+class CaregiverViewModel extends GetxController with WidgetsBindingObserver {
   CaregiverViewModel(this._caregiverService);
 
   final CaregiverService _caregiverService;
+  Worker? _notifications;
+  bool _refreshAgain = false;
 
   final RxList<WatchedPersonDto> people = <WatchedPersonDto>[].obs;
   final RxList<WatchActivityDto> recentActivity = <WatchActivityDto>[].obs;
@@ -21,15 +25,55 @@ class CaregiverViewModel extends GetxController {
   @override
   void onInit() {
     super.onInit();
+    WidgetsBinding.instance.addObserver(this);
+    if (Get.isRegistered<FirebaseMessagingService>()) {
+      _notifications = ever(
+        Get.find<FirebaseMessagingService>().lastNotification,
+        (_) {
+          loadPeopleIWatch(forceRefresh: true);
+        },
+      );
+    }
     loadPeopleIWatch();
   }
 
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) loadPeopleIWatch();
+  }
+
+  @override
+  void onClose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _notifications?.dispose();
+    super.onClose();
+  }
+
   Future<void> loadPeopleIWatch({bool forceRefresh = false}) async {
-    if (isClosed || watchListRefreshing.value) return;
+    if (isClosed) return;
+    if (watchListRefreshing.value) {
+      _refreshAgain = _refreshAgain || forceRefresh;
+      return;
+    }
 
     watchListRefreshing.value = true;
+    if (screenState.value == GenericScreenStates.initial) {
+      WatchListDto? restored;
+      try {
+        restored = await _caregiverService.restoreMembership();
+      } catch (_) {
+        /* Cache is optional. */
+      }
+      if (isClosed) return;
+      if (restored != null) {
+        people.assignAll(restored.people);
+        screenState.value = people.isEmpty
+            ? GenericScreenStates.empty
+            : GenericScreenStates.loaded;
+      }
+    }
     watchListRefreshFailed.value = false;
-    if (screenState.value != GenericScreenStates.loaded) {
+    if (screenState.value == GenericScreenStates.initial) {
       screenState.value = GenericScreenStates.loading;
     }
 
@@ -46,7 +90,7 @@ class CaregiverViewModel extends GetxController {
 
       people.value = result.data!.people;
       recentActivity.value = result.data!.recentActivity;
-      lastUpdatedAt.value = DateTime.now();
+      lastUpdatedAt.value = _caregiverService.watchListUpdatedAt;
       screenState.value = people.isEmpty
           ? GenericScreenStates.empty
           : GenericScreenStates.loaded;
@@ -55,7 +99,13 @@ class CaregiverViewModel extends GetxController {
       watchListRefreshFailed.value = true;
       if (people.isEmpty) screenState.value = GenericScreenStates.error;
     } finally {
-      if (!isClosed) watchListRefreshing.value = false;
+      if (!isClosed) {
+        watchListRefreshing.value = false;
+        if (_refreshAgain) {
+          _refreshAgain = false;
+          await loadPeopleIWatch(forceRefresh: true);
+        }
+      }
     }
   }
 
@@ -72,5 +122,6 @@ class CaregiverViewModel extends GetxController {
     WatchedPersonStatus.sos => 0,
     WatchedPersonStatus.headsUp => 1,
     WatchedPersonStatus.monitoring => 2,
+    WatchedPersonStatus.unknown => 3,
   };
 }

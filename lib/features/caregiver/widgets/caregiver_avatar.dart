@@ -1,4 +1,5 @@
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 
 class CaregiverAvatar extends StatelessWidget {
@@ -20,7 +21,11 @@ class CaregiverAvatar extends StatelessWidget {
   Widget build(BuildContext context) {
     final ColorScheme scheme = Theme.of(context).colorScheme;
     final String resolved =
-        name ?? FirebaseAuth.instance.currentUser?.displayName ?? '';
+        name ??
+        (Firebase.apps.isNotEmpty
+            ? FirebaseAuth.instance.currentUser?.displayName
+            : null) ??
+        '';
 
     return Container(
       width: size,

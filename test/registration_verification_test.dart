@@ -47,7 +47,7 @@ void main() {
     expect(auth.created, 1);
     await tester.pumpAndSettle();
     expect(find.text('Account created'), findsOneWidget);
-    Get.closeAllSnackbars();
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 5));
+    expect(find.text('Account created'), findsNothing);
   });
 }

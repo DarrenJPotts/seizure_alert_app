@@ -16,8 +16,8 @@
         android:gravity="center"
         android:maxLines="1"
         android:text="All clear"
-        android:textAllCaps="true"
-        android:textColor="#8A000000"
+        android:textAllCaps="false"
+        android:textColor="@color/widget_muted"
         android:textSize="12sp"
         android:textStyle="bold" />
 
@@ -35,9 +35,9 @@
             android:layout_height="match_parent"
             android:background="@drawable/widget_action_background"
             android:gravity="center"
-            android:letterSpacing="0.14"
+            android:letterSpacing="0.04"
             android:text="SOS"
-            android:textColor="#FF000000"
+            android:textColor="@color/widget_ink"
             android:textSize="18sp"
             android:autoSizeTextType="uniform"
             android:autoSizeMinTextSize="10sp"
@@ -53,6 +53,6 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
         android:text="Not updated yet"
-        android:textColor="#73000000"
+        android:textColor="@color/widget_muted"
         android:textSize="10sp" />
 </LinearLayout>

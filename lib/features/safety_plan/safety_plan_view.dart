@@ -1,3 +1,4 @@
+import 'package:seizure_app/core/widgets/app_loader.dart';
 import 'package:seizure_app/core/themes/app_palette.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -7,15 +8,22 @@ import 'package:seizure_app/core/routes/app_routes.dart';
 import 'package:seizure_app/core/widgets/settings/settings_group.dart';
 import 'package:seizure_app/core/widgets/settings/settings_screen_header.dart';
 import 'package:seizure_app/features/safety_plan/view_models/safety_plan_view_model.dart';
+import 'package:seizure_app/features/safety_plan/widgets/neu_safety_plan_view.dart';
 
 class SafetyPlanView extends GetView<SafetyPlanViewModel> {
   const SafetyPlanView({super.key});
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) {
+    if (context.design.neumorphic) {
+      return NeuSafetyPlanView(controller: controller, onSave: _save);
+    }
+    return _dotMatrix(context);
+  }
+
+  Widget _dotMatrix(BuildContext context) => Scaffold(
     backgroundColor: context.paper,
     body: SafeArea(
-      bottom: false,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
@@ -27,9 +35,7 @@ class SafetyPlanView extends GetView<SafetyPlanViewModel> {
           Expanded(
             child: Obx(() {
               if (controller.loading.value) {
-                return Center(
-                  child: CircularProgressIndicator(color: context.ink),
-                );
+                return Center(child: AppLoader());
               }
               if (controller.error.value != null && !controller.hasLoadedPlan) {
                 return SettingsScreenPlaceholder(
@@ -66,7 +72,7 @@ class SafetyPlanView extends GetView<SafetyPlanViewModel> {
                       child: controller.saving.value
                           ? SizedBox.square(
                               dimension: Dimensions.twenty,
-                              child: CircularProgressIndicator(
+                              child: AppLoader(
                                 color: context.paper,
                                 strokeWidth: 2,
                               ),

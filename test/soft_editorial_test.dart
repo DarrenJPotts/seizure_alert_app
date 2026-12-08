@@ -12,15 +12,20 @@ import 'package:seizure_app/core/widgets/app_version_footer.dart';
 
 void main() {
   test(
-    'soft editorial separates page and cards with legible monochrome text',
+    'neumorphic cards share the page colour and are drawn by two shadows, '
+    'with legible text, white-on-red SOS and no outlines',
     () {
       for (final theme in [
-        AppTheme.lightFor(AppDesignStyle.softEditorial),
-        AppTheme.darkFor(AppDesignStyle.softEditorial),
+        AppTheme.lightFor(AppDesignStyle.neumorphic),
+        AppTheme.darkFor(AppDesignStyle.neumorphic),
       ]) {
         final design = theme.extension<AppDesign>()!;
         final panel = design.panelSurface(theme.colorScheme);
-        expect(theme.scaffoldBackgroundColor, isNot(panel));
+        expect(theme.scaffoldBackgroundColor, panel);
+        final shadows = design.shadows(theme.brightness);
+        expect(shadows, hasLength(2), reason: 'a dark and a light shadow');
+        expect(shadows.first.offset, isNot(shadows.last.offset));
+        expect(design.accent, const Color(0xFFD0303D), reason: 'red SOS');
         double contrast(Color first, Color second) {
           final a = first.computeLuminance();
           final b = second.computeLuminance();
@@ -35,14 +40,19 @@ void main() {
           contrast(theme.colorScheme.primary, theme.colorScheme.onPrimary),
           greaterThanOrEqualTo(4.5),
         );
-        for (final color in [
-          panel,
-          theme.scaffoldBackgroundColor,
-          theme.colorScheme.primary,
-        ]) {
-          expect(color.r, color.g);
-          expect(color.g, color.b);
-        }
+        expect(
+          contrast(design.onAccent, design.accent!),
+          greaterThanOrEqualTo(4.5),
+          reason: 'white "Tap for help" on the SOS disc',
+        );
+        expect(
+          contrast(theme.textTheme.bodySmall!.color!, panel),
+          greaterThanOrEqualTo(4.5),
+          reason: 'secondary text',
+        );
+        expect(design.borderOpacity, 0, reason: 'shadows shape cards');
+        expect(theme.textTheme.bodyMedium!.fontFamily, 'DMSans');
+        expect(theme.textTheme.titleMedium!.fontFamily, 'DMSans');
       }
     },
   );
@@ -60,7 +70,7 @@ void main() {
   });
   tearDown(Get.reset);
 
-  test('old design preferences cannot override Soft editorial', () async {
+  test('old design preferences fall back to the default style', () async {
     for (final oldStyle in [
       'clinical',
       'bold',
@@ -75,7 +85,7 @@ void main() {
         SharedPrefKeys.themeMode: 'dark',
       });
       final controller = ThemeController(await SharedPreferences.getInstance());
-      expect(controller.resolvedDesign, AppDesignStyle.softEditorial);
+      expect(controller.resolvedDesign, AppDesign.defaultStyle);
       expect(controller.resolvedMode, ThemeMode.dark);
     }
   });

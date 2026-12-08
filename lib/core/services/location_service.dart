@@ -18,11 +18,17 @@ class LocationService {
         permission == LocationPermission.always;
   }
 
-  Future<Position?> getCurrentPosition() async {
+  /// The current position, or the last known one if a fresh fix is not
+  /// available in time (indoors, location services off, a slow GPS). During
+  /// an SOS an approximate location is far better than none.
+  ///
+  /// With [askPermission] false an undecided permission counts as denied, so
+  /// no system prompt appears. Emergency paths pass false.
+  Future<Position?> getCurrentPosition({bool askPermission = true}) async {
     try {
       LocationPermission permission = await Geolocator.checkPermission();
 
-      if (permission == LocationPermission.denied) {
+      if (permission == LocationPermission.denied && askPermission) {
         permission = await Geolocator.requestPermission();
       }
 
@@ -31,12 +37,24 @@ class LocationService {
         return null;
       }
 
+      if (!await Geolocator.isLocationServiceEnabled()) {
+        return await _lastKnown();
+      }
+
       return await Geolocator.getCurrentPosition(
         locationSettings: const LocationSettings(
           accuracy: LocationAccuracy.high,
           timeLimit: Duration(seconds: 10),
         ),
       );
+    } catch (_) {
+      return _lastKnown();
+    }
+  }
+
+  Future<Position?> _lastKnown() async {
+    try {
+      return await Geolocator.getLastKnownPosition();
     } catch (_) {
       return null;
     }

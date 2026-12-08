@@ -1,11 +1,10 @@
+import 'package:seizure_app/core/helpers/app_snackbar.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:get/get.dart';
-import 'package:seizure_app/core/constants/dimensions.dart';
-import 'package:seizure_app/core/constants/snackbar_margin.dart';
 import 'package:seizure_app/core/dtos/alert_dto.dart';
 import 'package:seizure_app/core/dtos/result_dto.dart';
 import 'package:seizure_app/core/services/firebase_collections_service.dart';
@@ -33,7 +32,9 @@ class HeadsUpViewModel extends GetxController {
   final TextEditingController noteController = TextEditingController();
   final RxInt selectedMinutes = 60.obs;
 
-  static const List<int> windowOptions = [30, 60, 120];
+  /// 5 and 10 minutes are for "I feel a seizure coming": half an hour is
+  /// too long before anyone is told.
+  static const List<int> windowOptions = [5, 10, 30, 60, 120];
   static const int maxDurationMinutes = 24 * 60;
   static bool isValidDuration(int minutes) =>
       minutes >= 1 && minutes <= maxDurationMinutes;
@@ -41,6 +42,13 @@ class HeadsUpViewModel extends GetxController {
   Timer? _countdownTimer;
   Timer? _deliveryWatchdog;
   String? _deliveryHeadsUpId;
+
+  /// Open missed check-ins, newest first. The server closes any still open
+  /// after [missedCheckInTtl], so older ones are not shown either.
+  final RxList<AlertDto> missedCheckIns = <AlertDto>[].obs;
+  final RxBool confirmingOk = false.obs;
+  StreamSubscription<List<AlertDto>>? _missedCheckInsSub;
+  static const Duration missedCheckInTtl = Duration(hours: 12);
 
   static const Duration deliveryGrace = Duration(seconds: 8);
 
@@ -57,14 +65,75 @@ class HeadsUpViewModel extends GetxController {
   void onInit() {
     super.onInit();
     _restoreActiveHeadsUp();
+    _watchMissedCheckIns();
   }
 
   @override
   void onClose() {
     _countdownTimer?.cancel();
     _deliveryWatchdog?.cancel();
+    _missedCheckInsSub?.cancel();
     noteController.dispose();
     super.onClose();
+  }
+
+  void _watchMissedCheckIns() {
+    try {
+      if (!_sessionActive) return;
+      _missedCheckInsSub = FirestoreService.instance()
+          .watchOpenMissedCheckIns(_sessionUid)
+          .listen(
+            (List<AlertDto> alerts) {
+              if (!_sessionActive) return;
+              final DateTime now = DateTime.now();
+              missedCheckIns.value =
+                  alerts
+                      .where(
+                        (AlertDto a) =>
+                            now.difference(a.createdAt) <= missedCheckInTtl,
+                      )
+                      .toList()
+                    ..sort(
+                      (AlertDto a, AlertDto b) =>
+                          b.createdAt.compareTo(a.createdAt),
+                    );
+            },
+            onError: (Object e) =>
+                debugPrint('[HeadsUpVM] Error watching missed check-ins: $e'),
+          );
+    } catch (e) {
+      debugPrint('[HeadsUpVM] Could not watch missed check-ins: $e');
+    }
+  }
+
+  /// Closes a missed check-in. The server then tells the circle the person
+  /// is okay.
+  Future<void> confirmOk(AlertDto alert) async {
+    if (!_sessionActive || confirmingOk.value) return;
+    confirmingOk.value = true;
+    try {
+      final ResultDto<void> result = await FirestoreService.instance()
+          .updateAlertStatus(alert.id, AlertStatus.resolved)
+          .timeout(
+            deliveryGrace,
+            onTimeout: () => ResultDto<void>.failure('timed out'),
+          );
+      if (!_sessionActive) return;
+      if (result.isSuccess) {
+        missedCheckIns.removeWhere((AlertDto a) => a.id == alert.id);
+        _showSnackbar("You're marked okay", 'Your circle has been told.');
+      } else {
+        debugPrint(
+          '[HeadsUpVM] Error closing missed check-in: ${result.error}',
+        );
+        _showErrorSnackbar(
+          'Not updated',
+          'Your circle still thinks you missed your check-in. Try again or call them.',
+        );
+      }
+    } finally {
+      if (!isClosed) confirmingOk.value = false;
+    }
   }
 
   Future<void> _restoreActiveHeadsUp() async {
@@ -227,8 +296,10 @@ class HeadsUpViewModel extends GetxController {
 
   Future<void> _attachLocation(String headsUpId, AlertDto alert) async {
     try {
+      // No permission prompt: someone starting a Heads Up may already
+      // feel a seizure coming.
       final Position? position = await LocationService.instance()
-          .getCurrentPosition();
+          .getCurrentPosition(askPermission: false);
       if (!_sessionActive ||
           position == null ||
           activeHeadsUp.value?.id != headsUpId) {
@@ -274,7 +345,7 @@ class HeadsUpViewModel extends GetxController {
     } catch (e) {
       debugPrint('[HeadsUpVM] Error cancelling Heads Up: $e');
       _showErrorSnackbar(
-        'Not Updated',
+        'Not updated',
         'Your circle may still think this is active.',
       );
     }
@@ -305,7 +376,7 @@ class HeadsUpViewModel extends GetxController {
     } catch (e) {
       debugPrint('[HeadsUpVM] Error checking in: $e');
       _showErrorSnackbar(
-        'Not Updated',
+        'Not updated',
         'Your circle may still think this is active.',
       );
     }
@@ -413,45 +484,17 @@ class HeadsUpViewModel extends GetxController {
 
   void _showSnackbar(String title, String message) {
     if (!_sessionActive) return;
-    Get.snackbar(
-      '',
-      '',
-      titleText: Text(
-        title,
-        style: const TextStyle(
-          color: Colors.white,
-          fontWeight: FontWeight.bold,
-          fontSize: 16,
-        ),
-      ),
-      messageText: Text(message, style: const TextStyle(color: Colors.white)),
-      snackPosition: SnackPosition.BOTTOM,
-      margin: snackbarMargin,
-      backgroundColor: Colors.black,
-      borderRadius: Dimensions.eight,
-      duration: const Duration(seconds: 3),
-    );
+    showAppSnackbar(title, message, duration: const Duration(seconds: 3));
   }
 
   void _showErrorSnackbar(String title, String message) {
     if (!_sessionActive) return;
-    Get.snackbar(
-      '',
-      '',
-      titleText: Text(
-        title,
-        style: const TextStyle(
-          color: Colors.white,
-          fontWeight: FontWeight.bold,
-          fontSize: 16,
-        ),
-      ),
-      messageText: Text(message, style: const TextStyle(color: Colors.white)),
-      snackPosition: SnackPosition.BOTTOM,
-      margin: snackbarMargin,
-      backgroundColor: Colors.red.shade700,
-      borderRadius: Dimensions.eight,
+    showAppSnackbar(
+      title,
+      message,
       duration: const Duration(seconds: 4),
+      backgroundColor: Colors.red.shade700,
+      foregroundColor: Colors.white,
     );
   }
 }

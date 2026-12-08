@@ -1,9 +1,11 @@
+import 'package:seizure_app/core/widgets/app_loader.dart';
 import 'package:seizure_app/core/themes/app_palette.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:seizure_app/core/constants/dimensions.dart';
 import 'package:seizure_app/core/dtos/result_dto.dart';
 import 'package:seizure_app/core/widgets/bottom_sheet/app_bottom_sheet.dart';
+import 'package:seizure_app/core/widgets/settings/neu_settings.dart';
 
 typedef DeleteAccountCallback =
     Future<ResultDto<void>> Function(String password);
@@ -59,15 +61,62 @@ class _DeleteAccountSheetState extends State<DeleteAccountSheet> {
     }
   }
 
+  /// Neumorphic (board Delete account sheet): what is lost, the password,
+  /// "Delete permanently" in the danger colour once a password is typed,
+  /// and a way out.
+  Widget _neu(BuildContext context) => NeuSheetContent(
+    children: <Widget>[
+      NeuSheetHeader(title: 'Delete account', busy: _isBusy),
+      const NeuBody(
+        'This will permanently delete your account, medical profile, seizure '
+        'log, daily check-ins, cycle data, reminders, contacts, and all alert '
+        'history. This cannot be undone.',
+      ),
+      NeuTextField(
+        label: 'Confirm your password',
+        controller: _passwordController,
+        hint: 'Enter your password',
+        obscureText: _obscure,
+        enabled: !_isBusy,
+        autofillHints: const <String>[AutofillHints.password],
+        errorText: _error,
+        onChanged: (_) => setState(() => _error = null),
+        suffixIcon: IconButton(
+          onPressed: () => setState(() => _obscure = !_obscure),
+          tooltip: _obscure ? 'Show password' : 'Hide password',
+          icon: Icon(
+            _obscure
+                ? Icons.visibility_off_outlined
+                : Icons.visibility_outlined,
+            size: 20,
+          ),
+        ),
+      ),
+      NeuActionButton(
+        label: 'Delete permanently',
+        primary: true,
+        danger: true,
+        heavyHaptic: true,
+        busy: _isBusy,
+        onPressed: _passwordController.text.isEmpty ? null : _confirm,
+      ),
+      NeuActionButton(
+        label: 'Cancel',
+        onPressed: _isBusy ? null : () => Get.back(),
+      ),
+    ],
+  );
+
   @override
   Widget build(BuildContext context) {
+    if (context.design.neumorphic) return _neu(context);
     return AppBottomSheetContent(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Delete Account',
+            'Delete account',
             style: Theme.of(context).textTheme.titleMedium,
           ),
           const SizedBox(height: Dimensions.twelve),
@@ -75,15 +124,14 @@ class _DeleteAccountSheetState extends State<DeleteAccountSheet> {
           Container(
             padding: const EdgeInsets.all(Dimensions.sixteen),
             decoration: BoxDecoration(
-              color: Colors.red.shade50,
+              color: Theme.of(context).colorScheme.errorContainer,
               borderRadius: BorderRadius.circular(context.design.cardRadius),
-              border: Border.all(color: Colors.red.shade100),
             ),
             child: Text(
-              'This will permanently delete your account, medical profile, seizure log, contacts, and all alert history. This cannot be undone.',
-              style: Theme.of(
-                context,
-              ).textTheme.bodySmall?.copyWith(color: Colors.red.shade700),
+              'This will permanently delete your account, medical profile, seizure log, daily check-ins, cycle data, reminders, contacts, and all alert history. This cannot be undone.',
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: Theme.of(context).colorScheme.onErrorContainer,
+              ),
             ),
           ),
           const SizedBox(height: Dimensions.twentyFour),
@@ -113,6 +161,7 @@ class _DeleteAccountSheetState extends State<DeleteAccountSheet> {
                   : Theme.of(context).inputDecorationTheme.focusedErrorBorder,
               suffixIcon: IconButton(
                 onPressed: () => setState(() => _obscure = !_obscure),
+                tooltip: _obscure ? 'Show password' : 'Hide password',
                 icon: Icon(
                   _obscure
                       ? Icons.visibility_off_outlined
@@ -156,10 +205,7 @@ class _DeleteAccountSheetState extends State<DeleteAccountSheet> {
                   ? SizedBox(
                       height: 20,
                       width: 20,
-                      child: CircularProgressIndicator(
-                        color: context.paper,
-                        strokeWidth: 2,
-                      ),
+                      child: AppLoader(color: context.paper, strokeWidth: 2),
                     )
                   : const Text('Delete permanently'),
             ),

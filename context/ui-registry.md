@@ -17,23 +17,46 @@ After building any widget — update this file with the widget name, file path, 
 
 ## Widgets
 
-### Insights preview — 2026-10-21
+### One tab shell, Circle and Profile — 2026-11-30
 
-Branch `codex/analytics-preview`. Entry: Home → View insights. Page uses the
-standard AppBar, 24px screen padding, and safe bottom/side insets. Metric cards
-use `context.cardSurface`, `context.designBorder`, `context.designShadows`,
-the design card radius, 20px inner padding, and 12px related-item gaps. Sections
-are separated by 24px. Theme text styles supply all typography.
+Files: `lib/features/root/root_view.dart` (`AppTab`), `lib/features/root/widgets/floating_bottom_nav_widget.dart`, `lib/features/circle/` (`circle_view.dart`, `models/circle_status.dart`, `widgets/circle_rows.dart`, `circle_person_sheet.dart`, `watched_person_sheet.dart`, `watched_person_card.dart`, `sos_question_sheet.dart`, `circle_sheet_parts.dart`), `lib/features/home/widgets/look_out_home.dart`, `lib/features/profile/views/profile_view.dart` and `views/widgets/` (`email_sheet.dart`, `medications_sheet.dart`, `sign_out.dart`), `lib/features/medical_card/medical_card_sheet.dart`, `lib/core/widgets/appearance_settings.dart`, `lib/features/safety_readiness/models/safety_summary.dart`
 
-30/90-day choices use monochrome ChoiceChips with selected ink/paper inversion.
-Frequency and time-of-day charts have 8px bars, numeric counts, and screen-reader
-labels. Text wraps with system scaling. Duration and recovery show sample counts
-and Not recorded for missing measurements. Copy consistently says recorded
-events; it makes no seizure-risk or unlogged seizure-free claims.
+| Property | Value |
+|---|---|
+| Shell | One `RootView` for everyone, no app bar. Fixed tab indexes `AppTab.home/dailyLog/sos/circle/profile` (0-4). With SOS off the Daily log slot is empty and hidden; `changePage(dailyLog)` lands on Home |
+| Navigation | SOS on: Home, Daily log, raised SOS button, Circle, Profile. SOS off: Home, SOS (ordinary tab), Circle, Profile. Items share the bar's width (`Expanded`), 48 dp minimum, selected item filled with ink (`AnimatedContainer` 150 ms, none under reduced motion) |
+| Headers | Screen title only (`SettingsScreenHeader`). Sign out is in Profile › Account; alert history is on the SOS tab (and on the SOS-off state) |
+| Circle | Title, one-line subtitle, "YOUR ALERTS GO TO" with a two-digit Doto count, contact rows in a `SettingsGroup` (40 dp initials, name, how alerts reach them, "✓ Ready" / "… Invited" / "! Alerts off"), one "+ Add someone" (filled when the list is empty), "Send a test alert" when someone is connected. "YOU LOOK OUT FOR" with watched rows ("Their alerts come to you", "✓ Ready"; an SOS shows a red "SOS" pill) and one "Enter an invite code" |
+| Person sheet | Name, relation and phone, status pill, one plain sentence, invite action when not joined (re-opens `InvitePickerSheet`), "App alerts" switch (`notifyViaPush`, the only channel), "Edit name or number" (existing add-contact sheet), "Remove from Circle" with a confirmation dialog ("Remove") |
+| Watched sheet | Name, live status, what reaches this phone, Heads Up note, last alert, last seizure logged, "Open alert" during an SOS, "Call …", Done, and how to stop (ask them to remove you; there is no leave call yet) |
+| SOS question | After an invite code is accepted with SOS on, once per sign-in (`AppModeService.askedSosAfterInvite`, also set by the onboarding invite path): "Do you need SOS yourself?", "Yes, keep SOS" (filled, autofocus, also the result when dismissed) and "No, hide SOS on this phone" (calls `changeSosOnThisPhone(confirm: false)`) |
+| Home, SOS off | Greeting, caregiver Finish setup, "YOU LOOK OUT FOR" with `WatchedPersonCard`s (tap opens Circle; an SOS card is inverted with a 52 dp "Open alert"), then the alert readiness card |
+| Profile | Identity card (56 dp initials, name, phone, "Edit" → name and phone only). Emergency info: Medical card, Medications, Seizure plan. Safety: SOS on this phone, Safety setup ("All ready" / "n of m"), Watch. App: inline Appearance (System / Light / Dark) and Style (Nothing / Soft) `ChoiceSegments`, Home screen widget, Cycle tracking switch (existing consent) and "Cycle entries" when on. Account: Email (verify and change in one sheet), Password, Privacy (agreed date), Help & diagnostics, Sign out. A quiet "Delete account" text button, then the version footer |
+| SOS off in Profile | Emergency info, Watch and Cycle tracking are hidden; nothing is deleted. Safety setup counts notifications and someone to look out for |
+| Medical card sheet | Live `MedicalCardPreview`, Seizure type, Blood type (expanded dropdown, "Not set"), Emergency note, "Save card"; "Include when sharing" checkboxes; "Share a copy" with the existing confirmation dialog and allowlist |
+| Medications sheet | The medical-card list (`users.medications`, editable, removing asks first) and the medication reminders (read-only summary) with "Manage reminders". The two lists are not merged |
+| Safety setup | Title "Safety setup". Notifications and location rows open the permission prompt when not ready (the only place they are set). SOS off: connection, notifications and "Alerts you get" only |
+| Finish setup | "Pair your watch" is optional (OPTIONAL tag): not counted until paired, and "You're all set" does not wait for it |
 
-Files: `lib/features/analytics/analytics_view.dart`,
-`lib/features/analytics/models/analytics_summary.dart`,
-`lib/features/analytics/view_models/analytics_view_model.dart`.
+**Pattern notes:** Receiving alerts never depends on the tabs: notifications open `/incoming-alert` (route), and Home's "Open alert" and alert history push the same route. Alert history lists sent and received alerts together, newest first, each marked SENT or RECEIVED; a received one opens the incoming alert screen. The Mode screen, the caregiver shell (Watch list and Alerts tabs), `ContactsView`/`ContactCard`, `MedicalCardView` and the Appearance sheet were removed.
+
+### Daily log — Week / Month, day section, check-in — 2026-11-30
+
+Files: `lib/features/daily_log/daily_log_view.dart`, `widgets/daily_week_selector.dart`, `widgets/daily_month_calendar.dart`, `widgets/day_markers.dart`, `widgets/daily_check_in_card.dart`, `lib/features/seizure_log/widgets/seizure_log_row.dart`, `add_seizure_log_bottom_sheet.dart`, `clinical_report_action.dart`, `lib/core/widgets/choice_segments.dart`, `lib/features/analytics/models/month_summary.dart`
+
+| Property | Value |
+|---|---|
+| Header | `Daily log` (`titleLarge` w700) and a stadium `OutlinedButton` "Report" (tooltip "Share clinical report"). No ⋮ menu |
+| View switch | `ChoiceSegments` pill pair Week / Month, 48 dp |
+| Week | 7 outlined cells (radius 18): weekday letter, date, `DayMarkers` (filled dot = seizure, ring = check-in). Selected cell inverts ink/paper. Swipe or chevrons move a week |
+| Month | Card with chevrons, month title, three display-face (Doto) stats for the month on screen (seizures, avg length m:ss, rescue med), M–S grid of 48 dp high cells with the same markers, legend; period underline when cycle tracking is on |
+| Cells | At least 44 wide and 48 high; 48 wide at 390 dp and up (16 dp screen padding). The row scrolls sideways when large text needs more |
+| Day section | Day title (`Today, …` / `Yesterday, …`), SEIZURES caption with a Doto count, one row per entry (time in tabular figures, type or "Add details", FROM SOS badge, length · rescue med · triggers), full-width 52 dp "+ Log a seizure" |
+| Check-in | No Save button: autosaves 800 ms after the last change, status "Saving…" / "Saved ✓" / "Not saved" / "Optional" (live region). Failed saves show a snackbar with Retry. Scales are three-option `ChoiceSegments`; tapping the chosen option clears it. Sleep is a stepper (half hours) with Clear. "+ Add a note" |
+| Log sheet | Started (date and time), minutes/seconds steppers, Type (four options, optional), Rescue medication switch. "+ Triggers and notes" opens trigger chips, other triggers and notes, plus any older detail (severity, awareness, aura, injuries, recovery, location) the entry already has |
+| Report sheet | Last 30 / 90 days, three Doto stats, what is included and left out, the recipient warning, optional cycle data, "Share report" |
+
+**Pattern notes:** Days with nothing logged say "No seizure logged". "No seizures this day" shows only on days without entries and is turned off when a seizure is logged that day. An SOS already writes a seizure entry; it shows as FROM SOS, and its sheet offers the SOS timer's length (alert start to "I'm OK") from the alert history. The Insights screen and its entry points are gone; Month view replaces it. Check-ins stay out of reports.
 
 ### Dark-mode page audit — 2026-10-21
 
@@ -43,6 +66,8 @@ with theme-resolved ink rather than the raster-backed SVG's white background.
 See `docs/design/dark-mode-audit.md` for scope and verification limits.
 
 ### Mode screen background — 2026-10-21
+
+**Removed 2026-11-30:** the Mode screen is gone; SOS on this phone is a switch in Profile › Safety.
 
 ModeView inherits `ThemeData.scaffoldBackgroundColor` instead of overriding it
 with a fixed light grey. Its page surface now matches the active design and
@@ -83,6 +108,8 @@ Regression: `test/heads_up_improvements_test.dart` covers pull, tap, repeat
 opening, reduced motion, and bottom action clearance above a 48px Android bar.
 
 ### Contact card surface — 2026-10-20
+
+**Removed 2026-11-30:** `ContactCard` was replaced by Circle's rows (see One tab shell, Circle and Profile).
 
 ContactCard explicitly fills its surface with `context.cardSurface`, matching
 the other cards: white on the pale grey Soft editorial page, charcoal in dark
@@ -401,17 +428,9 @@ same rule: retain the action, replace its icon with a spinner, and show `Loading
 ### Seizure Log Row
 
 File: `lib/features/seizure_log/widgets/seizure_log_row.dart`
+Last updated: 2026-11-30
 
-A `SettingsTileRow` with a 40px `Colors.black` @ 6% circle and a 20px `Icons.bolt` @ `black54` leading,
-the formatted date as title, duration/location as subtitle, and a `SettingsTag('Alert sent')` trailing
-when `alertFired`.
-
-Entries are grouped into one `SettingsSection` per month, captioned `"This month · 3 entries"` /
-`"February · 1 entry"` / `"December 2025 · 4 entries"`. The month caption is the one place in the app
-where a section header carries data rather than just labelling: comparing one month to the last is the
-question the log exists to answer, and a flat list never showed it. Formatting helpers
-(`formatLogDate`, `logSubtitle`, `formatLogDuration`, `formatLogMonth`) are exported from the same file
-and covered by `test/features/seizure_log/seizure_log_format_test.dart`.
+One entry in the Daily log day section: 64 dp minimum, hairline top divider, the time (24-hour, tabular figures, w700), the type or "Add details" (w600) with a `FromSosBadge` for SOS entries, then length · rescue med · triggers in `bodySmall` secondary ink, and a chevron. The whole row opens the edit sheet; removal is the sheet's "Remove entry" with a confirmation. Formatting helpers (`formatLogDate`, `logSubtitle`, `formatLogDuration`, `formatLogMonth`, `logTitle`, `logDetails`) live in the same file.
 
 ---
 
@@ -432,6 +451,8 @@ header and the "You" responder row do not each need the profile view model.
 ---
 
 ### Caregiver Watch-List Card
+
+**Removed 2026-11-30:** moved to `lib/features/circle/widgets/watched_person_card.dart` (`WatchedPersonCard`), shown on Home with SOS off. "Seizure-free" became "Since last seizure".
 
 File: `lib/features/caregiver/caregiver_view.dart` (`_PersonCard`)
 
@@ -550,6 +571,8 @@ live-state headers from `LiveStatusLabel` rather than hand-rolling a dot and a `
 
 File: `lib/features/root/widgets/floating_bottom_nav_widget.dart`
 
+**Updated 2026-11-30:** one shell; the variant follows SOS on this phone (see One tab shell, Circle and Profile). The notes below describe the earlier two-shell bar.
+
 Two variants, selected by the `caregiver` flag, matching the two shells `RootView` builds.
 
 | Property | Value |
@@ -618,7 +641,7 @@ Last updated: 2026-10-09
 | Status badge | `Colors.black.withValues(alpha: 0.06)` bg, `BorderRadius.circular(20)`, `textTheme.labelSmall` `Colors.black54` — "Active" / "Resolved" / "Cancelled" |
 | Chevron | `Icons.chevron_right`, `Colors.black26` |
 
-**Pattern notes:** Patient history shows alerts sent by the signed-in patient. Caregiver history uses the same card but includes the watched person's name and loads through the bounded `getCaregiverAlertHistory` callable. Caregiver records open the status-aware incoming alert view; terminal records expose call and back actions without creating a new response.
+**Pattern notes:** (2026-11-30) One list for everyone: alerts this user sent and alerts received from people they look out for, newest first, each card topped with SENT or RECEIVED (`labelSmall` w700, secondary ink); received cards add the watched person's name. Received alerts load through the bounded `getCaregiverAlertHistory` callable. Received records open the status-aware incoming alert view; terminal records expose call and back actions without creating a new response. Caregiver records open the status-aware incoming alert view; terminal records expose call and back actions without creating a new response.
 
 ---
 
@@ -689,6 +712,8 @@ File: `lib/features/sos/widgets/contact_status_row.dart`
 
 ### Caregiver Page Header
 
+**Removed 2026-11-30:** the caregiver shell and its Watching header are gone.
+
 File: `lib/features/caregiver/caregiver_view.dart` (`CaregiverView`)
 
 In-body header above the list (AppBar itself carries no title, just the back arrow) — same two-line caption/headline pattern as `GreetingWidget` on Home.
@@ -705,6 +730,8 @@ In-body header above the list (AppBar itself carries no title, just the back arr
 ---
 
 ### Caregiver "People I Watch" Row
+
+**Removed 2026-11-30:** replaced by Circle's "You look out for" rows.
 
 File: `lib/features/caregiver/caregiver_view.dart` (`_PersonRow`, `_Avatar`)
 
@@ -837,7 +864,7 @@ File: `lib/features/circle_invite/circle_invite_view.dart`
 | Primary action | Full-width black `ElevatedButton`; Continue before preview, Accept after preview |
 | Secondary action | Full-width `OutlinedButton` to decline after preview |
 
-**Pattern notes:** Invites are code-based, not routed from FCM or matched to profile phone numbers. The sender shares the code through SMS or WhatsApp; the signed-in recipient opens this screen from My Circle or Mode settings. Codes expire after 24 hours.
+**Pattern notes:** Invites are code-based, not routed from FCM or matched to profile phone numbers. The sender shares the code through SMS or WhatsApp; the signed-in recipient opens this screen from Circle's "Enter an invite code" (the only entry point besides onboarding and Finish setup), which returns the sender's name so Circle can ask "Do you need SOS yourself?" once. Codes expire after 24 hours.
 
 ### Contact Invite Actions
 
@@ -854,47 +881,43 @@ Last updated: 2026-10-10
 
 **Pattern notes:** Opening an unexpired pending invite returns its existing code and does not invalidate it. The picker labels SMS and WhatsApp under `Share or resend`; regeneration remains a separate confirmed action because it immediately invalidates the previous code. Pending invite state stays visible until accepted, declined, expired, or regenerated.
 
-### Onboarding Contact Invite
+### Onboarding — intro, two steps, sign in
 
-File: `lib/features/onboarding/widgets/onboarding_step_emergency_contact.dart`
-Last updated: 2026-10-10
+Files: `lib/features/onboarding/` (`onboarding_view.dart`, `widgets/onboarding_intro.dart`, `onboarding_step_your_name.dart`, `onboarding_step_invite.dart`, `onboarding_step_account.dart`, `onboarding_parts.dart`), `lib/core/widgets/onboarding_progress.dart`, `lib/features/login/views/login_view.dart`
+Last updated: 2026-11-30
 
 | Property | Value |
 |---|---|
-| Placement | Always visible below the emergency-contact fields |
-| Surface | White, `Colors.black12` border, radius `Dimensions.twelve` |
-| Title | `bodyMedium` — “Invite them to join your circle” |
-| Supporting text | `bodySmall`, `Colors.black54`; explains what is required or what happens after setup |
-| Control | Adaptive monochrome switch; disabled until both name and phone are present |
-| Default | Enabled automatically once the contact details are complete; the user can opt out |
+| Flow | Intro → Your name (1/2) → Save your setup (2/2) → Home. Invited: Intro → Have an invite code? → Invite (1/2) → 2/2 |
+| Header | `OnboardingProgress`: back button, one 4 dp segment per step, `1 / 2` |
+| Title | `titleLarge` w700 (not a headline style: those are dot-matrix) |
+| Primary action | Full-width `ElevatedButton`, 56 dp, stadium; disabled until valid, with a `To continue: …` line (live region) |
+| Fields | Theme input decoration, label always floating; password has a show/hide `IconButton` and a live `At least 8 characters` hint |
+| Consent | Unticked box with `PrivacyNotice.consentSummary`; the full notice sheet ends with `I agree` |
+| SOS question | Two radio cards, no default, both 72 dp; the answer goes through "SOS on this phone" after sign-up |
 
-**Pattern notes:** The invite choice remains visible before data entry so it cannot be missed behind conditional rendering or the keyboard. Account creation and contact saving complete before the callable creates the invite. The resulting code opens in the shared invite picker after navigation, with SMS, WhatsApp, copy, and regenerate actions.
+**Pattern notes:** Emergency contact and permissions are no longer onboarding steps; they are Finish setup items on Home. Consent is stored exactly as before (`privacyConsentAt`, `privacyConsentVersion`, profile-setup-only write). The inviter is not shown before sign-up because the preview callable needs an account; the code is handed to the invite screen after sign-up, where the person accepts or declines. Google and passkey sign-in are not offered: neither is wired in the app.
 
 ---
-### Setup Check Card
+### Finish setup card
 
-File: `lib/features/home/widgets/setup_check_card.dart`
-Last updated: 2026-10-09
+Files: `lib/features/home/widgets/finish_setup_card.dart`, `finish_setup_sheets.dart`, `lib/features/home/models/setup_item.dart`, `lib/features/home/view_models/finish_setup_view_model.dart`
+Last updated: 2026-11-30
 
 | Property | Value |
 |---|---|
-| Background | `Colors.white` |
-| Border | `Colors.black12`, 1 px |
-| Border radius | `Dimensions.twelve` |
-| Padding | `Dimensions.sixteen` |
-| Text — primary | `bodyMedium`, `Colors.black`, `FontWeight.w600` |
-| Text — secondary | `bodySmall`, `Colors.black54` |
-| Spacing | `Dimensions.four`, `Dimensions.eight`, `Dimensions.twelve` |
-| Interaction | Whole card runs the displayed action; `HapticFeedback.selectionClick()` |
-| Trailing action | `labelSmall`, `FontWeight.w600`, chevron when actionable |
-| Shadow | none |
-| Accent usage | Monochrome status icon |
+| Surface | `cardSurface`, `designBorder`, `cardRadius` |
+| Count | `done/total` in the display face (Doto), 34, clamped at 1.5× text |
+| Pips | One 4 dp segment per item, ink when done |
+| Rows | 60 dp min; 26 dp tick circle (primary fill when done); title, detail; chevron when tappable |
+| Flag | `MOST IMPORTANT` badge on the SOS-critical item until done (accent red in the Nothing style) |
+| Done | `You're all set` with what is now true; swipe to hide (`CompletedSetupDismissible`); returns if an item becomes undone |
 
-**Pattern notes:** The test action requires notification permission, a current FCM device token, and at least one contact whose invite is accepted, push alerts are enabled, and `linkedUid` is present. The card describes those contacts as connected; only a successful drill confirms that a caregiver device is currently reachable. Disabled permission shows `Open settings` or `Enable`; failed token registration shows `Retry`; contact setup opens Contacts. Device and contact checks have bounded loading states. `linkedUid`, `lastTestStatus`, and `lastTestedAtMs` are populated by Cloud Functions and are intentionally not written by the client. A completed test persists a monochrome `Test successful`, `Device offline`, or `Test failed` state on each linked contact. The setup card summarizes those results and tells the patient to ask an offline caregiver to reopen the app before testing again. Sending replaces the icon with a compact progress indicator and blocks repeat taps. Successful means FCM accepted the message; device settings can still prevent the operating system from displaying it.
+**Pattern notes:** SOS on: Account created, Add someone to your Circle (done once a contact is connected), location, notifications, Pair your watch, medical card. SOS off (on Home): Account created, Connected to … (or Join someone's Circle), notifications. Each item reuses the existing flow: add-contact sheet, OS permission prompts after a short explanation sheet, Garmin pairing code (optional: not counted until paired, never holds up "You're all set"), the Medical card sheet. The Circle sheet holds the caregiver test alert that used to sit on the Setup check card.
 
 ### Caregiver Alert Drill Confirmation
 
-File: `lib/features/home/widgets/setup_check_card.dart`
+File: `lib/features/home/widgets/finish_setup_sheets.dart`
 Last updated: 2026-10-10
 
 | Property | Value |
@@ -978,6 +1001,8 @@ File: `lib/features/profile/views/widgets/change_password_sheet.dart`
 
 ### Permission Status Card (Profile)
 
+**Removed 2026-11-30:** notifications and location are set from Safety setup only.
+
 Used in Profile view to show notification and location permission state.
 
 | Property | Value |
@@ -1023,26 +1048,20 @@ File: `lib/features/profile/views/profile_view.dart`
 
 ---
 
-### Mode Badge
+### SOS on this phone
 
-File: `lib/features/root/widgets/mode_badge.dart`
-Last updated: 2026-10-09
+Files: `lib/features/sos/widgets/sos_on_phone_setting.dart`, `lib/features/sos/widgets/sos_off_state.dart`
+Last updated: 2026-11-30
+
+Replaces the Patient/Caregiver mode badge (removed from the AppBar and the watch-list header). The stored flag is still `AppModeService.caregiverMode`; SOS off = the same shell without Daily log, and Profile hides the own-health rows.
 
 | Property | Value |
 |---|---|
-| Background | `colorScheme.surface`; inverted to `inverseSurface` while pressed |
-| Border | `colorScheme.outline`, 1 px |
-| Border radius | `Dimensions.circular` pill |
-| Text | `labelSmall`, semibold, uppercase, 0.6 letter spacing |
-| Icon | `person_outline` for patient; `shield_outlined` for caregiver; `Dimensions.fourteen` |
-| Spacing | `Dimensions.ten` horizontal, `Dimensions.six` vertical, `Dimensions.six` icon gap |
-| Touch target | Minimum 48 logical pixels high |
-| Alignment | Visible pill is shrink-wrapped and anchored to the left edge of its touch target |
-| Interaction | 140 ms pressed inversion, selection haptic on gesture start, tooltip and semantic mode-switch label |
-| Loading | Replaces the icon with a compact monochrome progress indicator and prevents repeat taps |
-| Shadow | none |
-
-**Pattern notes:** The badge always names the active device mode. It appears in the patient AppBar and the caregiver watch-list header, and tapping it switches directly to the other mode. Use this shared component anywhere the active patient/caregiver context needs to be both visible and switchable.
+| Setting | `SettingsSwitchRow` "SOS on this phone" in Profile › Safety |
+| Turning off | Confirmation dialog ("Keep SOS on" / "Turn off"); blocked while an SOS is active |
+| Turning on | One tap, selection haptic, `showAppSnackbar` "SOS is on" |
+| SOS tab when off | Unlit 32-dot ring, dashed circle with Doto "OFF", "SOS is off on this phone", primary "Turn on SOS" (56 dp, stadium), "Alert history" text button |
+| Server | Writes `sosEnabled` on the user document; `wearableStatus` returns it so the watch shows SOS OFF (missing = on) |
 
 ---
 
@@ -1093,6 +1112,8 @@ Last updated: 2026-10-10
 
 ### Safety Readiness Screen
 
+**Updated 2026-11-30:** titled "Safety setup"; permission rows are tappable; SOS off shows only what receiving alerts needs.
+
 File: `lib/features/safety_readiness/safety_readiness_view.dart`
 Last updated: 2026-10-11
 
@@ -1133,24 +1154,6 @@ Last updated: 2026-10-11
 
 ---
 
-### Seizure Calendar Summary
-
-File: `lib/features/seizure_log/widgets/seizure_calendar_summary.dart`
-Last updated: 2026-10-11
-
-| Property | Value |
-|---|---|
-| Background | `Colors.white` |
-| Border | `Colors.black12`, 1 px |
-| Border radius | `Dimensions.twelve` |
-| Text | Theme `titleMedium`, `bodyMedium`, `bodySmall`, and `labelSmall` |
-| Spacing | `Dimensions.sixteen` internal padding; `Dimensions.twelve` between calendar and summaries |
-| Event marker | Black circle with white date; current empty day uses a black outline |
-| Shadow | none |
-| Accent usage | none |
-
-**Pattern notes:** Event days remain legible without colour and expose a concise semantic event count. The three summary metrics use the same compact label hierarchy as other clinical stats.
-
 ### Invite drawer loading
 The invite sheet opens before the invite request completes. Only its bordered code section shows centred monochrome progress or an inline retry message. The contact heading, sharing choices and Done action remain visible. Copy and share actions enable after the code is ready.
 
@@ -1182,7 +1185,7 @@ Seizure Severity/Awareness choices use full-width expanding dropdowns with intri
 ### Drawer insets, setup swipe and contact icons — 19 October 2026
 Shared AppBottomSheetContent reserves keyboard viewInsets, then uses a bottom-only SafeArea around its contents so Android gesture/three-button navigation cannot overlap actions. Standard Dimensions.twentyFour content spacing remains in addition to the system inset. Completed setup checks dismiss with a horizontal swipe using a subtle monochrome hide background; no visible X. The existing hide preference persists; incomplete/readiness-error states stay visible. Contact cards keep the notification indicator at the trailing edge alongside the top contact information, rather than in a separate row below the details. Invite actions retain their wrapping body placement for narrow layouts and large text.
 
-Home greeting action (2026-10-22): View insights sits at the right of the greeting in a Row with Expanded greeting and Dimensions.twelve gap. Narrow widths or enlarged text use an Insights icon button with a View insights tooltip. No action or trailing spacing remains below the activity grid.
+Home greeting (2026-11-30): the greeting stands alone; View insights was removed with the Insights screen (Daily log's Month view replaces it).
 ## Reminders — 2026-10-22
 
 Profile has a dedicated Reminders row; Safety plan links to the same screen. Theme-aware reminder cards use `context.cardSurface`, `designBorder`, `designShadows`, `cardRadius`, and Dimensions spacing. Reminders/History choices wrap on narrow screens. Each card shows its schedule, next occurrence, and explicit actions for a due occurrence; actions wrap rather than squeezing text. History uses clinical language and does not infer missed doses.

@@ -1,3 +1,4 @@
+import 'package:seizure_app/core/widgets/app_loader.dart';
 import 'package:seizure_app/core/themes/app_palette.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -144,10 +145,7 @@ class SettingsValueRow extends StatelessWidget {
                 final valueWidget = loading
                     ? SizedBox.square(
                         dimension: Dimensions.sixteen,
-                        child: CircularProgressIndicator(
-                          color: context.ink,
-                          strokeWidth: 1.5,
-                        ),
+                        child: AppLoader(strokeWidth: 1.5),
                       )
                     : Text(value, style: valueStyle);
                 if (!loading && value.isEmpty) {
@@ -343,10 +341,7 @@ class SettingsSwitchRow extends StatelessWidget {
               if (loading)
                 SizedBox.square(
                   dimension: Dimensions.twenty,
-                  child: CircularProgressIndicator(
-                    color: context.ink,
-                    strokeWidth: 1.5,
-                  ),
+                  child: AppLoader(strokeWidth: 1.5),
                 )
               else
                 _ModeToggle(value: value),

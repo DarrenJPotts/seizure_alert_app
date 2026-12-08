@@ -1,3 +1,5 @@
+import 'package:seizure_app/core/helpers/session_cache.dart';
+import 'package:flutter/foundation.dart';
 import 'package:seizure_app/core/dtos/daily_log_dto.dart';
 import 'package:seizure_app/core/dtos/cycle_tracking_dto.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -15,6 +17,7 @@ import 'package:seizure_app/core/helpers/phone_number.dart';
 import 'package:seizure_app/core/dtos/result_dto.dart';
 import 'package:seizure_app/core/dtos/heads_up_dto.dart';
 import 'package:seizure_app/core/dtos/medication_reminder_dto.dart';
+import 'package:seizure_app/core/helpers/timestamps.dart';
 
 class FirestoreService {
   FirestoreService(this._db);
@@ -24,6 +27,8 @@ class FirestoreService {
       : Get.put(FirestoreService(FirebaseFirestore.instance));
 
   final FirebaseFirestore _db;
+  final _profileCache = SessionCache<UserDto>(ttl: const Duration(minutes: 2));
+  void clearReadCache() => _profileCache.clear();
 
   String newDocumentId(String collection) =>
       _db.collection(collection).doc().id;
@@ -52,6 +57,7 @@ class FirestoreService {
           .collection(FirebaseCollectionKeys.users)
           .doc(user.uid)
           .set(values, SetOptions(merge: true));
+      clearReadCache();
       return ResultDto.success(null);
     } catch (e) {
       return ResultDto.failure(e.toString());
@@ -86,6 +92,7 @@ class FirestoreService {
           .collection(FirebaseCollectionKeys.users)
           .doc(uid)
           .update(fields);
+      clearReadCache();
       return ResultDto.success(null);
     } catch (_) {
       return ResultDto.failure(
@@ -94,12 +101,35 @@ class FirestoreService {
     }
   }
 
+  /// Stores whether SOS is on for this user. Read by `wearableStatus` so a
+  /// paired watch can show SOS as off; a missing field means on.
+  Future<ResultDto<void>> setSosEnabled(String uid, bool enabled) async {
+    try {
+      await _db.collection(FirebaseCollectionKeys.users).doc(uid).set(
+        <String, Object>{'sosEnabled': enabled},
+        SetOptions(merge: true),
+      );
+      clearReadCache();
+      return ResultDto.success(null);
+    } catch (e) {
+      return ResultDto.failure(e.toString());
+    }
+  }
+
   Future<ResultDto<void>> updateFcmToken(String uid, String token) async {
     try {
-      await _db.collection(FirebaseCollectionKeys.users).doc(uid).update({
-        'fcmToken': token,
-        'fcmTokenUpdatedAt': FieldValue.serverTimestamp(),
-      });
+      // fcmTokens holds one entry per signed-in device, so a caregiver with
+      // a phone and a tablet gets alerts on both. fcmToken (the latest
+      // device) is kept for older versions of the Cloud Functions.
+      await _db.collection(FirebaseCollectionKeys.users).doc(uid).update(
+        <Object, Object?>{
+          'fcmToken': token,
+          'fcmTokenUpdatedAt': FieldValue.serverTimestamp(),
+          FieldPath(<String>['fcmTokens', token]):
+              DateTime.now().millisecondsSinceEpoch,
+        },
+      );
+      clearReadCache();
       return ResultDto.success(null);
     } catch (e) {
       return ResultDto.failure(e.toString());
@@ -110,14 +140,18 @@ class FirestoreService {
     final ref = _db.collection(FirebaseCollectionKeys.users).doc(uid);
     await _db.runTransaction((transaction) async {
       final snapshot = await transaction.get(ref);
-      if (snapshot.exists &&
-          token != null &&
-          snapshot.data()?['fcmToken'] == token) {
-        transaction.update(ref, {
-          'fcmToken': FieldValue.delete(),
-          'fcmTokenUpdatedAt': FieldValue.delete(),
-        });
+      if (!snapshot.exists || token == null) return;
+      final Map<String, dynamic> data = snapshot.data() ?? <String, dynamic>{};
+      final Map<Object, Object?> updates = <Object, Object?>{};
+      if (data['fcmToken'] == token) {
+        updates['fcmToken'] = FieldValue.delete();
+        updates['fcmTokenUpdatedAt'] = FieldValue.delete();
       }
+      final Object? tokens = data['fcmTokens'];
+      if (tokens is Map && tokens.containsKey(token)) {
+        updates[FieldPath(<String>['fcmTokens', token])] = FieldValue.delete();
+      }
+      if (updates.isNotEmpty) transaction.update(ref, updates);
     });
   }
 
@@ -130,6 +164,7 @@ class FirestoreService {
           .collection(FirebaseCollectionKeys.users)
           .doc(uid)
           .set(values, SetOptions(merge: true));
+      clearReadCache();
       return ResultDto.success(null);
     } catch (error) {
       return ResultDto.failure(error.toString());
@@ -166,6 +201,7 @@ class FirestoreService {
         });
         return next;
       });
+      clearReadCache();
       return ResultDto.success(saved);
     } catch (_) {
       return ResultDto.failure(
@@ -180,9 +216,9 @@ class FirestoreService {
     }
     try {
       final doc = await _db
-          .collection('users')
+          .collection(FirebaseCollectionKeys.users)
           .doc(uid)
-          .collection('dailyLogs')
+          .collection(FirebaseCollectionKeys.dailyLogs)
           .doc(dailyDateKey(day))
           .get();
       return ResultDto.success(
@@ -202,9 +238,9 @@ class FirestoreService {
   ) {
     if (uid.isEmpty) return Stream.error(StateError('Sign in required'));
     return _db
-        .collection('users')
+        .collection(FirebaseCollectionKeys.users)
         .doc(uid)
-        .collection('dailyLogs')
+        .collection(FirebaseCollectionKeys.dailyLogs)
         .where('date', isGreaterThanOrEqualTo: dailyDateKey(start))
         .where('date', isLessThanOrEqualTo: dailyDateKey(end))
         .orderBy('date', descending: true)
@@ -226,9 +262,9 @@ class FirestoreService {
     }
     try {
       final snapshot = await _db
-          .collection('users')
+          .collection(FirebaseCollectionKeys.users)
           .doc(uid)
-          .collection('dailyLogs')
+          .collection(FirebaseCollectionKeys.dailyLogs)
           .where('date', isGreaterThanOrEqualTo: dailyDateKey(start))
           .where('date', isLessThanOrEqualTo: dailyDateKey(end))
           .orderBy('date', descending: true)
@@ -252,8 +288,10 @@ class FirestoreService {
     final validation = entry.validate(DateTime.now());
     if (validation != null) return ResultDto.failure(validation);
     try {
-      final owner = _db.collection('users').doc(uid);
-      final ref = owner.collection('dailyLogs').doc(dailyDateKey(entry.date));
+      final owner = _db.collection(FirebaseCollectionKeys.users).doc(uid);
+      final ref = owner
+          .collection(FirebaseCollectionKeys.dailyLogs)
+          .doc(dailyDateKey(entry.date));
       final saved = await _db.runTransaction((transaction) async {
         if (!(await transaction.get(owner)).exists) {
           throw StateError('Profile missing');
@@ -287,9 +325,9 @@ class FirestoreService {
     }
     try {
       final ref = _db
-          .collection('users')
+          .collection(FirebaseCollectionKeys.users)
           .doc(uid)
-          .collection('dailyLogs')
+          .collection(FirebaseCollectionKeys.dailyLogs)
           .doc(dailyDateKey(expected.date));
       await _db.runTransaction((transaction) async {
         final snapshot = await transaction.get(ref);
@@ -301,6 +339,7 @@ class FirestoreService {
         }
         transaction.delete(ref);
       });
+      clearReadCache();
       return ResultDto.success(null);
     } catch (_) {
       return ResultDto.failure(
@@ -381,7 +420,8 @@ class FirestoreService {
   Future<ResultDto<UserDto>> getUser(
     String uid, {
     bool requireCompleteProfile = false,
-  }) async {
+    bool forceRefresh = false,
+  }) => _profileCache.read('$uid:$requireCompleteProfile', () async {
     try {
       final doc = await _db
           .collection(FirebaseCollectionKeys.users)
@@ -403,7 +443,7 @@ class FirestoreService {
     } catch (e) {
       return ResultDto.failure(e.toString());
     }
-  }
+  }, forceRefresh: forceRefresh || requireCompleteProfile);
 
   Stream<List<ContactDto>> watchContacts(String userId) {
     return _db
@@ -443,18 +483,91 @@ class FirestoreService {
     }
   }
 
-  Stream<List<SeizureLogDto>> watchSeizureLogs(String userId) {
-    return _db
-        .collection(FirebaseCollectionKeys.seizureLogs)
-        .where('userId', isEqualTo: userId)
-        .snapshots()
-        .map((s) {
-          final list = s.docs
-              .map((d) => SeizureLogDto.fromMap(d.data()))
-              .toList();
-          list.sort((a, b) => b.occurredAt.compareTo(a.occurredAt));
-          return list;
-        });
+  static DateTime get recentLogStart =>
+      DateTime.now().subtract(const Duration(days: 180));
+
+  List<SeizureLogDto> _decodeLogs(
+    QuerySnapshot<Map<String, dynamic>> snapshot,
+  ) {
+    final records = <SeizureLogDto>[];
+    for (final doc in snapshot.docs) {
+      try {
+        records.add(SeizureLogDto.fromMap(doc.data()));
+      } catch (_) {
+        debugPrint('[FirestoreService] Skipping malformed seizure log');
+      }
+    }
+    records.sort((a, b) => b.occurredAt.compareTo(a.occurredAt));
+    return records;
+  }
+
+  /// Keep recent reporting data live. A separate one-document subscription
+  /// preserves the last-seizure metric even when it predates the window.
+  Stream<List<SeizureLogDto>> watchSeizureLogs(String userId) =>
+      Stream.multi((sink) {
+        final query = _db
+            .collection(FirebaseCollectionKeys.seizureLogs)
+            .where('userId', isEqualTo: userId)
+            .orderBy('occurredAt', descending: true);
+        List<SeizureLogDto>? recent, latest;
+        void emit() {
+          if (recent == null || latest == null) return;
+          final byId = {
+            for (final log in [...recent!, ...latest!]) log.id: log,
+          };
+          final records = byId.values.toList()
+            ..sort((a, b) => b.occurredAt.compareTo(a.occurredAt));
+          sink.add(records);
+        }
+
+        final recentSub = query
+            .where(
+              'occurredAt',
+              isGreaterThanOrEqualTo: toStoredTimestamp(recentLogStart),
+            )
+            .snapshots()
+            .listen((snapshot) {
+              recent = _decodeLogs(snapshot);
+              emit();
+            }, onError: sink.addError);
+        final latestSub = query.limit(1).snapshots().listen((snapshot) {
+          latest = _decodeLogs(snapshot);
+          emit();
+        }, onError: sink.addError);
+        sink.onCancel = () async {
+          await recentSub.cancel();
+          await latestSub.cancel();
+        };
+      });
+
+  /// Calendar navigation pages history by a bounded date window.
+  Stream<List<SeizureLogDto>> watchSeizureLogWindow(
+    String uid,
+    DateTime start,
+    DateTime end,
+  ) => _db
+      .collection(FirebaseCollectionKeys.seizureLogs)
+      .where('userId', isEqualTo: uid)
+      .where('occurredAt', isGreaterThanOrEqualTo: toStoredTimestamp(start))
+      .where('occurredAt', isLessThan: toStoredTimestamp(end))
+      .orderBy('occurredAt', descending: true)
+      .snapshots()
+      .map(_decodeLogs);
+
+  /// An all-history read is reserved for an explicit all-time export.
+  Future<ResultDto<List<SeizureLogDto>>> getSeizureLogsForExport(
+    String uid,
+  ) async {
+    try {
+      final snapshot = await _db
+          .collection(FirebaseCollectionKeys.seizureLogs)
+          .where('userId', isEqualTo: uid)
+          .orderBy('occurredAt', descending: true)
+          .get();
+      return ResultDto.success(_decodeLogs(snapshot));
+    } catch (_) {
+      return ResultDto.failure('Could not load your full history. Try again.');
+    }
   }
 
   Future<ResultDto<void>> deleteSeizureLog(String logId) async {
@@ -481,6 +594,25 @@ class FirestoreService {
     }
   }
 
+  /// Saves an edit to an existing seizure entry. The edit form does not
+  /// show the alert link or GPS position written by an SOS or the watch, so
+  /// those are left as they are instead of being overwritten with null.
+  Future<ResultDto<void>> updateSeizureLog(SeizureLogDto log) async {
+    final Map<String, dynamic> data = log.toMap()
+      ..remove('alertId')
+      ..remove('latitude')
+      ..remove('longitude');
+    try {
+      await _db
+          .collection(FirebaseCollectionKeys.seizureLogs)
+          .doc(log.id)
+          .set(data, SetOptions(merge: true));
+      return ResultDto.success(null);
+    } catch (e) {
+      return ResultDto.failure(e.toString());
+    }
+  }
+
   Future<ResultDto<void>> createAlert(AlertDto alert) async {
     try {
       await _db
@@ -493,6 +625,23 @@ class FirestoreService {
     }
   }
 
+  /// The alert's status as the server has it, or null if it cannot be read.
+  Future<AlertStatus?> fetchAlertStatus(String alertId) async {
+    try {
+      final snap = await _db
+          .collection(FirebaseCollectionKeys.alerts)
+          .doc(alertId)
+          .get();
+      final Object? status = snap.data()?['status'];
+      for (final AlertStatus value in AlertStatus.values) {
+        if (value.name == status) return value;
+      }
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<ResultDto<void>> updateAlertStatus(
     String alertId,
     AlertStatus status,
@@ -500,14 +649,37 @@ class FirestoreService {
     try {
       await _db.collection(FirebaseCollectionKeys.alerts).doc(alertId).update({
         'status': status.name,
-        'resolvedAt': status == AlertStatus.resolved
-            ? DateTime.now().toIso8601String()
-            : null,
+        'resolvedAt': status == AlertStatus.sent
+            ? null
+            : toStoredTimestamp(DateTime.now()),
       });
       return ResultDto.success(null);
     } catch (e) {
       return ResultDto.failure(e.toString());
     }
+  }
+
+  /// The user's open SOS alerts, from any device (phone, watch, widget).
+  Stream<List<AlertDto>> watchOpenSos(String userId) {
+    return _db
+        .collection(FirebaseCollectionKeys.alerts)
+        .where('userId', isEqualTo: userId)
+        .where('type', isEqualTo: AlertType.sos.name)
+        .where('status', isEqualTo: AlertStatus.sent.name)
+        .snapshots()
+        .map((s) => s.docs.map((d) => AlertDto.fromMap(d.data())).toList());
+  }
+
+  /// Missed check-ins (written by the server) that the user has not yet
+  /// closed by saying they are okay.
+  Stream<List<AlertDto>> watchOpenMissedCheckIns(String userId) {
+    return _db
+        .collection(FirebaseCollectionKeys.alerts)
+        .where('userId', isEqualTo: userId)
+        .where('type', isEqualTo: AlertType.headsUpExpired.name)
+        .where('status', isEqualTo: AlertStatus.sent.name)
+        .snapshots()
+        .map((s) => s.docs.map((d) => AlertDto.fromMap(d.data())).toList());
   }
 
   Stream<List<AlertDto>> watchRecentAlerts(String userId) {
@@ -571,7 +743,7 @@ class FirestoreService {
   Stream<List<AlertDeliveryDto>> watchAlertDeliveries(String alertId) {
     final String uid = FirebaseAuth.instance.currentUser?.uid ?? '';
     return _db
-        .collection('alert_deliveries')
+        .collection(FirebaseCollectionKeys.deliveries)
         .where('alertId', isEqualTo: alertId)
         .where('alertOwnerId', isEqualTo: uid)
         .snapshots()

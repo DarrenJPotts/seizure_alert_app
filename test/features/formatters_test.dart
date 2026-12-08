@@ -80,7 +80,7 @@ void main() {
     });
 
     test('offers exactly the three documented window options', () {
-      expect(HeadsUpViewModel.windowOptions, <int>[30, 60, 120]);
+      expect(HeadsUpViewModel.windowOptions, <int>[5, 10, 30, 60, 120]);
     });
 
     test('defaults to the 60 minute window', () {

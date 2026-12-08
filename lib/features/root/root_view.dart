@@ -1,12 +1,9 @@
 import 'package:seizure_app/features/daily_log/view_models/daily_log_view_model.dart';
 import 'package:seizure_app/features/cycle/view_models/cycle_view_model.dart';
 import 'package:seizure_app/features/reminders/view_models/reminders_view_model.dart';
-import 'package:seizure_app/core/themes/app_palette.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:seizure_app/core/constants/dimensions.dart';
-import 'package:seizure_app/core/controllers/firebase_auth_controller/firebase_auth_controller.dart';
 import 'package:seizure_app/core/enums/generic_screen_states.dart';
 import 'package:seizure_app/core/routes/app_routes.dart';
 import 'package:seizure_app/core/services/app_mode_service.dart';
@@ -17,20 +14,18 @@ import 'package:seizure_app/core/services/firebase_collections_service.dart';
 import 'package:seizure_app/core/services/home_widget_service.dart';
 import 'package:seizure_app/core/services/local_notifications_service.dart';
 import 'package:seizure_app/core/widgets/offline_banner.dart';
-import 'package:seizure_app/features/alert_history/alert_history_view.dart';
 import 'package:seizure_app/features/alert_history/view_models/alert_history_view_model.dart';
-import 'package:seizure_app/features/caregiver/caregiver_view.dart';
 import 'package:seizure_app/features/caregiver/view_models/caregiver_view_model.dart';
-import 'package:seizure_app/features/contacts/contacts_view.dart';
+import 'package:seizure_app/features/circle/circle_view.dart';
 import 'package:seizure_app/features/contacts/view_models/contacts_view_model.dart';
 import 'package:seizure_app/features/heads_up/view_models/heads_up_view_model.dart';
 import 'package:seizure_app/features/home/home_view.dart';
+import 'package:seizure_app/features/home/view_models/finish_setup_view_model.dart';
 import 'package:seizure_app/features/home/view_models/home_view_model.dart';
 import 'package:seizure_app/features/onboarding/view_models/onboarding_view_model.dart';
 import 'package:seizure_app/features/profile/view_models/profile_view_model.dart';
 import 'package:seizure_app/features/profile/views/profile_view.dart';
 import 'package:seizure_app/features/root/widgets/floating_bottom_nav_widget.dart';
-import 'package:seizure_app/features/root/widgets/mode_badge.dart';
 import 'package:seizure_app/features/seizure_log/seizure_log_view.dart';
 import 'package:seizure_app/features/seizure_log/view_models/seizure_log_view_model.dart';
 import 'package:seizure_app/features/sos/sos_view.dart';
@@ -48,6 +43,7 @@ class RootBinding extends Bindings {
       fenix: true,
     );
     Get.lazyPut(() => HomeViewModel(FirestoreService.instance()), fenix: true);
+    Get.lazyPut(() => FinishSetupViewModel(), fenix: true);
     Get.lazyPut(
       () => SeizureLogViewModel(FirestoreService.instance()),
       fenix: true,
@@ -80,12 +76,31 @@ class RootBinding extends Bindings {
   }
 }
 
-class RootViewModel extends GetxController {
+/// The shell's tabs. Their indexes are fixed whether or not SOS is on, so
+/// links such as "open Circle" never depend on which tabs are showing; with
+/// SOS off the Daily log tab is hidden from the navigation bar.
+abstract final class AppTab {
+  static const int home = 0;
+  static const int dailyLog = 1;
+  static const int sos = 2;
+  static const int circle = 3;
+  static const int profile = 4;
+}
+
+class RootViewModel extends GetxController with WidgetsBindingObserver {
+  /// After this long away, the app reopens on SOS whatever tab was last
+  /// open. Someone reaching for SOS should not have to find it first.
+  static const Duration returnToSosAfter = Duration(minutes: 2);
+
+  @visibleForTesting
+  DateTime Function() now = DateTime.now;
+  DateTime? _leftAt;
+
   final AppModeService _appMode = AppModeService.instance();
 
   RxBool get caregiverMode => _appMode.caregiverMode;
 
-  final currentIndex = 2.obs;
+  final currentIndex = AppTab.sos.obs;
   final RxBool ready = false.obs;
   final RxBool widgetSosRequested = false.obs;
   final RxBool switchingMode = false.obs;
@@ -96,12 +111,19 @@ class RootViewModel extends GetxController {
   @override
   void onInit() {
     super.onInit();
-    if (caregiverMode.value) currentIndex.value = 0;
+    WidgetsBinding.instance.addObserver(this);
+    // With SOS off the app opens on Home, which leads with the people this
+    // user looks out for.
+    if (caregiverMode.value) currentIndex.value = AppTab.home;
 
-    _modeWorker = ever<bool>(
-      caregiverMode,
-      (bool isCaregiver) => currentIndex.value = isCaregiver ? 0 : 2,
-    );
+    // Daily log is hidden with SOS off; never leave the shell on it.
+    _modeWorker = ever<bool>(caregiverMode, (bool sosOff) {
+      if (sosOff &&
+          (currentIndex.value == AppTab.dailyLog ||
+              currentIndex.value == AppTab.sos)) {
+        currentIndex.value = AppTab.home;
+      }
+    });
 
     if (Get.isRegistered<HomeWidgetService>()) {
       _widgetActionWorker = ever<HomeWidgetAction?>(
@@ -177,8 +199,36 @@ class RootViewModel extends GetxController {
     }
   }
 
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused) {
+      _leftAt ??= now();
+    } else if (state == AppLifecycleState.resumed) {
+      final DateTime? left = _leftAt;
+      _leftAt = null;
+      if (left != null &&
+          sosOnThisPhone &&
+          now().difference(left) >= returnToSosAfter) {
+        currentIndex.value = AppTab.sos;
+      }
+    }
+  }
+
   void changePage(int index) {
+    if (!sosOnThisPhone && (index == AppTab.dailyLog || index == AppTab.sos)) {
+      index = AppTab.home;
+    }
     currentIndex.value = index;
+  }
+
+  /// "SOS on this phone". Off is the stored caregiver mode: the SOS tab shows
+  /// SOS as off, and Daily log and the own-health parts of Profile are
+  /// hidden. Alerts from people this user looks out for still arrive.
+  bool get sosOnThisPhone => !caregiverMode.value;
+
+  Future<void> setSosOnThisPhone(bool on) async {
+    if (sosOnThisPhone == on) return;
+    await toggleMode();
   }
 
   Future<void> toggleMode() async {
@@ -186,10 +236,17 @@ class RootViewModel extends GetxController {
 
     switchingMode.value = true;
     final bool enableCaregiverMode = !caregiverMode.value;
-    CaregiverService.instance().invalidateWatchList();
+    if (Get.isRegistered<CaregiverService>()) {
+      CaregiverService.instance().invalidateWatchList();
+    }
 
     try {
       await _appMode.setCaregiverMode(enableCaregiverMode);
+      if (enableCaregiverMode &&
+          (currentIndex.value == AppTab.sos ||
+              currentIndex.value == AppTab.dailyLog)) {
+        currentIndex.value = AppTab.home;
+      }
       if (isClosed) return;
       if (enableCaregiverMode && Get.isRegistered<CaregiverViewModel>()) {
         final CaregiverViewModel caregiverController =
@@ -225,26 +282,24 @@ class RootViewModel extends GetxController {
     if (action == null) return;
 
     if (caregiverMode.value) {
-      if (action != HomeWidgetAction.openApp) {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (!isClosed) Get.toNamed(AppRoutes.mode);
-        });
-      }
+      // SOS is off on this phone: never start one from the widget. Show the
+      // SOS tab, which says so and turns it back on in one tap.
+      if (action != HomeWidgetAction.openApp) currentIndex.value = AppTab.home;
       return;
     }
 
     switch (action) {
       case HomeWidgetAction.sos:
-        currentIndex.value = 2;
+        currentIndex.value = AppTab.sos;
         if (_widgetSosDialogOpen || widgetSosRequested.value) return;
         _widgetSosDialogOpen = true;
         widgetSosRequested.value = true;
         return;
       case HomeWidgetAction.alert:
-        currentIndex.value = 2;
+        currentIndex.value = AppTab.sos;
         return;
       case HomeWidgetAction.setup:
-        currentIndex.value = 3;
+        currentIndex.value = AppTab.circle;
         return;
       case HomeWidgetAction.openApp:
         return;
@@ -253,6 +308,7 @@ class RootViewModel extends GetxController {
 
   @override
   void onClose() {
+    WidgetsBinding.instance.removeObserver(this);
     _widgetActionWorker?.dispose();
     _modeWorker?.dispose();
     super.onClose();
@@ -267,112 +323,46 @@ class RootView extends GetView<RootViewModel> {
     if (!controller.ready.value) {
       return const Scaffold(backgroundColor: Colors.black, body: SplashBody());
     }
-    return controller.caregiverMode.value
-        ? _buildCaregiverShell()
-        : _buildPatientShell(context);
+    return _buildShell();
   });
 
-  Widget _buildCaregiverShell() => Scaffold(
+  /// One shell for everyone. The tabs keep fixed indexes ([AppTab]); with
+  /// SOS off the Daily log slot is empty and hidden from the navigation bar.
+  /// Headers hold the screen title only: sign out is in Profile and alert
+  /// history on the SOS tab.
+  Widget _buildShell() => Scaffold(
     body: SafeArea(
       bottom: false,
       child: Column(
         children: [
           const OfflineBanner(),
           Expanded(
-            child: Obx(
-              () => IndexedStack(
+            child: Obx(() {
+              final bool sosOn = controller.sosOnThisPhone;
+              return IndexedStack(
                 index: controller.currentIndex.value,
                 children: [
-                  CaregiverView(
-                    onOpenProfile: () => controller.changePage(2),
-                    onToggleMode: controller.toggleMode,
-                    switchingMode: controller.switchingMode.value,
+                  HomeView(
+                    onOpenContacts: () => controller.changePage(AppTab.circle),
                   ),
-                  const AlertHistoryView(),
+                  sosOn ? const SeizureLogView() : const SizedBox.shrink(),
+                  sosOn ? _sosTab() : const SizedBox.shrink(),
+                  const CircleView(),
                   const ProfileView(),
                 ],
-              ),
-            ),
+              );
+            }),
           ),
         ],
       ),
-    ),
-    bottomNavigationBar: FloatingBottomNavWidget(
-      controller: controller,
-      caregiver: true,
-    ),
-  );
-
-  Widget _buildPatientShell(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      elevation: 0,
-      foregroundColor: context.ink,
-      centerTitle: false,
-      title: ModeBadge(
-        caregiver: false,
-        loading: controller.switchingMode.value,
-        onTap: controller.toggleMode,
-      ),
-      actionsPadding: const EdgeInsets.only(right: Dimensions.twelve),
-      actions: [
-        IconButton(
-          onPressed: () => Get.toNamed(AppRoutes.alertHistory),
-          icon: const Icon(Icons.history),
-          tooltip: 'Alert history',
-        ),
-        IconButton(
-          onPressed: () => _confirmSignOut(context),
-          icon: const Icon(Icons.logout),
-          tooltip: 'Sign out',
-        ),
-      ],
-    ),
-    body: Column(
-      children: [
-        const OfflineBanner(),
-        Expanded(
-          child: Obx(
-            () => IndexedStack(
-              index: controller.currentIndex.value,
-              children: [
-                HomeView(onOpenContacts: () => controller.changePage(3)),
-                const SeizureLogView(),
-                SosView(viewModel: controller),
-                const ContactsView(),
-                const ProfileView(),
-              ],
-            ),
-          ),
-        ),
-      ],
     ),
     bottomNavigationBar: FloatingBottomNavWidget(controller: controller),
   );
 
-  Future<void> _confirmSignOut(BuildContext context) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Sign out?'),
-        content: const Text(
-          'You will need to sign in again to continue monitoring.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            style: TextButton.styleFrom(foregroundColor: context.ink),
-            child: const Text('Sign out'),
-          ),
-        ],
-      ),
-    );
-
-    if (confirmed == true) {
-      await FirebaseAuthController.instance().signOut();
-    }
-  }
+  /// The SOS tab. IndexedStack keeps it built on other tabs; muting its
+  /// tickers stops the dot ring's shimmer from drawing frames off screen.
+  Widget _sosTab() => TickerMode(
+    enabled: controller.currentIndex.value == AppTab.sos,
+    child: SosView(viewModel: controller),
+  );
 }

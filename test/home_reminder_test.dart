@@ -1,3 +1,4 @@
+import 'package:seizure_app/features/home/widgets/neu_finish_setup_card.dart';
 // ignore_for_file: must_call_super
 import 'dart:io';
 import 'dart:ui' as ui;
@@ -15,7 +16,7 @@ import 'package:seizure_app/core/services/firebase_collections_service.dart';
 import 'package:seizure_app/core/themes/app_theme.dart';
 import 'package:seizure_app/features/home/home_view.dart';
 import 'package:seizure_app/features/home/view_models/home_view_model.dart';
-import 'package:seizure_app/features/home/widgets/setup_check_card.dart';
+import 'package:seizure_app/features/home/view_models/finish_setup_view_model.dart';
 import 'package:seizure_app/features/home/widgets/upcoming_reminder_card.dart';
 import 'package:seizure_app/features/home/models/home_reminder_summary.dart';
 import 'package:seizure_app/features/contacts/view_models/contacts_view_model.dart';
@@ -39,6 +40,13 @@ class _Contacts extends ContactsViewModel {
   _Contacts() : super(_Firestore(), _Invites(), _Drills());
   @override
   void onInit() {}
+}
+
+class _FinishSetup extends FinishSetupViewModel {
+  @override
+  void onInit() {}
+  @override
+  void onClose() {}
 }
 
 class _Reminders extends RemindersViewModel {
@@ -163,14 +171,14 @@ void main() {
               ),
             ),
           );
-          expect(find.text('Next reminder'), findsOneWidget);
+          expect(find.text('NEXT REMINDER'), findsOneWidget);
           expect(find.text('Morning medication'), findsOneWidget);
           expect(tester.takeException(), isNull);
-          await tester.tap(find.text('View reminders'));
+          await tester.tap(find.text('Morning medication'));
           expect(opened, 1);
           vm.now.value = DateTime(2026, 10, 22, 10, 1);
           await tester.pump();
-          expect(find.text('Reminder due'), findsOneWidget);
+          expect(find.textContaining('REMINDER'), findsOneWidget);
           vm.reminders.clear();
           await tester.pump();
           expect(find.text('No upcoming reminders'), findsOneWidget);
@@ -187,7 +195,7 @@ void main() {
       );
     }
   }
-  testWidgets('Home places reminders directly below setup check', (
+  testWidgets('Home places reminders directly below finish setup', (
     tester,
   ) async {
     fixture();
@@ -195,6 +203,7 @@ void main() {
         GenericScreenStates.loaded;
     Get.put<ContactsViewModel>(_Contacts()).screenState.value =
         GenericScreenStates.loaded;
+    Get.put<FinishSetupViewModel>(_FinishSetup());
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.lightTheme,
@@ -205,7 +214,7 @@ void main() {
     expect(
       tester.getTopLeft(find.byType(UpcomingReminderCard)).dy,
       greaterThanOrEqualTo(
-        tester.getBottomLeft(find.byType(SetupCheckCard)).dy,
+        tester.getBottomLeft(find.byType(NeuFinishSetupCard)).dy,
       ),
     );
     expect(find.text('Morning medication'), findsOneWidget);

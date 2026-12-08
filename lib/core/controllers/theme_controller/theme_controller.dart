@@ -7,7 +7,8 @@ import '../../themes/app_design.dart';
 class ThemeController extends GetxService {
   ThemeController(this._prefs);
 
-  AppDesignStyle get resolvedDesign => AppDesign.defaultStyle;
+  // Legacy saved styles (including Nothing/Dot Matrix) resolve to Neumorphic.
+  AppDesignStyle get resolvedDesign => AppDesignStyle.neumorphic;
 
   static ThemeController instance() => Get.find<ThemeController>();
 

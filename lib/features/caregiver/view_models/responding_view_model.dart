@@ -1,18 +1,20 @@
+import 'package:flutter/widgets.dart';
+import 'package:seizure_app/core/helpers/app_snackbar.dart';
 import 'dart:async';
 
 import 'package:firebase_messaging/firebase_messaging.dart';
-import 'package:flutter/material.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:get/get.dart';
-import 'package:seizure_app/core/constants/dimensions.dart';
-import 'package:seizure_app/core/constants/snackbar_margin.dart';
 import 'package:seizure_app/core/dtos/alert_dto.dart';
 import 'package:seizure_app/core/dtos/alert_detail_dto.dart';
 import 'package:seizure_app/core/enums/generic_screen_states.dart';
 import 'package:seizure_app/core/services/call_service.dart';
 import 'package:seizure_app/core/services/caregiver_service.dart';
 import 'package:seizure_app/core/services/firebase_messaging_service.dart';
+import 'package:seizure_app/core/services/location_service.dart';
+import 'package:seizure_app/core/services/map_launcher_service.dart';
 
-class RespondingViewModel extends GetxController {
+class RespondingViewModel extends GetxController with WidgetsBindingObserver {
   RespondingViewModel(this._alertId, this._caregiverService);
 
   static const Duration _pollInterval = Duration(seconds: 30);
@@ -27,7 +29,14 @@ class RespondingViewModel extends GetxController {
   final Rx<Duration> elapsed = Duration.zero.obs;
   final RxBool isSavingNote = false.obs;
   final RxSet<String> nudging = <String>{}.obs;
+  final Rxn<double> distanceMeters = Rxn<double>();
 
+  final alertGone = false.obs;
+  final refreshFailed = false.obs;
+  final lastConfirmedAt = Rxn<DateTime>();
+  bool _foreground = true;
+  bool _refreshing = false;
+  bool _refreshAgain = false;
   int _loadGeneration = 0;
   Timer? _ticker;
   Timer? _poll;
@@ -36,6 +45,7 @@ class RespondingViewModel extends GetxController {
   @override
   void onInit() {
     super.onInit();
+    WidgetsBinding.instance.addObserver(this);
     if (Get.isRegistered<FirebaseMessagingService>()) {
       _notificationWorker = ever<RemoteMessage?>(
         Get.find<FirebaseMessagingService>().lastNotification,
@@ -47,15 +57,31 @@ class RespondingViewModel extends GetxController {
 
   @override
   void onClose() {
+    WidgetsBinding.instance.removeObserver(this);
     _ticker?.cancel();
     _poll?.cancel();
     _notificationWorker?.dispose();
     super.onClose();
   }
 
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden) {
+      _foreground = false;
+      _poll?.cancel();
+      _poll = null;
+      return;
+    }
+    if (state == AppLifecycleState.resumed) {
+      _foreground = true;
+      if (detail.value != null) refreshFailed.value = true;
+      unawaited(_load());
+    }
+  }
+
   void _handleNotification(RemoteMessage? message) {
     if (message == null || message.data['alertId'] != _alertId) return;
-    if (message.data['alertStatus'] == AlertStatus.sent.name) return;
     unawaited(_load());
   }
 
@@ -63,28 +89,53 @@ class RespondingViewModel extends GetxController {
     if (initial) screenState.value = GenericScreenStates.loading;
 
     if (isClosed) return;
-    final request = ++_loadGeneration;
-    final result = await _caregiverService.getAlertDetail(_alertId);
-    if (isClosed || request != _loadGeneration) return;
-    if (!result.isSuccess || result.data == null) {
-      if (initial) screenState.value = GenericScreenStates.error;
+    if (_refreshing) {
+      _refreshAgain = true;
       return;
     }
+    _refreshing = true;
+    try {
+      final request = ++_loadGeneration;
+      final result = await _caregiverService.getAlertDetail(_alertId);
+      if (isClosed || request != _loadGeneration) return;
+      if (!result.isSuccess || result.data == null) {
+        refreshFailed.value = true;
+        alertGone.value = const {
+          'not-found',
+          'permission-denied',
+          'invalid-argument',
+        }.contains(result.error);
+        if (initial || alertGone.value) {
+          screenState.value = GenericScreenStates.error;
+        }
+        return;
+      }
 
-    detail.value = result.data;
-    screenState.value = GenericScreenStates.loaded;
+      alertGone.value = false;
+      refreshFailed.value = false;
+      lastConfirmedAt.value = DateTime.now();
+      detail.value = result.data;
+      screenState.value = GenericScreenStates.loaded;
+      unawaited(_computeDistance());
 
-    if (!isAlertActive) {
-      _ticker?.cancel();
-      _ticker = null;
-      _poll?.cancel();
-      _poll = null;
-      return;
-    }
+      if (!isAlertActive) {
+        _ticker?.cancel();
+        _ticker = null;
+        _poll?.cancel();
+        _poll = null;
+        return;
+      }
 
-    if (_ticker == null) {
-      _startTicker();
-      _poll = Timer.periodic(_pollInterval, (_) => _load());
+      if (_ticker == null) {
+        _startTicker();
+      }
+      if (_foreground) _poll ??= Timer.periodic(_pollInterval, (_) => _load());
+    } finally {
+      _refreshing = false;
+      if (_refreshAgain && !isClosed) {
+        _refreshAgain = false;
+        unawaited(_load());
+      }
     }
   }
 
@@ -113,11 +164,13 @@ class RespondingViewModel extends GetxController {
 
   bool get isAlertActive => detail.value?.alert.status == AlertStatus.sent;
 
-  String get alertStatusLabel => switch (detail.value?.alert.status) {
-    AlertStatus.cancelled => 'CANCELLED',
-    AlertStatus.resolved => 'RESOLVED',
-    _ => 'ACTIVE $elapsedClock',
-  };
+  String get alertStatusLabel => refreshFailed.value
+      ? 'STATUS NOT CONFIRMED'
+      : switch (detail.value?.alert.status) {
+          AlertStatus.cancelled => 'CANCELLED',
+          AlertStatus.resolved => 'RESOLVED',
+          _ => 'ACTIVE $elapsedClock',
+        };
 
   String get ownerName => detail.value?.ownerProfile.displayName ?? '';
 
@@ -169,6 +222,48 @@ class RespondingViewModel extends GetxController {
 
   Future<void> callOwner() =>
       CallService.call(detail.value?.ownerProfile.phone);
+
+  Future<void> callEmergency() => CallService.callEmergency();
+
+  bool get hasLocation =>
+      detail.value?.alert.latitude != null &&
+      detail.value?.alert.longitude != null;
+
+  String? distanceLabel() {
+    final double? meters = distanceMeters.value;
+    if (meters == null) return null;
+    if (meters < 1000) return '${meters.round()} m from you';
+    return '${(meters / 1000).toStringAsFixed(1)} km from you';
+  }
+
+  Future<void> _computeDistance() async {
+    final AlertDto? alert = detail.value?.alert;
+    final double? lat = alert?.latitude;
+    final double? lng = alert?.longitude;
+    if (lat == null || lng == null) return;
+
+    final Position? position = await LocationService.instance()
+        .getCurrentPosition();
+    if (isClosed || position == null || detail.value?.alert.id != alert?.id) {
+      return;
+    }
+    distanceMeters.value = Geolocator.distanceBetween(
+      position.latitude,
+      position.longitude,
+      lat,
+      lng,
+    );
+  }
+
+  Future<void> openDirections() async {
+    final AlertDto? alert = detail.value?.alert;
+    if (alert?.latitude == null || alert?.longitude == null) return;
+    await MapLauncherService.openDirections(
+      latitude: alert!.latitude!,
+      longitude: alert.longitude!,
+      label: detail.value?.ownerProfile.displayName,
+    );
+  }
 
   Future<void> nudge(AlertResponderDto responder) async {
     final String? targetId = responder.responderId;
@@ -233,29 +328,7 @@ class RespondingViewModel extends GetxController {
   /// an inverted surface in Material 3 — the same pair `snackBarTheme` uses for
   /// the framework's own snackbars, which `Get.snackbar` bypasses.
   void _notify(String title, String message) {
-    final ColorScheme scheme = Get.theme.colorScheme;
-
-    Get.snackbar(
-      '',
-      '',
-      titleText: Text(
-        title,
-        style: TextStyle(
-          color: scheme.onInverseSurface,
-          fontWeight: FontWeight.bold,
-          fontSize: 16,
-        ),
-      ),
-      messageText: Text(
-        message,
-        style: TextStyle(color: scheme.onInverseSurface),
-      ),
-      snackPosition: SnackPosition.BOTTOM,
-      margin: snackbarMargin,
-      backgroundColor: scheme.inverseSurface,
-      borderRadius: Dimensions.eight,
-      duration: const Duration(seconds: 4),
-    );
+    showAppSnackbar(title, message, duration: const Duration(seconds: 4));
   }
 }
 

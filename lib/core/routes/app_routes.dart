@@ -1,10 +1,8 @@
 import 'package:seizure_app/features/cycle/cycle_view.dart';
 import 'package:seizure_app/features/cycle/view_models/cycle_view_model.dart';
 import 'package:get/get.dart';
-import 'package:seizure_app/features/analytics/analytics_view.dart';
 import 'package:seizure_app/features/reminders/reminders_view.dart';
 import 'package:seizure_app/features/reminders/view_models/reminders_view_model.dart';
-import 'package:seizure_app/features/analytics/view_models/analytics_view_model.dart';
 import 'package:seizure_app/core/middlewares/auth_middleware.dart';
 import 'package:seizure_app/features/alert_history/alert_history_view.dart';
 import 'package:seizure_app/features/alert_history/view_models/alert_history_view_model.dart';
@@ -19,10 +17,6 @@ import 'package:seizure_app/features/login/views/login_view.dart';
 import 'package:seizure_app/features/onboarding/onboarding_view.dart';
 import 'package:seizure_app/features/onboarding/view_models/onboarding_view_model.dart';
 import 'package:seizure_app/features/root/root_view.dart';
-import 'package:seizure_app/features/signup/view_models/signup_view_model.dart';
-import 'package:seizure_app/features/mode/mode_view.dart';
-import 'package:seizure_app/features/mode/view_models/mode_view_model.dart';
-import 'package:seizure_app/features/signup/views/signup_view.dart';
 import 'package:seizure_app/features/splash/splash_view.dart';
 import 'package:seizure_app/features/support/support_view.dart';
 import 'package:seizure_app/features/safety_plan/safety_plan_view.dart';
@@ -33,17 +27,13 @@ import 'package:seizure_app/features/safety_readiness/view_models/safety_readine
 abstract class AppRoutes {
   static const String cycle = '/cycle';
   static const String reminders = '/reminders';
-  static const String analytics = '/insights';
   static const String splash = '/splash';
   static const String root = '/';
   static const String login = '/login';
-  static const String signup = '/signup';
   static const String onboarding = '/onboarding';
-  static const String profile = '/profile';
   static const String alertHistory = '/alert-history';
   static const String incomingAlert = '/incoming-alert';
   static const String circleInvite = '/circle-invite';
-  static const String mode = '/mode';
   static const String responding = '/responding';
   static const String support = '/support';
   static const String safetyPlan = '/safety-plan';
@@ -66,12 +56,6 @@ final List<GetPage> routes = [
     binding: RemindersBinding(),
     middlewares: [AuthMiddleware()],
   ),
-  GetPage(
-    name: AppRoutes.analytics,
-    page: () => const AnalyticsView(),
-    binding: AnalyticsBinding(),
-    middlewares: [AuthMiddleware()],
-  ),
   GetPage(name: AppRoutes.splash, page: () => SplashView()),
   GetPage(
     name: AppRoutes.root,
@@ -83,11 +67,6 @@ final List<GetPage> routes = [
     name: AppRoutes.login,
     page: () => LoginView(),
     binding: LoginBinding(),
-  ),
-  GetPage(
-    name: AppRoutes.signup,
-    page: () => SignupView(),
-    binding: SignupBinding(),
   ),
   GetPage(
     name: AppRoutes.onboarding,
@@ -110,12 +89,6 @@ final List<GetPage> routes = [
     name: AppRoutes.circleInvite,
     page: () => const CircleInviteView(),
     binding: CircleInviteBinding(),
-    middlewares: [AuthMiddleware()],
-  ),
-  GetPage(
-    name: AppRoutes.mode,
-    page: () => const ModeView(),
-    binding: ModeBinding(),
     middlewares: [AuthMiddleware()],
   ),
   GetPage(

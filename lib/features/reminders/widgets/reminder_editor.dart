@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:seizure_app/core/constants/dimensions.dart';
 import 'package:seizure_app/core/dtos/medication_reminder_dto.dart';
+import 'package:seizure_app/core/themes/app_palette.dart';
 import 'package:seizure_app/core/widgets/bottom_sheet/app_bottom_sheet.dart';
+import 'package:seizure_app/core/widgets/neu/neu.dart';
+import 'package:seizure_app/core/widgets/settings/neu_settings.dart';
 import 'package:seizure_app/features/reminders/view_models/reminders_view_model.dart';
 
 class ReminderEditor extends StatefulWidget {
@@ -47,8 +50,159 @@ class _ReminderEditorState extends State<ReminderEditor> {
     super.dispose();
   }
 
+  static const List<String> _dayNames = <String>[
+    'Mon',
+    'Tue',
+    'Wed',
+    'Thu',
+    'Fri',
+    'Sat',
+    'Sun',
+  ];
+
+  void _toggleDay(int day, bool selected) => setState(() {
+    if (_repeat == ReminderRepeat.weekly) {
+      _days = {day};
+    } else if (selected) {
+      _days.add(day);
+    } else {
+      _days.remove(day);
+    }
+  });
+
+  /// Neumorphic (board sheet language): inset fields and dropdowns, day
+  /// chips, raised date and time pills, Save reminder.
+  Widget _neu(BuildContext context) => Form(
+    key: _form,
+    child: NeuSheetContent(
+      children: <Widget>[
+        NeuSheetHeader(
+          title: widget.existing == null ? 'Add reminder' : 'Edit reminder',
+          busy: _saving,
+        ),
+        NeuDropdown<ReminderKind>(
+          label: 'Type',
+          value: _kind,
+          items: <DropdownMenuItem<ReminderKind>>[
+            for (final ReminderKind kind in ReminderKind.values)
+              DropdownMenuItem<ReminderKind>(
+                value: kind,
+                child: Text(_kindLabel(kind), overflow: TextOverflow.ellipsis),
+              ),
+          ],
+          onChanged: _saving
+              ? null
+              : (ReminderKind? value) => setState(() => _kind = value!),
+        ),
+        NeuTextField(
+          label: 'Name',
+          controller: _name,
+          hint: 'e.g. Take vitamins',
+          enabled: !_saving,
+          maxLength: 100,
+          textCapitalization: TextCapitalization.sentences,
+          validator: (String? value) =>
+              value == null || value.trim().isEmpty ? 'Enter a name.' : null,
+        ),
+        if (_kind == ReminderKind.medication ||
+            _kind == ReminderKind.supplement)
+          NeuTextField(
+            label: 'Dose (optional)',
+            controller: _dose,
+            enabled: !_saving,
+            maxLength: 100,
+          ),
+        NeuDropdown<ReminderRepeat>(
+          label: 'Repeat',
+          value: _repeat,
+          items: <DropdownMenuItem<ReminderRepeat>>[
+            for (final ReminderRepeat repeat in ReminderRepeat.values)
+              DropdownMenuItem<ReminderRepeat>(
+                value: repeat,
+                child: Text(
+                  _repeatLabel(repeat),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+          ],
+          onChanged: _saving
+              ? null
+              : (ReminderRepeat? value) => setState(() {
+                  _repeat = value!;
+                  if (_repeat == ReminderRepeat.weekly) {
+                    _days = {_days.firstOrNull ?? _date.weekday};
+                  }
+                }),
+        ),
+        if (_repeat == ReminderRepeat.weekly ||
+            _repeat == ReminderRepeat.weekdays)
+          NeuLabeled(
+            label: _repeat == ReminderRepeat.weekly
+                ? 'Day of the week'
+                : 'Select days',
+            child: Wrap(
+              spacing: Dimensions.eight,
+              runSpacing: Dimensions.ten,
+              children: <Widget>[
+                for (var day = 1; day <= 7; day++)
+                  NeuToggleChip(
+                    label: _dayNames[day - 1],
+                    value: _days.contains(day),
+                    onChanged: _saving
+                        ? null
+                        : (bool selected) => _toggleDay(day, selected),
+                  ),
+              ],
+            ),
+          ),
+        if (_repeat == ReminderRepeat.monthly) ...<Widget>[
+          NeuDropdown<int>(
+            label: 'Day of month',
+            value: _monthDay,
+            items: <DropdownMenuItem<int>>[
+              for (var day = 1; day <= 31; day++)
+                DropdownMenuItem<int>(value: day, child: Text('Day $day')),
+            ],
+            onChanged: _saving
+                ? null
+                : (int? value) => setState(() => _monthDay = value!),
+          ),
+          const NeuNote('Days 29–31 skip months without that date.'),
+        ],
+        NeuActionButton(
+          label:
+              '${_repeat == ReminderRepeat.once ? 'Date' : 'Start date'}: '
+              '${_date.day}/${_date.month}/${_date.year}',
+          icon: Icons.calendar_today_outlined,
+          onPressed: _saving ? null : _chooseDate,
+        ),
+        NeuActionButton(
+          label: 'Time: ${_time.format(context)}',
+          icon: Icons.schedule_outlined,
+          onPressed: _saving ? null : _chooseTime,
+        ),
+        if (_error != null)
+          Semantics(
+            liveRegion: true,
+            child: Text(
+              _error!,
+              style: context.neuText(13, color: context.neuDanger),
+            ),
+          ),
+        NeuActionButton(
+          label: _saving ? 'Saving…' : 'Save reminder',
+          primary: true,
+          onPressed: _saving ? null : _save,
+        ),
+      ],
+    ),
+  );
+
   @override
-  Widget build(BuildContext context) => AppBottomSheetContent(
+  Widget build(BuildContext context) =>
+      context.design.neumorphic ? _neu(context) : _dotMatrix(context);
+
+  Widget _dotMatrix(BuildContext context) => AppBottomSheetContent(
     child: Form(
       key: _form,
       child: Column(

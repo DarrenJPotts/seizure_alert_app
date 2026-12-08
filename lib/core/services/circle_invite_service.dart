@@ -59,7 +59,9 @@ class CircleInviteService {
     _codes.selectOwner(owner);
     if (regenerate) invalidateContact(contactId);
     final cached = _codes.get(contactId);
-    if (!regenerate && cached != null) return ResultDto.success(cached);
+    if (!regenerate && cached != null && RegExp(r'^\d{6}$').hasMatch(cached)) {
+      return ResultDto.success(cached);
+    }
     final generation = _cacheGeneration;
     try {
       final result = await _functions.httpsCallable('createCircleInvite').call({

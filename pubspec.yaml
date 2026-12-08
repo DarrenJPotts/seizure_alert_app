@@ -23,7 +23,9 @@ dependencies:
   cloud_firestore: ^6.3.0
   permission_handler: ^12.0.1
   app_settings: ^7.0.0
-  geolocator: ^13.0.0
+  geolocator: ^14.0.3
+  # 5.2.1 fixes the GPS callback teardown ANR seen during SOS.
+  geolocator_android: ^5.2.1
   flutter_map: ^8.3.0
   latlong2: ^0.9.0
   url_launcher: ^6.3.0
@@ -37,6 +39,7 @@ dependencies:
   pdf: ^3.12.0
   timezone: ^0.10.1
   flutter_timezone: 5.1.1
+  wakelock_plus: ^1.8.0
 
 dev_dependencies:
   flutter_test:
@@ -57,6 +60,18 @@ flutter:
      - assets/
      - assets/images/
   fonts:
+    # Body and heading face of the Neumorphic style (SIL OFL 1.1,
+    # assets/fonts/DMSans-OFL.txt). Static instances from Google Fonts.
+    - family: DMSans
+      fonts:
+        - asset: assets/fonts/DMSans-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/DMSans-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/DMSans-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/DMSans-Bold.ttf
+          weight: 700
     - family: RedHatDisplay
       fonts:
         - asset: assets/fonts/RedHatDisplay-Light.ttf

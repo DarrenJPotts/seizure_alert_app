@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:get/get.dart';
 
-class AppTextFormField extends StatelessWidget {
+class AppTextFormField extends StatefulWidget {
   const AppTextFormField({
     super.key,
     required this.controller,
@@ -71,56 +70,73 @@ class AppTextFormField extends StatelessWidget {
   final FocusNode? focusNode;
 
   @override
-  Widget build(BuildContext context) {
-    final RxBool isObscured = obscureText.obs;
+  State<AppTextFormField> createState() => _AppTextFormFieldState();
+}
 
-    return Obx(
-      () => TextFormField(
-        controller: controller,
-        validator: validator ?? (isRequired ? _defaultValidator : null),
-        keyboardType: keyboardType,
-        textInputAction: textInputAction,
-        textCapitalization: textCapitalization,
-        inputFormatters: inputFormatters,
-        maxLength: maxLength,
-        maxLines: isObscured.value ? 1 : maxLines,
-        minLines: minLines,
-        obscureText: isObscured.value,
-        enabled: enabled,
-        readOnly: readOnly,
-        autofocus: autofocus,
-        focusNode: focusNode,
-        onChanged: onChanged,
-        onFieldSubmitted: onFieldSubmitted,
-        onTap: onTap,
-        onEditingComplete: onEditingComplete,
-        decoration: InputDecoration(
-          labelText: labelText,
-          hintText: hintText,
-          helperText: helperText,
-          prefixIcon: prefixIcon,
-          suffixIcon: _buildSuffixIcon(isObscured),
-          prefixText: prefixText,
-          suffixText: suffixText,
-        ),
+class _AppTextFormFieldState extends State<AppTextFormField> {
+  // Held in State so showing the password survives rebuilds (validation,
+  // the keyboard opening). It was recreated on every build before.
+  late bool _obscured = widget.obscureText;
+
+  @override
+  void didUpdateWidget(AppTextFormField oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.obscureText != widget.obscureText) {
+      _obscured = widget.obscureText;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return TextFormField(
+      controller: widget.controller,
+      validator:
+          widget.validator ?? (widget.isRequired ? _defaultValidator : null),
+      keyboardType: widget.keyboardType,
+      textInputAction: widget.textInputAction,
+      textCapitalization: widget.textCapitalization,
+      inputFormatters: widget.inputFormatters,
+      maxLength: widget.maxLength,
+      maxLines: _obscured ? 1 : widget.maxLines,
+      minLines: widget.minLines,
+      obscureText: _obscured,
+      enabled: widget.enabled,
+      readOnly: widget.readOnly,
+      autofocus: widget.autofocus,
+      focusNode: widget.focusNode,
+      onChanged: widget.onChanged,
+      onFieldSubmitted: widget.onFieldSubmitted,
+      onTap: widget.onTap,
+      onEditingComplete: widget.onEditingComplete,
+      decoration: InputDecoration(
+        labelText: widget.labelText,
+        hintText: widget.hintText,
+        helperText: widget.helperText,
+        prefixIcon: widget.prefixIcon,
+        suffixIcon: _buildSuffixIcon(),
+        prefixText: widget.prefixText,
+        suffixText: widget.suffixText,
       ),
     );
   }
 
-  Widget? _buildSuffixIcon(RxBool isObscured) {
-    if (enableObscureToggle) {
+  Widget? _buildSuffixIcon() {
+    if (widget.enableObscureToggle) {
       return IconButton(
-        icon: Icon(isObscured.value ? Icons.visibility_off : Icons.visibility),
-        tooltip: isObscured.value ? 'Show password' : 'Hide password',
-        onPressed: () => isObscured.value = !isObscured.value,
+        icon: Icon(_obscured ? Icons.visibility_off : Icons.visibility),
+        tooltip: _obscured ? 'Show password' : 'Hide password',
+        onPressed: () {
+          HapticFeedback.selectionClick();
+          setState(() => _obscured = !_obscured);
+        },
       );
     }
-    return suffixIcon;
+    return widget.suffixIcon;
   }
 
   String? _defaultValidator(String? value) {
     if (value == null || value.trim().isEmpty) {
-      return '$labelText is required';
+      return '${widget.labelText} is required';
     }
     return null;
   }

@@ -5,9 +5,13 @@ import 'color_schemes.dart';
 import 'colors/dark_colors.dart';
 import 'colors/light_colors.dart';
 import 'app_design.dart';
+import '../widgets/neu_well.dart';
 
 abstract class AppTheme {
   static const String fontFamily = 'RedHatDisplay';
+
+  /// The Neumorphic style's face, as in its design.
+  static const String neumorphicFontFamily = 'DMSans';
 
   static const double radiusStandard = 12;
 
@@ -33,22 +37,44 @@ abstract class AppTheme {
         final dark = brightness == Brightness.dark;
         final design = AppDesign(style);
         var scheme = dark ? AppColorSchemes.dark : AppColorSchemes.light;
-        if (design.raisedSurfaces) {
+        Color textPrimary = dark
+            ? AppColorsDark.textPrimary
+            : AppColorsLight.textPrimary;
+        Color textSecondary = dark
+            ? AppColorsDark.textSecondary
+            : AppColorsLight.textSecondary;
+        if (design.neumorphic) {
+          // One cool-grey surface for page, cards, buttons, sheets and
+          // dialogs; ink text; field outlines at 3:1 for inputs only.
+          final Color ink = dark ? AppDesign.neuInkDark : AppDesign.neuInkLight;
+          final Color field = dark
+              ? const Color(0xFF8A93A3)
+              : const Color(0xFF7B8494);
+          textPrimary = ink;
+          textSecondary = dark ? AppDesign.neuMutedDark : AppDesign.neuMutedLight;
           scheme = scheme.copyWith(
-            primary: dark ? const Color(0xFFF4F4F4) : const Color(0xFF303030),
-            onPrimary: dark ? const Color(0xFF252525) : Colors.white,
+            surface: dark ? AppDesign.neuDark : AppDesign.neuLight,
+            onSurface: ink,
+            onSurfaceVariant: textSecondary,
+            primary: ink,
+            onPrimary: dark ? AppDesign.neuInkLight : Colors.white,
+            outline: field,
+            outlineVariant: field,
+            surfaceContainerHigh: dark
+                ? AppDesign.neuHeroDark
+                : AppDesign.neuHeroLight,
+            surfaceContainerHighest: dark
+                ? AppDesign.neuHeroDark
+                : AppDesign.neuHeroLight,
           );
         }
         return _build(
           scheme,
           design.applyTypography(
             _textTheme(
-              primary: dark
-                  ? AppColorsDark.textPrimary
-                  : AppColorsLight.textPrimary,
-              secondary: dark
-                  ? AppColorsDark.textSecondary
-                  : AppColorsLight.textSecondary,
+              primary: textPrimary,
+              secondary: textSecondary,
+              family: design.neumorphic ? neumorphicFontFamily : fontFamily,
             ),
           ),
           design,
@@ -68,13 +94,99 @@ abstract class AppTheme {
       alpha: _disabledOpacity,
     );
 
+    // Neumorphic buttons: the page colour, shaped by two shadows, sunk
+    // while pressed; no outline, no ripple. Per-button colours still show.
+    ButtonStyle neu(ButtonStyle base, FontWeight weight) => base.copyWith(
+      // Flutter clips a button that has a background builder, so the
+      // raised look comes from a soft elevation shadow in the neumorphic
+      // shadow colour; the builder only sinks the button while pressed.
+      elevation: WidgetStateProperty.resolveWith(
+        (Set<WidgetState> states) =>
+            states.contains(WidgetState.pressed) ||
+                states.contains(WidgetState.disabled)
+            ? 0
+            : 6,
+      ),
+      shadowColor: WidgetStatePropertyAll<Color>(
+        AppDesign.neuShadowDark(colorScheme.brightness),
+      ),
+      surfaceTintColor: const WidgetStatePropertyAll<Color>(
+        Colors.transparent,
+      ),
+      overlayColor: const WidgetStatePropertyAll<Color>(Colors.transparent),
+      splashFactory: NoSplash.splashFactory,
+      side: const WidgetStatePropertyAll<BorderSide>(BorderSide.none),
+      backgroundColor: WidgetStatePropertyAll<Color>(colorScheme.surface),
+      foregroundColor: WidgetStateProperty.resolveWith(
+        (Set<WidgetState> states) => states.contains(WidgetState.disabled)
+            ? colorScheme.onSurfaceVariant
+            : colorScheme.onSurface,
+      ),
+      shape: WidgetStatePropertyAll<OutlinedBorder>(
+        RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      ),
+      textStyle: WidgetStatePropertyAll<TextStyle?>(
+        textTheme.labelLarge?.copyWith(fontWeight: weight),
+      ),
+      backgroundBuilder:
+          (BuildContext context, Set<WidgetState> states, Widget? child) =>
+              NeuButtonSurface(
+                pressed: states.contains(WidgetState.pressed),
+                disabled: states.contains(WidgetState.disabled),
+                child: child,
+              ),
+    );
+
+    final ButtonStyle elevated = ElevatedButton.styleFrom(
+      backgroundColor: colorScheme.primary,
+      foregroundColor: colorScheme.onPrimary,
+      disabledBackgroundColor: disabled,
+      disabledForegroundColor: colorScheme.onPrimary,
+      elevation: 0,
+      padding: const EdgeInsets.symmetric(vertical: Dimensions.sixteen),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(radiusStandard),
+      ),
+      textStyle: textTheme.labelLarge,
+      minimumSize: const Size(64, 48),
+    );
+    final ButtonStyle filled = FilledButton.styleFrom(
+      backgroundColor: colorScheme.primary,
+      foregroundColor: colorScheme.onPrimary,
+      disabledBackgroundColor: disabled,
+      disabledForegroundColor: colorScheme.onPrimary,
+      elevation: 0,
+      padding: const EdgeInsets.symmetric(vertical: Dimensions.sixteen),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(radiusStandard),
+      ),
+      textStyle: textTheme.labelLarge,
+      minimumSize: const Size(64, 48),
+    );
+    final ButtonStyle outlined = OutlinedButton.styleFrom(
+      foregroundColor: colorScheme.onSurface,
+      disabledForegroundColor: disabled,
+      side: BorderSide(color: colorScheme.outline),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(radiusOutlinedButton),
+      ),
+      textStyle: textTheme.labelLarge,
+      minimumSize: const Size(64, 48),
+    );
+
     return ThemeData(
+      // Keep popup menus within the field edges instead of extending into
+      // the page's horizontal padding.
+      buttonTheme: const ButtonThemeData(alignedDropdown: true),
       useMaterial3: true,
+      focusColor: design.neumorphic
+          ? AppDesign.neuFocus(colorScheme.brightness).withValues(alpha: 0.24)
+          : null,
       brightness: colorScheme.brightness,
       colorScheme: colorScheme,
       textTheme: textTheme,
       extensions: [design],
-      fontFamily: fontFamily,
+      fontFamily: design.neumorphic ? neumorphicFontFamily : fontFamily,
       scaffoldBackgroundColor: design.pageSurface(colorScheme),
       iconTheme: IconThemeData(color: colorScheme.onSurface),
 
@@ -93,8 +205,10 @@ abstract class AppTheme {
       cardTheme: CardThemeData(
         color: design.panelSurface(colorScheme),
         surfaceTintColor: Colors.transparent,
-        elevation: design.raisedSurfaces ? 2 : 0,
-        shadowColor: Colors.black.withValues(alpha: 0.12),
+        elevation: design.raisedSurfaces ? 3 : 0,
+        shadowColor: design.neumorphic
+            ? AppDesign.neuShadowDark(colorScheme.brightness)
+            : Colors.black.withValues(alpha: 0.12),
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(radiusStandard),
@@ -135,48 +249,15 @@ abstract class AppTheme {
       ),
 
       elevatedButtonTheme: ElevatedButtonThemeData(
-        style: ElevatedButton.styleFrom(
-          backgroundColor: colorScheme.primary,
-          foregroundColor: colorScheme.onPrimary,
-          disabledBackgroundColor: disabled,
-          disabledForegroundColor: colorScheme.onPrimary,
-          elevation: 0,
-          padding: const EdgeInsets.symmetric(vertical: Dimensions.sixteen),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(radiusStandard),
-          ),
-          textStyle: textTheme.labelLarge,
-          minimumSize: const Size(64, 48),
-        ),
+        style: design.neumorphic ? neu(elevated, FontWeight.w700) : elevated,
       ),
 
       filledButtonTheme: FilledButtonThemeData(
-        style: FilledButton.styleFrom(
-          backgroundColor: colorScheme.primary,
-          foregroundColor: colorScheme.onPrimary,
-          disabledBackgroundColor: disabled,
-          disabledForegroundColor: colorScheme.onPrimary,
-          elevation: 0,
-          padding: const EdgeInsets.symmetric(vertical: Dimensions.sixteen),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(radiusStandard),
-          ),
-          textStyle: textTheme.labelLarge,
-          minimumSize: const Size(64, 48),
-        ),
+        style: design.neumorphic ? neu(filled, FontWeight.w700) : filled,
       ),
 
       outlinedButtonTheme: OutlinedButtonThemeData(
-        style: OutlinedButton.styleFrom(
-          foregroundColor: colorScheme.onSurface,
-          disabledForegroundColor: disabled,
-          side: BorderSide(color: colorScheme.outline),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(radiusOutlinedButton),
-          ),
-          textStyle: textTheme.labelLarge,
-          minimumSize: const Size(64, 48),
-        ),
+        style: design.neumorphic ? neu(outlined, FontWeight.w600) : outlined,
       ),
 
       textButtonTheme: TextButtonThemeData(
@@ -363,99 +444,100 @@ abstract class AppTheme {
   static TextTheme _textTheme({
     required Color primary,
     required Color secondary,
+    String family = fontFamily,
   }) => TextTheme(
     displayLarge: TextStyle(
-      fontFamily: fontFamily,
+      fontFamily: family,
       fontSize: 96,
       fontWeight: FontWeight.w700,
       height: 1,
       color: primary,
     ),
     displayMedium: TextStyle(
-      fontFamily: fontFamily,
+      fontFamily: family,
       fontSize: 60,
       fontWeight: FontWeight.w700,
       height: 1,
       color: primary,
     ),
     displaySmall: TextStyle(
-      fontFamily: fontFamily,
+      fontFamily: family,
       fontSize: 48,
       fontWeight: FontWeight.w700,
       height: 1,
       color: primary,
     ),
     headlineLarge: TextStyle(
-      fontFamily: fontFamily,
+      fontFamily: family,
       fontSize: 34,
       fontWeight: FontWeight.w700,
       letterSpacing: -0.8,
       color: primary,
     ),
     headlineMedium: TextStyle(
-      fontFamily: fontFamily,
+      fontFamily: family,
       fontSize: 24,
       fontWeight: FontWeight.w700,
       letterSpacing: -0.5,
       color: primary,
     ),
     headlineSmall: TextStyle(
-      fontFamily: fontFamily,
+      fontFamily: family,
       fontSize: 20,
       fontWeight: FontWeight.w700,
       letterSpacing: -0.3,
       color: primary,
     ),
     titleLarge: TextStyle(
-      fontFamily: fontFamily,
+      fontFamily: family,
       fontSize: 18,
       fontWeight: FontWeight.w700,
       color: primary,
     ),
     titleMedium: TextStyle(
-      fontFamily: fontFamily,
+      fontFamily: family,
       fontSize: 16,
       fontWeight: FontWeight.w700,
       color: primary,
     ),
     titleSmall: TextStyle(
-      fontFamily: fontFamily,
+      fontFamily: family,
       fontSize: 14,
       fontWeight: FontWeight.w500,
       color: primary,
     ),
     bodyLarge: TextStyle(
-      fontFamily: fontFamily,
+      fontFamily: family,
       fontSize: 16,
       fontWeight: FontWeight.w400,
       color: primary,
     ),
     bodyMedium: TextStyle(
-      fontFamily: fontFamily,
+      fontFamily: family,
       fontSize: 14,
       fontWeight: FontWeight.w400,
       color: primary,
     ),
     bodySmall: TextStyle(
-      fontFamily: fontFamily,
+      fontFamily: family,
       fontSize: 12,
       fontWeight: FontWeight.w400,
       color: secondary,
     ),
     labelLarge: TextStyle(
-      fontFamily: fontFamily,
+      fontFamily: family,
       fontSize: 14,
       fontWeight: FontWeight.w500,
       color: primary,
     ),
     labelMedium: TextStyle(
-      fontFamily: fontFamily,
+      fontFamily: family,
       fontSize: 12,
       fontWeight: FontWeight.w500,
       color: secondary,
     ),
     labelSmall: TextStyle(
-      fontFamily: fontFamily,
+      fontFamily: family,
       fontSize: 12,
       fontWeight: FontWeight.w400,
       color: secondary,
