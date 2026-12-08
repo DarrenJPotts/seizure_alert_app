@@ -119,9 +119,12 @@ class _NeuInviteCard extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: Dimensions.fourteen,
       children: <Widget>[
-        Row(
-          children: <Widget>[
-            ExcludeSemantics(
+        Builder(
+          builder: (BuildContext context) {
+            // At large text sizes the title needs the card's full width;
+            // beside the icon, "someone's" broke mid-word at 200%.
+            final bool stack = MediaQuery.textScalerOf(context).scale(1) > 1.3;
+            final Widget icon = ExcludeSemantics(
               child: SizedBox.square(
                 dimension: 68,
                 child: NeuWell(
@@ -145,40 +148,50 @@ class _NeuInviteCard extends StatelessWidget {
                   ),
                 ),
               ),
-            ),
-            const SizedBox(width: Dimensions.fourteen),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: Dimensions.two,
-                children: <Widget>[
-                  Text(
-                    'INVITE',
+            );
+            final Widget title = Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: Dimensions.two,
+              children: <Widget>[
+                Text(
+                  'INVITE',
+                  style: neuText(
+                    context,
+                    12,
+                    weight: FontWeight.w700,
+                    color: context.neuFaint,
+                    letterSpacing: 1.2,
+                  ),
+                ),
+                Semantics(
+                  header: true,
+                  child: Text(
+                    "Join someone's Circle",
                     style: neuText(
                       context,
-                      12,
+                      24,
                       weight: FontWeight.w700,
-                      color: context.neuFaint,
-                      letterSpacing: 1.2,
+                      letterSpacing: -0.24,
+                      height: 1.15,
                     ),
                   ),
-                  Semantics(
-                    header: true,
-                    child: Text(
-                      "Join someone's Circle",
-                      style: neuText(
-                        context,
-                        24,
-                        weight: FontWeight.w700,
-                        letterSpacing: -0.24,
-                        height: 1.15,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
+                ),
+              ],
+            );
+            return stack
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: Dimensions.twelve,
+                    children: <Widget>[icon, title],
+                  )
+                : Row(
+                    children: <Widget>[
+                      icon,
+                      const SizedBox(width: Dimensions.fourteen),
+                      Expanded(child: title),
+                    ],
+                  );
+          },
         ),
         Text(
           'Enter the code they sent you. Once your account is set up '

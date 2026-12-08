@@ -485,10 +485,12 @@ class NeuKnob extends StatelessWidget {
     child: SizedBox(
       width: 54,
       height: 32,
+      // Same as NeuSwitch: on is an ink track with a page-coloured knob,
+      // off an inset track with a grey knob.
       child: NeuWell(
         radius: 16,
         depth: 4,
-        color: context.neuBg,
+        color: value ? context.neuFg : context.neuBg,
         child: Padding(
           padding: const EdgeInsets.all(Dimensions.four),
           child: AnimatedAlign(
@@ -500,7 +502,7 @@ class NeuKnob extends StatelessWidget {
               height: 24,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: value ? context.neuFg : context.neuFaint,
+                color: value ? context.neuBg : context.neuFaint,
                 boxShadow: context.neuRaise(2, 4),
               ),
             ),

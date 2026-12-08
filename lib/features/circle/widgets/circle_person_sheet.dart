@@ -249,7 +249,7 @@ class _CirclePersonSheetState extends State<CirclePersonSheet> {
         NeuQuietAction(
           label: 'Remove from Circle',
           icon: Icons.person_remove_outlined,
-          color: context.neuSos,
+          color: context.neuSosInk,
           onPressed: () => _remove(contact),
         ),
       ],

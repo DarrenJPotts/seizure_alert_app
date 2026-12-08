@@ -530,11 +530,14 @@ class _ActionBar extends GetView<RespondingViewModel> {
               style: Theme.of(context).textTheme.titleMedium?.copyWith(
                 fontWeight: FontWeight.w700,
                 color: context.design.neumorphic
-                    ? context.neuFg
+                    ? context.neuBg
                     : scheme.onPrimary,
               ),
             ),
+            // The main action: filled ink in Neumorphic too.
             style: ElevatedButton.styleFrom(
+              backgroundColor: context.design.neumorphic ? context.neuFg : null,
+              foregroundColor: context.design.neumorphic ? context.neuBg : null,
               minimumSize: const Size.fromHeight(64),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(context.design.cardRadius),
